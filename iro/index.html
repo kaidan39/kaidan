@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>色わけボール</title>
+<meta name="claude:search" content="上から落ちてくるボールを、同じ色の箱がある左右どちらかに仕分けるミニゲームです。矢印キー、画面の下のボタン、または画面の左右のタップで操作します。仕分けるほどボールが速く落ちるようになり、10個からは箱の色が入れかわり、20個からは黄色が増えて3色になります。まちがえたり、ボールが下まで落ちたりすると終わりです。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f0fa,#16162a);--ink:light-dark(#1f1d33,#eeeaf8);--soft:light-dark(#5e587a,#b8b2d0);--btn:light-dark(#ffffff,#24233d);--line:light-dark(#dcd6ee,#38365a);--accent:#7b5cff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 16px 16px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+header{width:100%;max-width:560px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.back{width:100%;margin-bottom:-6px;font-size:15px;font-weight:800;color:var(--soft);text-decoration:none}.back[hidden]{display:none}.back:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+h1{margin:0;font-size:clamp(28px,6vw,38px);line-height:1.05;font-weight:800}
+.score{display:flex;gap:18px}
+.score div{display:flex;flex-direction:column;align-items:flex-end;font-size:13px;color:var(--soft);line-height:1.2}
+.score b{font-size:28px;color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
+#stage{position:relative;width:100%;max-width:560px;flex:1;min-height:260px;border-radius:22px;overflow:hidden;background:#2a2550;outline:none;touch-action:manipulation;cursor:pointer}
+#stage:focus-visible{box-shadow:0 0 0 3px var(--accent)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#fff;background:rgba(14,10,40,.5)}
+.overlay[hidden]{display:none}
+.overlay h2{margin:0;font-size:clamp(26px,6vw,34px);line-height:1.1;font-weight:800}
+.overlay p{margin:0;max-width:30em;font-size:16px}
+.overlay .big{font-size:52px;font-weight:800;line-height:1}
+.overlay .big small{font-size:20px;margin-left:4px}
+.go{margin-top:8px;min-height:48px;padding:10px 28px;border:0;border-radius:99px;background:var(--accent);color:#fff;font-family:inherit;font-weight:800;font-size:18px;line-height:1;cursor:pointer}
+.go:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.keys{font-size:14px;opacity:.9}
+kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.22);font-family:inherit}
+.pad{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;width:100%;max-width:560px}
+.pad button{height:68px;border:2px solid var(--line);border-radius:18px;background:var(--btn);color:var(--ink);font-family:inherit;font-weight:800;font-size:32px;line-height:1;cursor:pointer;touch-action:manipulation}
+.pad button:active{transform:translateY(2px)}
+.pad button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.pad button:active{transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" hidden>← メニュー</a>
+  <script>/* GitHub のページで開いたときだけ、メニューへもどるリンクを出す */ if (location.hostname.endsWith('github.io')) document.getElementById('back').hidden = false;</script>
+  <h1>色わけボール</h1>
+  <div class="score">
+    <div>いま<b id="now">0</b></div>
+    <div>さいこう<b id="best">0</b></div>
+  </div>
+</header>
+
+<div id="stage" tabindex="0" aria-label="ゲームの画面">
+  <canvas id="cv"></canvas>
+  <div class="overlay" id="ready">
+    <h2>ボールを仕分けよう</h2>
+    <p>落ちてくるボールと同じ色の箱がある方向を押します。<br>10個から箱の色が入れかわり、20個から黄色が増えます。</p>
+    <p class="keys"><kbd>←</kbd> <kbd>→</kbd> キー、または下のボタン<br>スマホは画面の左右をタップしても仕分けられます</p>
+    <button class="go" id="startBtn" type="button">はじめる</button>
+  </div>
+  <div class="overlay" id="over" hidden>
+    <h2 id="overTitle">箱をまちがえました</h2>
+    <div class="big"><span id="overScore">0</span><small>個</small></div>
+    <p id="overBest"></p>
+    <button class="go" id="againBtn" type="button">もう一度</button>
+    <p class="keys"><kbd>スペース</kbd> キーでも始められます</p>
+  </div>
+</div>
+
+<div class="pad">
+  <button id="leftBtn" type="button" aria-label="左の箱へ">←</button>
+  <button id="rightBtn" type="button" aria-label="右の箱へ">→</button>
+</div>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const KEY = 'iro-wake-best';
+
+  // 色（文字も入れて、色が見分けにくい人にも分かるようにする）
+  const COLORS = {
+    red:    { fill: '#ef4b43', text: '#ffffff', name: '赤' },
+    blue:   { fill: '#3577e6', text: '#ffffff', name: '青' },
+    yellow: { fill: '#f6c21c', text: '#3a2a00', name: '黄' }
+  };
+
+  let W = 0, H = 0;
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  new ResizeObserver(resize).observe(stage);
+
+  // ---- ゲームの状態 ----
+  let best = 0;
+  try { best = Number(localStorage.getItem(KEY)) || 0; } catch (e) {}
+  let state = 'ready';            // ready / play / over
+  let score = 0;
+  let boxes = ['red', 'blue'];    // 左の箱と右の箱の色
+  let ball = 'red';               // いま落ちているボールの色
+  let fallTime = 2.2, t = 0;      // ボールが下に着くまでの時間（秒）と、落ちはじめてからの時間
+  let flying = [];                // 箱に入っていくボール（見た目だけ）
+  let flash = [0, 0];             // 箱が光る残り時間
+  let swapGlow = 0;               // 箱の色が変わったときの光
+  let prevBoxes = ['red', 'blue'];// 色が変わる前の箱（裏返る動きに使う）
+  let hold = 0;                   // 箱の色が変わる間、ボールが落ちずに待つ残り時間
+  let untilChange = 0;            // あと何個で箱の色が変わるか
+  const HOLD = 0.6;
+  let pop = null, shake = 0, canRestart = true, prepared = false, endInfo = null;
+
+  // 何個目で何秒かけて落ちるか（はじめ 2.2 秒から、だんだん速く、最短 0.62 秒）
+  const timeFor = n => Math.max(0.62, 2.2 * Math.pow(0.963, n));
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  // 次のボールと箱を決める
+  function nextBall(n) {
+    const before = boxes.slice();
+    hold = 0;
+    if (n < 10) {
+      boxes = ['red', 'blue'];                       // はじめは 左＝赤・右＝青 のまま
+    } else {
+      untilChange--;
+      // 色が変わるのは 10個目・20個目と、それ以外は3～4個ごと（毎回は変えない）
+      if (n === 10 || n === 20 || untilChange <= 0) {
+        let next;
+        if (n < 20) {
+          next = [before[1], before[0]];             // 左右が入れかわる
+        } else {
+          do {                                       // 3色のうち2色が箱になる（20個目は必ず黄色を入れる）
+            next = ['red', 'blue', 'yellow'].sort(() => Math.random() - 0.5).slice(0, 2);
+          } while (next.join() === before.join() || (n === 20 && !next.includes('yellow')));
+        }
+        boxes = next;
+        untilChange = 3 + Math.floor(Math.random() * 2);
+        // 20個目（黄色が増える）の直前に変わらないよう、そのときは20個目まで待つ
+        if (n < 20 && n + untilChange >= 18) untilChange = 20 - n;
+      }
+    }
+    if (boxes.join() !== before.join()) {
+      prevBoxes = before;
+      hold = HOLD;                                   // 箱が裏返る間、ボールは待つ
+      swapGlow = 0.35;
+    }
+    ball = pick(boxes);
+    fallTime = timeFor(n);
+    t = 0;
+  }
+  function reset() {
+    score = 0;
+    flying = []; flash = [0, 0]; pop = null; endInfo = null;
+    boxes = ['red', 'blue'];
+    nextBall(0);
+    swapGlow = 0; hold = 0; untilChange = 0; prevBoxes = boxes.slice();
+    prepared = true;
+    showScore();
+  }
+  function showScore() {
+    $('now').textContent = score;
+    $('best').textContent = best;
+  }
+  function start() {
+    // ボタンの画面で見せていたボールのまま始める（用意していなければ、ここで作る）
+    if (!prepared) reset();
+    prepared = false;
+    state = 'play';
+    $('ready').hidden = true;
+    $('over').hidden = true;
+    stage.focus({ preventScroll: true });
+  }
+
+  // 左（0）か右（1）の箱に入れる
+  function sort(side) {
+    // はじめの画面・ゲームオーバーの画面で押したときは、始めるだけ（まだ仕分けない）
+    if (state === 'over') { if (canRestart && !endInfo) start(); return; }
+    if (state === 'ready') { start(); return; }
+    if (state !== 'play') return;
+    const p = ballPos();
+    if (boxes[side] === ball) {
+      flying.push({ color: ball, x: p.x, y: p.y, side, k: 0 });
+      flash[side] = 0.25;
+      score++;
+      if (score === 10) pop = { text: '箱の色が入れかわるよ！', t: 0 };
+      else if (score === 20) pop = { text: '黄色が増えたよ！', t: 0 };
+      else if (score % 25 === 0) pop = { text: score + '個！', t: 0 };
+      nextBall(score);
+      showScore();
+    } else {
+      fail('miss', side);
+    }
+  }
+
+  function fail(kind, side) {
+    state = 'over';
+    canRestart = false;
+    const p = ballPos();
+    endInfo = { kind, side, x: p.x, y: p.y, k: 0 };
+    shake = reduce ? 0 : 0.35;
+    const isNew = score > best;
+    if (isNew) {
+      best = score;
+      try { localStorage.setItem(KEY, String(best)); } catch (e) {}
+    }
+    showScore();
+    $('overTitle').textContent = kind === 'time' ? '時間切れです' : '箱をまちがえました';
+    $('overScore').textContent = score;
+    $('overBest').textContent = isNew && score > 0 ? 'さいこう記録です！' : 'さいこう記録は ' + best + ' 個です';
+    // 動きが終わったら、次の回のボールを用意して「もう一度」の画面の後ろに見せる
+    setTimeout(() => { reset(); $('over').hidden = false; $('againBtn').focus({ preventScroll: true }); }, 1100);
+    setTimeout(() => { canRestart = true; }, 1300);
+  }
+
+  // ---- 入力 ----
+  addEventListener('keydown', e => {
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); if (!e.repeat) sort(0); }
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); if (!e.repeat) sort(1); }
+    else if (k === ' ' || k === 'Enter') {
+      if (state !== 'play') { e.preventDefault(); if (state === 'ready' || (canRestart && !endInfo)) start(); }
+    }
+  });
+  // ゲームの画面の左半分を押すと左の箱へ、右半分を押すと右の箱へ（ボタンを押したときは除く）
+  stage.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    e.preventDefault();
+    const r = stage.getBoundingClientRect();
+    sort(e.clientX < r.left + r.width / 2 ? 0 : 1);
+  });
+  $('leftBtn').addEventListener('pointerdown', e => { e.preventDefault(); sort(0); });
+  $('rightBtn').addEventListener('pointerdown', e => { e.preventDefault(); sort(1); });
+  $('startBtn').addEventListener('click', start);
+  $('againBtn').addEventListener('click', () => { if (canRestart) start(); });
+
+  // ---- 位置の計算 ----
+  function sizes() {
+    const R = Math.max(20, Math.min(W * 0.1, H * 0.085));       // ボールの半径
+    const boxH = Math.max(64, Math.min(H * 0.22, 130));
+    const gap = 14;
+    const boxW = (W - gap * 3) / 2;
+    const boxY = H - boxH - gap;
+    const topY = 34 + R;                 // 落ちはじめ
+    const endY = boxY - R * 0.6;         // ここまで落ちたら時間切れ
+    return { R, boxH, boxW, boxY, gap, topY, endY };
+  }
+  function ballPos() {
+    const s = sizes();
+    const k = Math.min(1, t / fallTime);
+    return { x: W / 2, y: s.topY + (s.endY - s.topY) * k };
+  }
+  function boxCenter(side) {
+    const s = sizes();
+    return { x: s.gap + side * (s.boxW + s.gap) + s.boxW / 2, y: s.boxY + s.boxH * 0.45 };
+  }
+
+  // ---- 描く ----
+  function rr(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function drawBall(color, x, y, R, alpha) {
+    const c = COLORS[color];
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    ctx.beginPath(); ctx.ellipse(x, y + R * 0.95, R * 0.8, R * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createRadialGradient(x - R * 0.35, y - R * 0.4, R * 0.15, x, y, R);
+    g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(0.35, c.fill); g.addColorStop(1, c.fill);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = c.text;
+    ctx.font = '800 ' + Math.round(R * 0.85) + 'px "M PLUS Rounded 1c", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(c.name, x, y + R * 0.04);
+    ctx.restore();
+  }
+  function drawBox(side, s) {
+    // 色が変わる間は、箱がくるっと裏返って、前の色 → 新しい色 になる
+    let color = boxes[side], sy = 1;
+    if (hold > 0 && prevBoxes[side] !== boxes[side]) {
+      const k = 1 - hold / HOLD;
+      if (k < 0.5) color = prevBoxes[side];
+      if (!reduce) sy = Math.max(0.06, Math.abs(Math.cos(k * Math.PI)));
+    }
+    const c = COLORS[color];
+    const x = s.gap + side * (s.boxW + s.gap), y = s.boxY;
+    const lift = flash[side] > 0 ? -4 * (flash[side] / 0.25) : 0;
+    ctx.save();
+    ctx.translate(0, lift + (y + s.boxH / 2) * (1 - sy));
+    ctx.scale(1, sy);
+    // 箱の口
+    rr(x, y, s.boxW, s.boxH, 18);
+    ctx.fillStyle = c.fill; ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.16)';
+    rr(x + 10, y + 10, s.boxW - 20, s.boxH * 0.28, 10); ctx.fill();
+    if (swapGlow > 0) {
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,' + (swapGlow / 0.35) + ')';
+      rr(x, y, s.boxW, s.boxH, 18); ctx.stroke();
+    }
+    ctx.fillStyle = c.text;
+    ctx.font = '800 ' + Math.round(Math.min(s.boxH * 0.38, 40)) + 'px "M PLUS Rounded 1c", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText((side === 0 ? '← ' : '') + c.name + (side === 1 ? ' →' : ''), x + s.boxW / 2, y + s.boxH * 0.66);
+    ctx.restore();
+  }
+  function draw() {
+    const s = sizes();
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * 12 * shake, (Math.random() - 0.5) * 12 * shake);
+    // 背景
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#2a2550'); g.addColorStop(1, '#4b3f86');
+    ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, H + 40);
+    // 落ちる道すじ（点線）と、時間切れの線
+    ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 3; ctx.setLineDash([4, 12]);
+    ctx.beginPath(); ctx.moveTo(W / 2, s.topY); ctx.lineTo(W / 2, s.endY); ctx.stroke();
+    ctx.setLineDash([]);
+    // 残り時間の目安（ボールの横の帯）
+    if (state === 'play') {
+      const k = Math.min(1, t / fallTime);
+      ctx.fillStyle = k > 0.7 ? 'rgba(255,120,110,.9)' : 'rgba(255,255,255,.75)';
+      rr(14, 14, (W - 28) * (1 - k), 10, 5); ctx.fill();
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,.75)';
+      rr(14, 14, W - 28, 10, 5); ctx.fill();
+    }
+    drawBox(0, s); drawBox(1, s);
+    // お知らせ
+    if (pop) {
+      const a = pop.t < 0.2 ? pop.t / 0.2 : Math.max(0, 1 - (pop.t - 1.2) / 0.4);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = '#fff6c9';
+      ctx.font = '800 ' + Math.round(Math.min(W * 0.065, 30)) + 'px "M PLUS Rounded 1c", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(pop.text, W / 2, s.topY + (s.endY - s.topY) * 0.45);
+      ctx.globalAlpha = 1;
+    }
+    // 箱に入っていくボール
+    for (const f of flying) {
+      const to = boxCenter(f.side), e = 1 - Math.pow(1 - f.k, 2);
+      drawBall(f.color, f.x + (to.x - f.x) * e, f.y + (to.y - f.y) * e, s.R * (1 - 0.45 * e), 1 - f.k * 0.6);
+    }
+    // いまのボール
+    if (endInfo) {
+      // まちがえた箱へ転がる／下まで落ちる
+      const k = Math.min(1, endInfo.k);
+      const dx = endInfo.kind === 'miss' ? (endInfo.side === 0 ? -1 : 1) * W * 0.22 * k : 0;
+      const dy = endInfo.kind === 'miss' ? -Math.sin(k * Math.PI) * 30 + k * 30 : k * 40;
+      drawBall(ball, endInfo.x + dx, endInfo.y + dy, s.R, 1 - k * 0.3);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 ' + Math.round(s.R * 1.4) + 'px "M PLUS Rounded 1c", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.globalAlpha = Math.min(1, endInfo.k * 3);
+      ctx.fillText('×', endInfo.x + dx, endInfo.y + dy - s.R * 1.7);
+      ctx.globalAlpha = 1;
+    } else {
+      const p = ballPos();
+      drawBall(ball, p.x, p.y, s.R, 1);
+    }
+    ctx.restore();
+  }
+
+  // ---- 時間を進める ----
+  function update(dt) {
+    if (state === 'play') {
+      if (hold > 0) hold = Math.max(0, hold - dt);   // 箱の色が変わる間は、ボールが落ちない
+      else t += dt;
+      if (t >= fallTime) { t = fallTime; fail('time', -1); }
+    }
+    for (const f of flying) f.k += dt / 0.2;
+    flying = flying.filter(f => f.k < 1);
+    flash = flash.map(v => Math.max(0, v - dt));
+    swapGlow = Math.max(0, swapGlow - dt);
+    shake = Math.max(0, shake - dt);
+    if (endInfo) endInfo.k += dt / 0.6;
+    if (pop) { pop.t += dt; if (pop.t > 1.6) pop = null; }
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    if (W > 0) draw();
+    requestAnimationFrame(frame);
+  }
+  reset();
+  requestAnimationFrame(frame);
+
+  // テストのときだけ、中の状態を外から見られるようにする（URL に ?test を付けたとき）
+  if (location.search.includes('test')) {
+    window.__iro = { get state() { return state; }, get score() { return score; }, get ball() { return ball; },
+      get boxes() { return boxes.slice(); }, get t() { return t; }, get fallTime() { return fallTime; }, get hold() { return hold; },
+      update, sort, start };
+  }
+}
+</script>
+</body>
+</html>
