@@ -131,8 +131,9 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
 
   // 左（-1）か右（+1）に進む
   function move(dir) {
-    if (state === 'over') { if (canRestart && !fall) start(); else return; }
-    if (state === 'ready') start();
+    // はじめの画面・ゲームオーバーの画面で押したときは、始めるだけ（1段目にはまだ進まない）
+    if (state === 'over') { if (canRestart && !fall) start(); return; }
+    if (state === 'ready') { start(); return; }
     if (state !== 'play') return;
     face = dir;
     if (steps[pos + 1] - steps[pos] === dir) {
