@@ -381,7 +381,8 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
   }
 
   function update(dt) {
-    if (state === 'play') {
+    // 最初の1段をのぼるまでは、時間を減らさない
+    if (state === 'play' && pos > 0) {
       left -= dt;
       if (left <= 0) { left = 0; fail(0); }
     }
