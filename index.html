@@ -102,6 +102,7 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
   let camX = 0, camY = 0;
   let hop = 1, fromCol = 0, fromIdx = 0, face = 1;
   let fall = null, shake = 0, canRestart = true, pop = null;
+  let prepared = false;         // 次の回の階段を、もう用意して画面に見せているか
 
   // 何段目で何秒考えられるか（はじめ 2.0 秒から、だんだん短く、最短 0.6 秒）
   const timeFor = n => Math.max(0.6, 2.0 * Math.pow(0.985, n));
@@ -115,6 +116,7 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
     pos = 0; limit = left = timeFor(0);
     camX = 0; camY = 0; hop = 1; fromCol = 0; fromIdx = 0; face = 1;
     fall = null; pop = null;
+    prepared = true;
     showScore();
   }
   function showScore() {
@@ -122,7 +124,9 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
     $('best').textContent = best;
   }
   function start() {
-    reset();
+    // ボタンの画面で見せていた階段のまま始める（用意していなければ、ここで作る）
+    if (!prepared) reset();
+    prepared = false;
     state = 'play';
     $('ready').hidden = true;
     $('over').hidden = true;
@@ -163,7 +167,8 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
     $('overTitle').textContent = dir === 0 ? '時間切れです' : '落ちてしまいました';
     $('overScore').textContent = pos;
     $('overBest').textContent = isNew && pos > 0 ? 'さいこう記録です！' : 'さいこう記録は ' + best + ' 段です';
-    setTimeout(() => { fall = null; $('over').hidden = false; $('againBtn').focus({ preventScroll: true }); }, 1100);
+    // 落ちる動きが終わったら、次の回の階段を用意して「もう一度」の画面の後ろに見せる
+    setTimeout(() => { reset(); $('over').hidden = false; $('againBtn').focus({ preventScroll: true }); }, 1100);
     setTimeout(() => { canRestart = true; }, 1300);
   }
 
@@ -359,7 +364,7 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
 
     if (fall) {
       drawClimber(sx(fall.x), sy(fall.y), fall.rot, 1);
-    } else if (state !== 'over') {
+    } else {  // 遊んでいるとき・ボタンの画面（次の回の階段のいちばん下に立つ）
       const e = 1 - Math.pow(1 - hop, 2);
       const col = fromCol + (steps[pos] - fromCol) * (hop < 1 ? e : 1);
       const idx = fromIdx + (pos - fromIdx) * (hop < 1 ? e : 1);
