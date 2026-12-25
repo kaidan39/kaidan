@@ -35,6 +35,13 @@ h1{font-size:30px}h2{font-size:24px}
 .box p{margin:0 0 12px}
 .catch{list-style:none;margin:0 0 10px;padding:0;text-align:left;max-height:190px;overflow:auto}
 .catch li{display:flex;justify-content:space-between;gap:8px;padding:3px 2px;border-bottom:1px solid #d3e6e9;font-variant-numeric:tabular-nums}
+.catch li.t3,.catch li.t4,.catch li.t5{margin:4px 0;padding:4px 8px;border:0;border-radius:10px;font-weight:800}
+.catch li.t3{background:#f0e4ff}
+.catch li.t4{background:#fff0b8}
+.catch li.t5{background:linear-gradient(90deg,#ffdede,#fff3c4,#dcfae2,#d8f1ff,#efe0ff);box-shadow:0 0 6px #ff9ad5}
+.catch .tag{margin-right:5px}
+.catch li>span:last-child{flex:none}
+.box .catch{padding:2px 8px;max-height:250px}
 .catch .new{color:#b03a12;font-weight:800}
 .sum{font-size:26px;font-weight:800}
 .go{min-height:52px;padding:10px 32px;border:0;border-radius:99px;background:#d9480f;color:#fff;font-weight:800;font-size:19px;line-height:1}
@@ -52,6 +59,20 @@ h1{font-size:30px}h2{font-size:24px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:10px 0 14px}
 .cards h3{grid-column:1/-1;margin:8px 0 0;font-size:16px;color:#0c6b80}
 .card.rare{background:#5a3a8c}
+/* レア度ごとの光（--t＝レア度の色） */
+.t1{--t:#a9c6cf}.t2{--t:#6fe39a}.t3{--t:#cfa0ff}.t4{--t:#ffd23f}.t5{--t:#ff9ad5}
+.tag{display:inline-block;padding:0 7px;border-radius:99px;background:var(--t);color:#12303f;font-size:11px;font-weight:800;line-height:1.6;white-space:nowrap}
+.t5 .tag{background:linear-gradient(90deg,#ffb3b3,#ffe38a,#a8f0b0,#9fdcff,#dcb8ff)}
+.card{position:relative}
+.cards{gap:11px;padding:0 5px;grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}
+.card .tag{display:table;margin:0 auto 2px}
+.card.got.t2{box-shadow:0 0 0 2px var(--t)}
+.card.got.t3{box-shadow:0 0 0 2px #b98af0;background:#3a3a72}
+.card.got.t4{box-shadow:0 0 0 2px #f2bd2c,0 0 8px 1px rgba(242,189,44,.6);background:#6b4a08}
+.card.got.t5{box-shadow:0 0 9px 1px rgba(255,154,213,.7);border:3px solid transparent;padding:1px 1px 4px;background:linear-gradient(#5a3a8c,#5a3a8c) padding-box,linear-gradient(120deg,#ff8f8f,#ffe066,#7ff0a0,#7fd4ff,#d3a4ff) border-box}
+.card.got.t5::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.25) 50%,transparent 60%) 130% 0/250% 100% no-repeat;animation:shine 6s ease-in-out infinite}
+@keyframes shine{0%,35%{background-position:130% 0}85%,100%{background-position:-60% 0}}
+@media (prefers-reduced-motion:reduce){.card::after{display:none}}
 .card{border-radius:14px;background:#0d4a63;color:#fff;text-align:center;padding:4px 4px 7px;font-size:12px;line-height:1.35}
 .card canvas{width:100%;height:auto}
 .card b{display:block;font-size:12px;overflow-wrap:anywhere}
@@ -241,9 +262,13 @@ body{touch-action:pan-y}
     ['古代のロボット', 0, 0, 5000, 28, 0, 'robot', {}], ['クビナガリュウ', 0, 0, 5000, 48, 0, 'plesio', {}], ['海のモアイ', 0, 0, 5000, 28, 0, 'moai', {}],
     ['黄金のスイカ', 0, 0, 5000, 26, 0, 'melon', {}], ['赤いマフラーの旅人', 0, 0, 5000, 26, 0, 'scarf', {}], ['月のかけら', 0, 0, 5000, 24, 0, 'moon', {}], ['人魚のかんむり', 0, 0, 5000, 25, 0, 'crown', {}]
   ].map(([name, min, max, value, size, rate, draw, c]) => ({
-    name, min, max, value, size, rate, draw, c, rare: !rate,
+    name, min, max, value, size, rate, draw, c, rare: !rate, tier: !rate ? 5 : rate <= 2 ? 4 : rate <= 3 ? 3 : rate <= 4 ? 2 : 1,   // tier＝レア度（出やすさ rate が小さいほど高い）
+   
     still: ['pot', 'slab', 'chest', 'coin', 'sword', 'shell', 'spiral', 'star', 'urchin'].includes(draw), thing: !rate || ['pot', 'slab', 'chest', 'coin', 'sword'].includes(draw)
   }));
+
+  const TIERS = ['', 'ふつう', 'めずらしい', 'レア', '超レア', '激レア'];
+  const LIGHT = ['', '#a9c6cf', '#6fe39a', '#cfa0ff', '#ffd23f', '#ffffff'];   // レア度ごとの光の色（激レアは、にじ色）
 
   const $ = id => document.getElementById(id);
   const cv = $('cv'), ctx = cv.getContext('2d');
@@ -330,7 +355,7 @@ body{touch-action:pan-y}
   function drop() {
     if (state !== 'dock') return;
     wake(); splash(); buzz(20);
-    stock(); caught = []; pops = []; hook.d = 0; hook.x = hook.aim = W / 2; zoneShown = ''; zoneT = 9;
+    stock(); caught = []; pops = []; fx = []; hook.d = 0; hook.x = hook.aim = W / 2; zoneShown = ''; zoneT = 9;
     state = 'down'; showUI();
   }
   function turn() {
@@ -344,7 +369,9 @@ body{touch-action:pan-y}
     if (q.f.value >= 100) tone(note(9), note(11), 0.3, 0.12, 0.08, 'sine');
     buzz(q.f.rare ? [60, 40, 60, 40, 60, 40, 160] : q.f.value >= 400 ? [30, 30, 60] : 18);
     if (q.f.rare) { [5, 7, 9, 10, 12, 14].forEach((n, i) => tone(note(n), note(n), .45, .2, .1 + i * .09, 'sine')); zoneShown = '激レア！！'; zoneT = -1.2; }
-    pops.push({ t: 0, text: (first ? 'はじめて！ ' : '') + q.f.name });
+    if (q.f.tier > 1) fx.push({ t: 0, tier: q.f.tier });
+    if (q.f.tier === 4) { zoneShown = '超レア！'; zoneT = -.4; }
+    pops.push({ t: 0, text: (first ? 'はじめて！ ' : '') + q.f.name, c: q.f.tier > 1 ? LIGHT[q.f.tier] : 0 });
     if (caught.length === HOOK[S.hook]) pops.push({ t: 0, text: 'もう持てません！' });
     pops = pops.slice(-3);
     showLoad();
@@ -354,17 +381,17 @@ body{touch-action:pan-y}
     const sum = caught.reduce((n, f) => n + f.value, 0), rows = new Map();
     for (const f of caught) rows.set(f, (rows.get(f) || 0) + 1);
     let news = 0;
-    const list = [...rows].sort((a, b) => b[0].value - a[0].value).map(([f, n]) => {
+    const list = [...rows].sort((a, b) => b[0].tier - a[0].tier || b[0].value - a[0].value).map(([f, n]) => {
       const first = !S.got[f.name]; if (first) news++;
       S.got[f.name] = (S.got[f.name] || 0) + n;
-      return '<li' + (first ? ' class="new"' : '') + '><span>' + (first ? 'はじめて！ ' : '') + f.name + (f.rare ? '（激レア）' : '') + ' ×' + n + '</span><span>' + (f.value * n).toLocaleString('ja-JP') + '</span></li>';
+      return '<li class="t' + f.tier + (first ? ' new' : '') + '"><span>' + (f.tier > 1 ? '<span class="tag">' + TIERS[f.tier] + '</span>' : '') + (first ? 'はじめて！ ' : '') + f.name + ' ×' + n + '</span><span>' + (f.value * n).toLocaleString('ja-JP') + '</span></li>';
     }).join('');
     S.coins += sum; save();
     [0, 2, 4].forEach((n, i) => tone(note(n + 5), note(n + 5), 0.2, caught.length ? 0.16 : 0.0002, i * 0.08));
     if (news) [5, 7, 9, 10].forEach((n, i) => tone(note(n), note(n), 0.28, 0.16, 0.3 + i * 0.1, 'sine'));
     if (caught.length) buzz([20, 40, 20, 40, 50]);
     $('box').innerHTML = caught.length
-      ? '<h2>' + (caught.some(f => f.rare) ? '激レア発見！！' : '大漁です') + '</h2><ul class="catch">' + list + '</ul><div class="sum">＋' + sum.toLocaleString('ja-JP') + '</div>' + (news ? '<p>図鑑に' + news + '種類ふえました（全' + F.length + '種類中 ' + kinds() + '）</p>' : '<p></p>')
+      ? '<h2>' + (caught.some(f => f.rare) ? '激レア発見！！' : caught.some(f => f.tier === 4) ? '超レアをつりました！' : '大漁です') + '</h2><ul class="catch">' + list + '</ul><div class="sum">＋' + sum.toLocaleString('ja-JP') + '</div>' + (news ? '<p>図鑑に' + news + '種類ふえました（全' + F.length + '種類中 ' + kinds() + '）</p>' : '<p></p>')
       : '<h2>何もつれませんでした</h2><p>引き上げるときに、指を左右に動かして針を魚に当てましょう。</p>';
     addGo('もう一度おろす'); caught = []; showUI();
   }
@@ -575,6 +602,33 @@ body{touch-action:pan-y}
     g.fillStyle = '#c4572f'; g.beginPath(); g.moveTo(bx - 66, by - 22); g.lineTo(bx + 56, by - 22); g.quadraticCurveTo(bx + 46, by + 14, bx + 24, by + 14); g.lineTo(bx - 42, by + 14); g.quadraticCurveTo(bx - 60, by + 10, bx - 66, by - 22); g.fill(); g.fillStyle = '#fff3dc'; g.fillRect(bx - 66, by - 24, 122, 7);
     g.fillStyle = 'rgb(70,200,220)'; g.beginPath(); g.moveTo(0, y + 16); for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, y + Math.sin(x * .045 + (calm ? 0 : time * 2)) * 3); g.lineTo(W, y + 16); g.fill();
   }
+  // ===== レア度の光 =====
+  let fx = [];                                                 // つれた瞬間の光
+  const FX_LEN = [0, 0, .5, .7, 1.1, 1.8];                     // 光っている時間（秒）
+  const tint = (tier, i) => tier === 5 ? 'hsl(' + (i * 45 % 360) + ' 95% 72%)' : LIGHT[tier];
+  function twinkle(x, y, s, c) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, l = i % 2 ? s * .28 : s; g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } g.fill(); }
+  function aura(f, x, y, p, over) {                            // 泳いでいるときの光（over＝暗い海の上から、もう一度うすく重ねる）
+    const k = f.tier, s = Math.max(18, f.size); if (k < 2) return;
+    const R = s * [0, 0, 1.5, 1.65, 1.8, 1.8][k], beat = calm ? 1 : .92 + .08 * Math.sin(time * 1.3 + p), c = k === 5 ? '#ffb8ea' : LIGHT[k];
+    if (over) { glow(x, y, R, c, over * .22 * beat); return; }
+    glow(x, y, R, c, [0, 0, .5, .65, .75, .6][k] * beat);
+    const n = [0, 0, 0, 0, 3, 0][k];                           // 超レアだけ、小さなきらきら（激レアには、にじ色の点がある）
+    for (let i = 0; i < n; i++) { const a = i / n * T + p + (calm ? 0 : time * .25); twinkle(x + Math.cos(a) * s * 1.3, y + Math.sin(a) * s, 5, tint(k, i)); }
+  }
+  function burst(x, y) {                                       // つれた瞬間：広がる輪・光のすじ・きらきら
+    for (const e of fx) {
+      const k = e.tier, u = e.t / FX_LEN[k], out = 1 - (1 - u) * (1 - u), R = [0, 0, 44, 60, 85, 125][k];
+      const fade = Math.min(1, e.t * 8) * (1 - u);              // ぱっと点滅しないよう、なめらかに消す
+      glow(x, y, R * (calm ? .8 : .5 + out * .5), k === 5 ? '#fff3c0' : LIGHT[k], fade * .7);
+      if (calm) continue;
+      g.save();
+      if (k === 5) { const n = 10; g.globalAlpha = fade * .3; for (let i = 0; i < n; i++) { const a = i / n * T + time * .5, l = R * (.7 + out * .9); g.fillStyle = tint(k, i); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a - .07) * l, y + Math.sin(a - .07) * l); g.lineTo(x + Math.cos(a + .07) * l, y + Math.sin(a + .07) * l); g.fill(); } }
+      g.globalAlpha = fade; g.lineWidth = 1 + k * .6 * (1 - u); g.strokeStyle = k === 5 ? 'hsl(' + (u * 360) + ' 95% 75%)' : LIGHT[k]; g.beginPath(); g.arc(x, y, R * out, 0, T); g.stroke();
+      const n = [0, 0, 0, 4, 7, 12][k];
+      for (let i = 0; i < n; i++) { const a = i / n * T + i % 3 * .2, l = R * out * (.65 + i % 4 * .16); twinkle(x + Math.cos(a) * l, y + Math.sin(a) * l + u * u * 24, (3 + k) * (1 - u * .6), tint(k, i)); }
+      g.restore();
+    }
+  }
   function draw() {
     g = ctx; const mid = cam + H / 2, q = g.createLinearGradient(0, 0, 0, H);
     for (const k of [0, .5, 1]) q.addColorStop(k, water((cam + H * k) / PX)); g.fillStyle = q; g.fillRect(0, 0, W, H);
@@ -589,6 +643,7 @@ body{touch-action:pan-y}
       const y = f.d * PX - cam, r = f.f.size * 2; glow(f.x, y, r * 1.15, '#fff6c0', .7);
       for (let i = 0; i < 8; i++) { const a = i / 8 * T + (calm ? 0 : time); oval(f.x + Math.cos(a) * r * .85, y + Math.sin(a) * r * .85, 3.4, 3.4, 'hsl(' + (i * 45) + ' 95% 70%)'); }
     }
+    for (const f of show) aura(f.f, f.x, f.d * PX - cam, f.p);
     for (const f of show) creature(f.f, f.x, f.d * PX - cam, f.dir, 0, time + f.p);
     // 深いところは暗く、針のまわりだけ明るい
     const dark = Math.max(0, Math.min(.8, (mid / PX - 170) / 260));
@@ -597,6 +652,8 @@ body{touch-action:pan-y}
       k.addColorStop(0, 'rgba(2,8,20,0)'); k.addColorStop(1, 'rgba(2,8,20,' + dark.toFixed(2) + ')'); g.fillStyle = k; g.fillRect(0, 0, W, H);
       for (const f of show) if (f.f.c.glow) { const a = f.f.draw === 'angler', s = f.f.size; glow(f.x + (a ? f.dir * s * .92 : 0), f.d * PX - cam - (a ? s * .68 : 0), Math.min(50, s * (a ? 1.5 : 1.9)), f.f.c.glow, (.35 + dark * .5) * (calm ? 1 : .8 + .2 * Math.sin(time * 3 + f.p))); }
     }
+    if (dark > 0) for (const f of show) aura(f.f, f.x, f.d * PX - cam, f.p, dark);   // 暗い海でも光が見えるように
+    burst(hook.x, tip + 30);
     // 糸と針、つった生き物
     g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(W / 2, Math.max(-10, top)); g.lineTo(hook.x, tip); g.stroke();
     caught.slice(-24).forEach((f, i, a) => { const k = (i - (a.length - 1) / 2) * Math.min(.32, 2.4 / a.length); creature(f, hook.x + Math.sin(k) * 34, tip + 18 + Math.cos(k) * 26, 1, -Math.PI / 2 - k * .7, time * 1.6 + i, Math.min(.8, 26 / f.size)); });
@@ -604,7 +661,7 @@ body{touch-action:pan-y}
     g.strokeStyle = '#f4f8fa'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(hook.x, tip); g.lineTo(hook.x, tip + 13); g.arc(hook.x - 7, tip + 13, 7, 0, Math.PI * .95); g.stroke();
     g.textAlign = 'center'; g.lineJoin = 'round';
     pops.forEach((p, i) => {                                  // 新しいものほど下に、重ならないように並べる
-      g.globalAlpha = Math.max(0, Math.min(1, 2.2 - p.t * 2)); g.font = '800 17px "M PLUS Rounded 1c",sans-serif'; g.lineWidth = 4; g.strokeStyle = '#06202f'; g.fillStyle = '#ffe27a';
+      g.globalAlpha = Math.max(0, Math.min(1, 2.2 - p.t * 2)); g.font = '800 17px "M PLUS Rounded 1c",sans-serif'; g.lineWidth = 4; g.strokeStyle = '#06202f'; g.fillStyle = p.c || '#ffe27a';
       const w = g.measureText(p.text).width / 2 + 8, x = Math.max(w, Math.min(W - w, hook.x)), y = tip - 26 - (pops.length - 1 - i) * 23; g.strokeText(p.text, x, y); g.fillText(p.text, x, y);
     });
     if (state !== 'dock' && zoneT < 1.8) { g.globalAlpha = Math.max(0, Math.min(1, 1.8 - zoneT)); g.font = '800 30px "M PLUS Rounded 1c",sans-serif'; g.lineWidth = 6; g.strokeStyle = 'rgba(4,26,40,.8)'; g.fillStyle = '#fff'; g.strokeText(zoneShown, W / 2, H * .24); g.fillText(zoneShown, W / 2, H * .24); }
@@ -649,6 +706,7 @@ body{touch-action:pan-y}
     for (const b of bubbles) { b.y -= 70 * dt; b.x += Math.sin(time * 3 + b.r * 9) * .4; }
     bubbles = bubbles.filter(b => b.y > cam - 20 && b.y > 6);
     for (const p of pops) p.t += dt; pops = pops.filter(p => p.t < 1.1);
+    for (const e of fx) e.t += dt; fx = fx.filter(e => e.t < FX_LEN[e.tier]);
     const goal = state === 'dock' ? -H * .5 : Math.max(-H * .5, hook.d * PX - H * (state === 'down' ? .36 : .6));
     cam += (goal - cam) * Math.min(1, dt * 5);
   }
@@ -665,13 +723,15 @@ body{touch-action:pan-y}
       const n = S.got[f.name] || 0, card = document.createElement('div'), c = document.createElement('canvas');
       const title = PARTS[f.name] || (f.rare ? '激レア' : part);
       if (title !== part) { part = title; const h = document.createElement('h3'); h.textContent = title; $('cards').append(h); }
-      card.className = f.rare ? 'card rare' : 'card'; c.width = 200; c.height = 140; g = c.getContext('2d'); g.scale(2, 2);
+      card.className = 'card t' + f.tier + (f.rare ? ' rare' : '') + (n ? ' got' : ''); c.width = 200; c.height = 140; g = c.getContext('2d'); g.scale(2, 2);
+      if (n && f.tier > 1) glow(50, 35, 36, LIGHT[f.tier], [0, 0, .3, .4, .5, .5][f.tier]);
       if (n && f.c.glow) glow(50, 35, 34, f.c.glow, .5);
       if (n || !f.rare) creature(f, 50, 36, 1, 0, 0, 27 / f.size);
       if (!n) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#062c3f'; g.fillRect(0, 0, 100, 70); }   // まだの生き物は、かげだけ
       if (!n && f.rare) { g.globalCompositeOperation = 'source-over'; g.fillStyle = '#d9c4ff'; g.font = '800 40px sans-serif'; g.textAlign = 'center'; g.fillText('?', 50, 50); }
       const b = document.createElement('b'); b.textContent = n ? f.name : '？？？';
-      card.append(c, b, n ? n.toLocaleString('ja-JP') + (f.thing ? 'こ' : 'ひき') : f.rare ? 'どこかにいる' : f.min + 'm より下');
+      const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = TIERS[f.tier];
+      card.append(c, tag, b, n ? n.toLocaleString('ja-JP') + (f.thing ? 'こ' : 'ひき') : f.rare ? 'どこかにいる' : f.min + 'm より下');
       $('cards').append(card);
     }
     g = ctx; $('book').showModal(); $('book').scrollTop = 0;
