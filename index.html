@@ -60,6 +60,21 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
       <span class="best">さいこう記録 <b id="bestIro">0</b> 個</span>
     </div>
   </a>
+
+  <a class="game" href="kari/">
+    <svg class="icon" viewBox="0 0 88 88" aria-hidden="true">
+      <rect width="88" height="88" rx="18" fill="#8b5e3c"/>
+      <path d="M0 62h88v8a18 18 0 0 1-18 18H18A18 18 0 0 1 0 70z" fill="#7d5233"/>
+      <path d="M12 68Q14 46 8 34Q20 46 20 68zM20 68Q22 42 24 28Q30 46 27 68zM27 68Q32 48 42 38Q38 54 34 68z" fill="#8fd957"/>
+      <circle cx="58" cy="50" r="19" fill="#ee4a2b"/><circle cx="51" cy="43" r="4.5" fill="#ff9d83"/>
+      <path d="M58 33Q46 34 43 27Q54 24 58 33Q62 24 73 27Q70 34 58 33z" fill="#3f8a30"/>
+    </svg>
+    <div>
+      <h2>ザクザク収穫</h2>
+      <p class="desc">畑をなぞって、草や果物を刈り取ります。お金をためて、鎌や種を増やせます。時間制限はありません。</p>
+      <span class="best">刈った数 <b id="bestKari">0</b></span>
+    </div>
+  </a>
 </main>
 <script>
   // それぞれのゲームのさいこう記録（このブラウザに残っているもの）を表示する
@@ -68,8 +83,9 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
   };
   show('bestSora', 'sora-kaidan-best');
   show('bestIro', 'iro-wake-best');
+  show('bestKari', 'zakuzaku-count');
   // ゲームからもどったとき（ブラウザの「戻る」も）に記録を新しくする
-  addEventListener('pageshow', () => { show('bestSora', 'sora-kaidan-best'); show('bestIro', 'iro-wake-best'); });
+  addEventListener('pageshow', () => { show('bestSora', 'sora-kaidan-best'); show('bestIro', 'iro-wake-best'); show('bestKari', 'zakuzaku-count'); });
 </script>
 </body>
 </html>
