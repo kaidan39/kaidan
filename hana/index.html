@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>はなさくパズル</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#2f6b4f;color:#23402f;font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:pan-y}
+button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+#app{height:100dvh;max-width:620px;margin:0 auto;display:flex;flex-direction:column;background:#e4f3d8}
+header{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#fffdf3}
+.back{color:inherit;font-weight:800;font-size:13px;text-decoration:none;padding:10px 4px;white-space:nowrap}
+#name{font-weight:800;font-size:19px;white-space:nowrap;color:#2f7d4f}
+.space{flex:1}
+.tog{min-width:44px;height:44px;border:2px solid #cfe0bd;border-radius:12px;background:#fff;font-weight:800;font-size:13px;padding:0 8px;white-space:nowrap}
+.tog[aria-pressed=false]{background:#e6eadf;color:#6b7a6c;text-decoration:line-through}
+#home{flex:1;display:flex;flex-direction:column;min-height:0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+#home h1{margin:4px 0 0;text-align:center;font-size:32px;line-height:1.2;color:#2f7d4f}
+#home p{margin:4px 0 12px;text-align:center}
+.go{display:block;margin:0 auto;min-height:56px;padding:10px 34px;border:0;border-bottom:4px solid #a8481c;border-radius:99px;background:#d9622b;color:#fff;font-weight:800;font-size:20px;line-height:1.1}
+.go.sub{min-height:48px;margin-top:10px;background:#fff;color:#23402f;border:2px solid #cfe0bd;font-size:16px}
+.pager{display:flex;align-items:center;justify-content:center;gap:6px;margin:16px 0 8px;font-weight:800}
+.pager button{width:46px;height:44px;border:2px solid #cfe0bd;border-radius:12px;background:#fff;font-weight:800;font-size:17px}
+.pager button:disabled{opacity:.35}
+.pager span{min-width:118px;white-space:nowrap;text-align:center}
+#list{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-content:start;padding:2px}
+#list button{height:54px;padding:2px;border:2px solid #bcd6a5;border-radius:14px;background:#fff;font-weight:800;font-size:17px;line-height:1.1}
+#list button small{display:block;font-size:12px;color:#a86a00;letter-spacing:1px}
+#list button.hard{border-color:#d98a8a;background:#fff0ee}
+#list button.now{background:#d9622b;border-color:#a8481c;color:#fff}
+#list button:disabled{background:#d5e4c8;border-color:#d5e4c8;color:#7a8f76;cursor:default}
+.books{display:flex;gap:10px;margin:14px 0 0}
+.books button{flex:1;min-height:54px;border:2px solid #bcd6a5;border-radius:16px;background:#fff;font-weight:800;font-size:16px;line-height:1.25}
+.books small{display:block;font-size:13px;color:#4c6a50}
+#book{flex:1;display:flex;flex-direction:column;min-height:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.tabs{display:flex;gap:8px}
+.tabs button{flex:1;min-height:46px;border:2px solid #bcd6a5;border-radius:14px;background:#fff;font-weight:800;font-size:15px}
+.tabs button[aria-pressed=true]{background:#2f7d4f;border-color:#2f7d4f;color:#fff}
+#bookSum{margin:10px 0;text-align:center;font-weight:800;font-size:15px}
+#bookList{flex:1;min-height:0;overflow:auto;display:grid;gap:8px;align-content:start;padding:2px}
+#bookList.flower{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}
+#bookList.flower button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:112px;padding:4px;border:3px solid #d5e4c8;border-radius:16px;background:#eaf6e2;font-weight:800;font-size:13px;line-height:1.2}
+#bookList.flower button:disabled{background:#d5e4c8;color:#55705a;cursor:default}
+#bookList.flower i{font-style:normal;font-size:30px;height:60px;line-height:60px}
+#bookList.flower span{overflow-wrap:anywhere}
+#bookList.badge>div{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:10px 14px;border-radius:16px;background:#fffdf3}
+.medals{display:flex;gap:5px}
+.medals i{width:22px;height:22px;border-radius:50%;border:2px dashed #b9c9ac}
+.medals i.m1{background:#c98550;border:2px solid #9a5f30}
+.medals i.m2{background:#c5ced6;border:2px solid #8c99a5}
+.medals i.m3{background:#ffcf3a;border:2px solid #c99400}
+.medals i.m4{background:#7fd4f0;border:2px solid #3a9cc0}
+.bar{grid-column:1/-1;height:10px;border-radius:9px;background:#dfe9d3;overflow:hidden}
+.bar div{height:100%;border-radius:9px;background:#5fb457}
+#bookList small{grid-column:1/-1;font-size:13px}
+.rare{display:inline-block;margin-left:6px;padding:1px 10px;border-radius:99px;color:#fff;font-size:13px;font-weight:800}
+.newF,.newB{padding:10px;border-radius:16px;background:#e4f3d8}
+#play{flex:1;display:flex;flex-direction:column;min-height:0}
+#top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#cfe8bd}
+#moves{flex:none;width:74px;text-align:center;border-radius:16px;background:#fffdf3;padding:4px 0;font-size:12px;line-height:1.2}
+#moves b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+#moves.low{background:#ffd9cf;color:#a8280c}
+#goals{flex:1;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.goal{display:flex;align-items:center;gap:4px;padding:3px 10px 3px 5px;border-radius:14px;background:#fffdf3;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums}
+.goal canvas{width:36px;height:36px}
+.goal.done{background:#b9e6a0}
+#field{position:relative;flex:1;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#tools{display:flex;justify-content:center;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:#cfe8bd}
+#tools button{flex:1;min-height:52px;border:0;border-bottom:4px solid #255f3d;border-radius:16px;background:#2f7d4f;color:#fff;font-weight:800;font-size:15px;line-height:1.25;padding:4px}
+#tools button small{display:block;font-size:12px}
+#tools button[aria-pressed=true]{background:#d9622b;border-color:#a8481c}
+#tools button:disabled{background:#a9c49a;border-color:#a9c49a;color:#40573f}
+#tools #quit{flex:.6;background:#fffdf3;border-color:#bcd6a5;color:#23402f}
+#panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(20,50,30,.55);z-index:3}
+.box{width:100%;max-width:340px;max-height:100%;overflow:auto;border-radius:26px;background:#fffdf3;padding:22px;text-align:center}
+.box h2{margin:0 0 8px;font-size:25px;line-height:1.3;color:#2f7d4f}
+.box p{margin:0 0 14px;text-wrap:balance;word-break:auto-phrase}
+.box .goals{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.box .goal{background:#e4f3d8}
+.stars{font-size:44px;line-height:1.1;color:#f0a800;letter-spacing:4px;margin-bottom:6px}
+.stars i{font-style:normal;color:#d5dccb}
+button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2px}
+.haptic{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+#dev{width:min(92vw,360px);max-height:92dvh;overflow:auto;border:0;border-radius:22px;padding:20px;background:#fffdf3;color:#23402f;font:inherit}
+#dev::backdrop{background:rgba(8,30,18,.6)}
+#dev h2{margin:0 0 10px;font-size:20px}
+#dev p{margin:8px 0;font-size:14px}
+#dev input[type=text],#dev input[type=number]{width:100%;min-height:48px;padding:8px 14px;border:2px solid #cfe0bd;border-radius:14px;background:#fff;color:inherit;font:inherit;-webkit-user-select:text;user-select:text}
+#dev label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:800}
+#dev label input{width:22px;height:22px;accent-color:#2f7d4f}
+#dev .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+#dev button{min-height:46px;padding:4px 6px;border:2px solid #cfe0bd;border-radius:14px;background:#fff;font-weight:800;font-size:15px;line-height:1.2}
+#dev button.main{width:100%;margin-top:10px;background:#2f7d4f;border-color:#2f7d4f;color:#fff}
+#devTag{position:absolute;left:8px;top:6px;padding:2px 10px;border-radius:99px;background:rgba(20,50,30,.75);color:#ffe27a;font-size:13px;font-weight:800;pointer-events:none;z-index:2}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <a class="back" id="back" href="../" hidden>← メニュー</a>
+    <script>if (location.hostname.endsWith('github.io')) document.getElementById('back').hidden = false;</script>
+    <div id="name">はなさくパズル</div><div class="space"></div>
+    <button class="tog" id="snd" aria-pressed="true">音</button><button class="tog" id="vib" aria-pressed="true">振動</button>
+  </header>
+  <div id="home">
+    <h1>はなさくパズル</h1><p id="sum"></p>
+    <button class="go" id="next"></button>
+    <div class="books"><button id="toFlower"></button><button id="toBadge"></button></div>
+    <div class="pager"><button id="pp5" aria-label="500面もどる">◀◀</button><button id="pp" aria-label="前の50面">◀</button><span id="pg"></span><button id="pn" aria-label="次の50面">▶</button><button id="pn5" aria-label="500面すすむ">▶▶</button></div>
+    <div id="list"></div>
+  </div>
+  <div id="book" hidden>
+    <div class="tabs"><button id="bookBack">もどる</button><button id="tab-flower" aria-pressed="true">花の図鑑</button><button id="tab-badge" aria-pressed="false">バッジ</button></div>
+    <p id="bookSum"></p><div id="bookList"></div>
+  </div>
+  <div id="play" hidden>
+    <div id="top"><div id="moves">のこり<b id="mv">0</b></div><div id="goals"></div></div>
+    <div id="field"><canvas id="cv" aria-label="パズルの盤面。コマを指でずらして、となりと入れかえます"></canvas><div id="devTag" hidden>記録は残りません</div></div>
+    <div id="tools"><button id="quit">やめる</button><button id="tShovel" aria-pressed="false"></button><button id="tMix"></button></div>
+  </div>
+</div>
+<div id="panel" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
+<dialog id="dev">
+  <form id="devLock"><h2>ひみつのメニュー</h2><p>合言葉を入れてください。</p><input type="text" id="devWord" autocomplete="off" autocapitalize="off" aria-label="合言葉"><p id="devMsg" role="status"></p><button class="main">ひらく</button></form>
+  <div id="devMenu" hidden>
+    <h2>開発者ツール</h2>
+    <p>好きなステージへ行く（1〜3000）</p>
+    <input type="number" id="devNo" min="1" max="3000" value="1" aria-label="ステージの番号"><button class="main" id="devGo">このステージであそぶ</button>
+    <div class="row" id="devRow"></div>
+    <label><input type="checkbox" id="devAuto">自動であそぶ</label>
+    <label><input type="checkbox" id="devFast">速く動かす</label>
+    <p>使いはじめると、ページを開きなおすまで記録は保存されません。</p>
+    <button class="main" id="devClose">とじる</button>
+  </div>
+</dialog>
+<label class="haptic" id="iosTap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+
+<script>
+{
+  // ===== 調整しやすい数字 =====
+  const STAGES = 3000, PEAK = 1000, KEY = 'hana-save', KEY_BEST = 'hana-stage';
+  const HARD = 10;                                             // この数ごとに、むずかしい面
+  const FROM = { grass: 6, box: 11, ice: 21, box2: 51, bud: 101, vine: 151, ice2: 251, six: 301 };   // 何面から、新しいしかけが出るか
+  // 手数の表（自動で何度も遊ばせて決めた数。2文字で1面分）
+  const MOVES = '0808080b080p0q0l0f0j0m0i0p0j0v0m1g0u090h0z0p0t0o0w0k0k0j0h0m0k0p0q0d0m0m0i0i0k0k1i0f0h0r0p0t0o0l0b0d0e0r0x0s0g0p0e0f0m0i0m0f0g0j0v0t1h0v0d0f0h0q0v0i0i0m0e0p170f0j0x0l0j0q0v0p0s0m0y0f0k0m0p0i0g0u0p0j0e0p0h0w0t0k0p0h0n0e0q0f0g0j0e0m0m100e0f0h0k0n0d0k110i0l0o0r0i0p0j0f0n0n0h0m0p0o0k0j0p0c0l0e0e0k0x0n0n1j1w1q0u0u0g1f0o110d0p1v0n0i0q0g0s1k0g0v0f0h0c0i0o0d0u0q0g0a0t0e190g0v0b0d0b0x0g0d0r0r131h0j0f1p0x0z0p100m0v0r0s0u0l0f0k0e0i0i0k1s0n0k0k0o0l0m0f0c0l0n0k0g0j0q0p1k0n0j0k100k0j0j0j0m0n0w0q0j0s0i0g1r1y0p0l0m0g0e0p1o0r0j0o120l0v1f0h0m170j130e0i0r0c0o0m0k0e0n0x0o0b0r0u1k0h0p170n0g0l0t0o0j0q0o0x0i0y0k150b0m0i0r0t1y0v0g0e0b0k0b0j0z0t0j0d13140p0j0q0l160e0h0k0n0o0h0t0g0k0k0m0e0l0s0w0m0s0s0w140p100c0z0w0n0q0g0r0m0x0i0b0p0q0m0g0v1h0h0g0j0q0e141d0i0y160h0f0y0k0h0j0e0m0c0l0o0g0p0h110j100i1d0l0m0l0j0e100e0x0a0l0m1l0m110w1e0p0s0x110y1d0t0c150h0o131c0d0e0z0i130m0t0o0z0w151c0f0i0n0r0g0h0l0s0s0w0j0e0i0m0g1j1d0f0m0a0s0o0w0i0u0n0m0t160x0m0e0s0w0x0s0q0p120k0t0k130l150p0e0p0s0b0s0k0o15160r0v0f1j0r0z0k0n0f0u0j110d0q0t1c0i0j0l0l0u0g0g0l0p0t0v100c0k110r0k16190k181f0s0q0w0v0h0g0c120p0m0b120n0k0m0k0q0e0r0o0j0f0p0w160t0k0r181h0t0m1e110e0h1m0r1a0w0c0u1f0s0g0m0q0k0i120q0l0j0g0b0t0m0w0v0r0p0x0c0m0h0t150g0k0g140o0r0o0l0u0m0i1i15160y0q0m0p0f1d0e0g0i160k0m0p1b0f0e0x0j0f0r0j0u0o0u0z0r0r0s120l0j0v0h0p0n0f0i0s1a0n0t110q0r0c1b0t0u0j120x150n0r190s0j16160d0h0f0r0s0h0w0m0r0s140i0i0q0o0l0n0u0i0i0n0k0g0w0o0g0o0m0q0k0h0f0b0q0h1g0l0t100a0v0i0g130n0p0x100o0o1b0p0p0o0g0q110g0k0l0l1i0u0m0h0g120q0b0h0v0k0j0k0p0q0s0y0p0r0m0r0e0h0i0p120q0n1c0b0d0g0p0u150d0p0e160k0m0v0q0o0l0b0m0y0r0r0g0g0c0d0n0j110t12170t1d0m0g0g0i0m0y0m0q0m0l0c0m0t100n130g120f0r0t0g0k120p0t0r0q0r0m0f0g0w0n0v0g0q0w12180y0q0t0g120k0x0u0m0s0v14110i15140s0q0r0o140m0d0s0y0h0k0m0r0v140m0h0u0e190k0v160g0m0w0s0l0e0i0o0m0x0i190v0s170s0x120l0m0n0x0h0v0o0r140g0m0n0n0x0f0u0l0j0z0g160f130l0j0f0g1h0s0u0i140f0v0e11170r170r0i0s0o0h0i120c0v16110j0h0p0m0c0e1g0r0m0h0i0q0j0i0c0n0r0j1b0v0n0j0r0x11100u0k0m10180l0w0v0j110z0f1g0v0u0i0m0m0f0p0h0y0m0l0e0v140x0t100o0m140j11100w0r0b0y0r0n0x150n0w0x0p0k0m100m0k130f0d0x0z120m0u0g101j0t0m110m0h0l0m0t0k0o0m0d0p11180n0i0e1e0y0b0k0p0y0n0z1e0t0f0s0f0x110v0p11110j130p0p0r0k1d0n0x0m0d0n0t130x0w0d0w0l0u0s0f131g0j0k0s0g0y0d0o0h0d120u100l0x0v0l0q0s0f1b0u100s0j120s0v0x140t0e0m0a0o0s0a0x0h120e0x0s0i0f0u0n0x0g0w0z0x0m0k0r1a0r120p0s0j120f0i0j1a0z1d0q0d0e0s0t0r0o0y0b0o0g0w0n1a0q0z0e0w0e100f150p0l0t0t0i0i0j0u0j0n0v0p0d190m17190q0i0q0n0v0o190p0t0s0i0v0j0q0l1d0u0h0d0z0s0d0p0p0m0w0i14130s0o0i0o0w0e0e0d0v0s0s0f0z0i0n0s0p0k0f120n0e0p0q0t0m170x0s150l0f0c0m0v0q0r0q0j0t0r0u0k110w0x0r0i0r0j0i0h0z0i0f1e0f0y0h0d0k0s0q100t0s1c0e0l0z0j0r0e0n0u150h0k0o0n0o0p0o0v0q0f0f0p0y0e0m0t160l0l0r0h0s0u0u0t0p0t0t0l120i0q0z0z0q0k0q0t0k0j0i0o0v0n0u160n0g0t0x0m0o0q0u0f0m0q0h140l0i0g0p0p1f0p0u0z0o0x0n0j0w12110r120r0i0d1a0j0i110i0w0w0y0f0y1e0n0x0e17140k0v0h0p0r1b0l0t0y0r0l0p150h180p0v0m0w0h180o0q0o0k0r0n1a150k0n0p1e0y0i0f0t100n0m0j0y0n0k0p0c0x0j0q130z120s1a0e0u0k0j0o0o0e0k0r0k190n0y0h0r0o0c0l0y0i0k0u0w0z0c0k19170k0k0l0r0e0j0x1d0m0o0f0m0t0f0r0p130l0o0p0j100v150h0l0w0q0w0n0c0m0k0m0b0w0c0d1a1a190k0t0o0x0l1a0p130x0l0q0j0z0c0x1017190c0z0r0c0q0v140k0i0u190j0i0h0p0q0h0h110s0t0q110j0j0q0u0r0g0s0u0y0u0y0k0h0t0l0x0j0l100g0b0m0i0v0f0q0t0y0x0l17190j0c0w0m0u160m0f0o0x0r0m0q0k130k120l0u0m0m0j0h0q0o0l0d0p0h0p0v0u0i0k0r0r0g0p170p0q0u0w110d0z0x0j0o0m0v0x0b160b0w0t0o0l0s0d0s0j0d0j0l0z120i0j0w0g0p0n0p0y0j0g0j140s0e0v0g181i0v0r0c0z0q0h0p0o0c0f0r0x0e0s160q0j0o0q0q100m0m0j0e0d0f140w0s0h0q0z1g10150p0w120m0o0z0j0m0g0r0m0a120c0m0i0t0r0t0n0i160i0w0v0c0g0l0p0a0z0m0s1i10190e0t0p0z0t0f0p0d0s0e0o130w0l0s0z0d0r0m0e0s0r0w0l0p0l0i0u0q0p0g0f0z0t0w120h0t0q100y0s0r0f0l0o0o130g0s121c0g0c0i0f0w1b0o0k0x1f0p0m0k0f0e0r0m0t0t0e0h0z0i0g100o0j140o100i0b0n0a180q0s130u160u0k0o0j0u170x130m0j0u0i0p0g0n0o0l140y0m0d0i0d0i0y0p0x150k0s0e0k0k0m0r1b0i140b0p0l0s130d14140c0r160y130j0f0l0j130p0m0n0y0t0m0k16170m0h0c0e0r0j0i0v0p0o0p0v0v180v0m0b0l0k0u0i0h0p0n0k0l0g0g0p0h0s0v0i0k0k0k1f170s0c0h0e0t120f0y0q0k0w0m120s0g0z0r0r0w0j0y19140k0t0w0o0f0t0u0j140x0x0l0t0t0l130k0y130j0r0y0k0p0e0w190z0p0j0m0u0h0q0k0h0f0q1c0u0g0r1h0z0l0e120u0r0q11120x0j0m1f0l0v150r0m150j0j0u190g0m0n0z0t0r0u0t0n0l0h0l0g0m0w0k120e0q0j0h0k0v0m0q130o0v0f0n180v0y0v0t0q190e11190j100z170l0c0g0p0k0k0p0k0m0k0n0h0v0t0s0y0w0r1h0y0p0c0q0w0p0m0h0l0u0e0e0z0q0v0i130f0o1a0l1a0d0n0c100h0g0w130e0q0l1b0v160r0d0k0j0d0y0r0t0l0t0r0p0m0h150k0y130h0k0e1h0h0r0c0e0x0m0h15150j140u0s0n1f0m0b110m0n0l0x0f0g0y0x0j0w0j150q0i0t16100n120i0t150s0i0k140x0a0o0h0g0m110k0x0e0e0i17130j0m0w0r0d0w0q0q0r0f190m180r0k0o120j0t0i0s0o0o0q160l0i0i0r0q0p0n0y0n0o0t0v0s0s0o0p0p0p0k0x0r1j0l110q0w0n0e0v0q0z0c120x0m0s0j0h0t0l180r0t100n0s0l0t0b0g0o0k0n120x0b0j0r0u0l1a0u120h140o0v0o0h180n0i0g0x0q0s0i0m0q0j0p0u0p100o100q120d0j0n0k0t0e0i0w0c0w0o0t0e160q150v0g0m0i0n0x0u0i100v0m0l0x0i0m0j0m0m0j130f0y0c0h0k0n0g160h0t0i0l0k0m170n0v0t0t0u0l0w0k0u0p1f0f15150d0k0m0h0x110p0i0p0m0w0o0k0q0b0i0u0l0t0r0s160o0u0z0g0m0l1a0v0l0y0q0r0r16100m0o0w0l0l0e0e0u0y0o0t12150g0e0d0o0c0z0r0p0y170i0d0e0m0s140o0k0q0w0d0y0h0u0g190c0o0j0o0h0k0g1e100n0f0w0m0p0i0n150o0h0l0m0p120w0c0m0k0u0i0t100k131d0l0c0m170p0i130o0b0t0u130o0g150k0z0d0o0s0l160s0z0y0o0u0g0l0l160s0x0m0r0f0j0z0p0k1k0l0e0q0t0s0r1f0f0j0l0v0i0p151c0k0z0q0w140v0f1b0l0i0w0u0r0v0s0e0s0n100v0l0k0h110i0n0n0l0l0p0f0n0f0y0n0o120m130h0x0g0y1b0o120f0v0t0m110m0v0o0t0j1b0n0m0h0p10170q130i0o0q0d0v0s0k0q0q1c0m0b0l0m0k0r0u0r0i0n180o110z0c0j0v0r0z0p0k0g0o0x1d0j1g0j0q0p0g0h0d140d0j0d0s0r0c0d0r0w0w110j0j0b120o150w150s0u0v0v0j0d0s0w0y0x0e0u0q0j0f0b0s0n0m0g100r0g0o0r0s0w0m1b0o0y0y0m0r0s0q0d0j0i0u0u0g0o0x0y190v18180p0t150r0n0m0j140f160l0d0d0m0d0v0j0u13180x150f0n1c0u0w0y0o0r0j0e0l0w0k0w0i0o0j0m0w0y0p0n0j0r0l0p0z0c0j0l0n0l0t0q1a1d0h1b0i0z1e0n0z1a0q0s0h0q0u0s0c0y0o0q0j0g0g0y0z0l0p0x0j0v0j0j0j0x0y110h0s0m130t0k0s0p0k0s0z0n0x0j0j1h130q100v0h0j0m0m0x0j0p0w120q0g0k0o0o0r0q0j0z0l0m0i0i0p0p130l1c0j0m0l0g0u0q0f0j140w0b0m0t190m0t150y0g180r0y0g100w0d0l0f0b100u0n0x0j0o0t0o1c0y0q180j0z0e0q0m18150x111k0l0k0x0e170f190b0u0k0x0k0g0l0r0v0p0x0e0e120n150l0k0p0k140o0b1b0p0f0a0m0v0h0f0r0z150t0u0n0h0n0j0m0q190m0o0t0u0o140k110y0w0o0k0o1f0g0o1a0z0q0c0t1j0r0t0v130l0i0h';
+  const REMAKE = '001002011100000000000000000000000000000000000000000000000000000000000100000000000000000000000010000000000000000010000000100000000000000001000000000000100000000100000000000000010000000001000100000010000000000000000000000000000000011000000000001000000000010000000000000100000000000000000000010000000000000100000100001000000020000000000000030000000000010000000010000000000000000100000100001000000001000010100000001000100000000000010010000000001000000000010200000000100001000100000000001001000000000000000000000010000000010000100001111000000100000000000010000000000000010000000000000210000000000001000000100000000010110100400000001000000001000000000000000000000000100100001100000000000000000101000000000000000000000000000012001001000000200100000000001010000110200000000000000100010101000000010010000000011000000101010001100011000100100011000100010200000000000000010000010000000000000001000000000000010000002000000000000000010000000010010000000000000001001000000020001100010000000000000000012001010001000000100011000000002000100100011100000000000120000200000011001000000010001100000000000000000000000011110000020000000100010001000000000000000100100002120100000001100010010100000000101000110000000000100000000000101101001000100000000000000000000000001000000000000100100010011000101000000000000000000200000020000000001001010000001110000002010000000010000000010111000100000100000002101000000000000010000100000000001000000000000000010000000020001100000010000202110020200020000000000000010002101000000000000100000000000100100100010000000110001000000000101000010100000000011100000000000001001111010000100003000000100110001000000000001000000001001000101010000100000000000101000000010000102000000000000000002010000010000010000000000011001010011000100001010021010100000000001000000000001201000000001100000001000001000000010010001100010011010000000000001001000001000001010000000000100000000000000100100000000000000000010000000000011000000000000000000000000000000000000000000000000100000001100000001000101010000100000000010000000000100000001000000000000201010130000000001000010001000100000010020001000000001000001000000000001021101200000000000010000000000000000101000000100000010001000101000000000000010001010100010000000000000000001000001000001000100000000001001000110110000000000000000101000001100001000000012000000000000100002000010100000000000000200110101000100000000000102010000100020000000000200100010000000000100000000000000000000000001100011000001000000102010000000000000000310000010000000100110010000000000000000100000200100000001000001100000000000000000100000100001000400100000100000000000000000000100000000000000001001000100000000000001200110100000100000010000000000000000000002001000000000002100010000000001001000000100000100010100010000000000000000100010000010000200000000000000000020100010000010000000000000030200000100000031000001000010000100001000000100000000000200121000010000010000101000000000001110000110010010021000000000000000000000002001000002000000000000020010000110000000000001001000000000000';                                  // むずかしすぎた面・短すぎた面を、何回作り直したか（1文字で1面分）
+
+  // ===== パズルの決まり（画面とは別。自動で遊ばせるテストでも同じものを使う） =====
+  const seeded = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const isHard = n => n % HARD === 0;
+  // 盤面の形（0 なら、そこは使わない）
+  const SHAPES = [
+    () => 1,
+    (x, y, w, h) => !((x === 0 || x === w - 1) && (y === 0 || y === h - 1)),
+    (x, y, w, h) => Math.min(x, w - 1 - x) + Math.min(y, h - 1 - y) > 1,
+    (x, y, w, h) => !(Math.abs(x - (w - 1) / 2) < 1 && Math.abs(y - (h - 1) / 2) < 1),
+    (x, y, w, h) => !((x === 0 || x === w - 1) && Math.abs(y - (h - 1) / 2) < 1),
+    (x, y, w, h) => !((x === 1 || x === w - 2) && y === (h >> 1)),
+    (x, y, w, h) => Math.min(x, w - 1 - x) + (h - 1 - y) > 1,
+    (x, y, w, h) => !(Math.abs(x - (w - 1) / 2) < 1 && y >= h - 2)
+  ];
+  function build(n, re = Number(REMAKE[n - 1]) || 0) {                                          // n 面を作る。同じ番号なら、いつも同じ面になる
+    const r = seeded(n * 7919 + 13 + re * 100003), int = (a, b) => a + Math.floor(r() * (b - a + 1)), pick = a => a[Math.floor(r() * a.length)];
+    const grow = .81 * Math.sqrt(Math.min(n, PEAK) / PEAK);    // 面が進むほど大きくなり、PEAK 面で頭打ち（しかけの数や、2回かかるものの割合が増える）
+    const w = n < 6 ? 7 : int(7, 8), h = n < 6 ? 7 : int(7, 9), N = w * h, shape = n < 11 ? 0 : int(0, SHAPES.length - 1);
+    const g = { n, w, h, colors: n <= 10 ? 4 : n >= FROM.six && r() < .1 + grow * .3 ? 6 : 5, mask: Array(N).fill(0), cell: Array(N).fill(null), box: Array(N).fill(0), bud: Array(N).fill(0), ice: Array(N).fill(0), vine: Array(N).fill(0), grass: Array(N).fill(0), goals: [], rnd: r, last: null, vineHit: true };
+    for (let i = 0; i < N; i++) g.mask[i] = SHAPES[shape](i % w, Math.floor(i / w), w, h) ? 1 : 0;
+    const kinds = ['grass', 'box', 'ice', 'bud', 'vine'].filter(k => n >= FROM[k]);
+    let use = [];
+    const intro = kinds.find(k => n >= FROM[k] && n < FROM[k] + 4);
+    if (intro) use = [intro];                                  // はじめて出てくる面では、それだけに集中してもらう
+    else if (kinds.length) { const m = r() < .2 - grow * .13 ? 0 : r() < (n < 60 ? .85 : .8 - grow * .45) ? 1 : 2; while (use.length < m) { const k = pick(kinds); if (!use.includes(k)) use.push(k); else if (kinds.length === 1) break; } }
+    const sym = r() < .75, free = i => g.mask[i] && !g.box[i] && !g.bud[i] && !g.ice[i] && !g.vine[i];
+    const mirror = i => Math.floor(i / w) * w + (w - 1 - i % w);
+    const put = (arr, count, value, ok) => { let guard = 400; while (count > 0 && guard--) { const i = int(0, N - 1); if (!ok(i)) continue; arr[i] = value(); count--; const j = mirror(i); if (sym && j !== i && ok(j)) { arr[j] = arr[i]; count--; } } };
+    const row = i => Math.floor(i / w);
+    for (const k of use) {
+      const two = (use.length > 1 ? .65 : 1) * (1 - re * .05);
+      if (k === 'grass') put(g.grass, Math.round((10 + grow * 14 + int(0, 6)) * two), () => n > 60 && r() < .12 + grow * .3 ? 2 : 1, i => g.mask[i] && !g.grass[i]);
+      if (k === 'box') put(g.box, Math.round((6 + grow * 8 + int(0, 4)) * two), () => n >= FROM.box2 && r() < .3 + grow * .2 ? 2 : 1, i => free(i) && row(i) > 1);
+      if (k === 'bud') put(g.bud, Math.round((4 + grow * 3 + int(0, 2)) * two), () => 3, i => free(i) && row(i) > 1);
+      if (k === 'ice') put(g.ice, Math.round((7 + grow * 8 + int(0, 4)) * two), () => n >= FROM.ice2 && r() < .12 + grow * .3 ? 2 : 1, i => free(i) && row(i) > 0);
+      if (k === 'vine') put(g.vine, Math.round((4 + grow * 3 + int(0, 2)) * two), () => 1, i => free(i) && row(i) > 1);
+      g.goals.push({ k });
+    }
+    const left = use.length ? (use.length > 1 || r() < .35 ? 0 : 1) : (n < 4 ? 1 : 2 + (r() < .3 ? 1 : 0));   // 「この色を◯こ集める」
+    const cs = Array.from({ length: g.colors }, (_, i) => i); for (let k = cs.length - 1; k > 0; k--) { const j = int(0, k), v = cs[k]; cs[k] = cs[j]; cs[j] = v; } cs.length = left;   // どのスマホでも同じ結果になる並べかえ
+    for (const c of cs) g.goals.push({ k: 'color', c, left: Math.round((10 + Math.min(n, 20) * .25 + grow * 10 + int(0, 6)) * (left > 2 ? .85 : 1) * (isHard(n) ? 1.15 : 1)) });
+    deal(g);
+    return g;
+  }
+  function deal(g) {                                           // はじめから3つそろわないように、コマを置く
+    for (let t = 0; t < 60; t++) {
+      for (let i = 0; i < g.mask.length; i++) {
+        g.cell[i] = null; if (!g.mask[i] || g.box[i] || g.bud[i]) continue;
+        let k = 0; do g.cell[i] = { c: Math.floor(g.rnd() * g.colors), s: 0 }; while (k++ < 20 && runAt(g, i));
+      }
+      if (!groups(g).length && allMoves(g).length) return;
+    }
+  }
+  const colorAt = (g, x, y) => x < 0 || y < 0 || x >= g.w || y >= g.h ? -9 : (g.cell[y * g.w + x] ? g.cell[y * g.w + x].c : -9);
+  function line(g, i, dx, dy) { const x = i % g.w, y = Math.floor(i / g.w), c = colorAt(g, x, y); if (c < 0) return 0; let k = 1, a = 0, b = 0; while (colorAt(g, x + dx * (a + 1), y + dy * (a + 1)) === c) a++; while (colorAt(g, x - dx * (b + 1), y - dy * (b + 1)) === c) b++; return k + a + b; }
+  const runAt = (g, i) => line(g, i, 1, 0) >= 3 || line(g, i, 0, 1) >= 3;
+  const canMove = (g, i) => g.mask[i] && g.cell[i] && !g.ice[i] && !g.vine[i];
+  const swap = (g, a, b) => { const t = g.cell[a]; g.cell[a] = g.cell[b]; g.cell[b] = t; };
+  function allMoves(g) {
+    const out = [];
+    for (let i = 0; i < g.mask.length; i++) for (const d of [1, g.w]) {
+      const j = i + d; if (d === 1 && i % g.w === g.w - 1 || j >= g.mask.length || !canMove(g, i) || !canMove(g, j)) continue;
+      if (g.cell[i].s || g.cell[j].s) { out.push([i, j]); continue; }
+      swap(g, i, j); if (runAt(g, i) || runAt(g, j)) out.push([i, j]); swap(g, i, j);
+    }
+    return out;
+  }
+  function groups(g) {                                         // そろっているところを、つながりごとにまとめる
+    const seen = new Set(), out = [];
+    const runs = [];
+    const scan = (start, step, len) => { let from = 0; for (let k = 1; k <= len; k++) { const a = g.cell[start + from * step], b = k < len ? g.cell[start + k * step] : null; if (!(a && b && a.c >= 0 && a.c === b.c)) { if (a && a.c >= 0 && k - from >= 3) runs.push({ c: a.c, dir: step === 1 ? 'h' : 'v', cells: Array.from({ length: k - from }, (_, q) => start + (from + q) * step) }); from = k; } } };
+    for (let y = 0; y < g.h; y++) scan(y * g.w, 1, g.w);
+    for (let x = 0; x < g.w; x++) scan(x, g.w, g.h);
+    for (const a of runs) { if (seen.has(a)) continue; seen.add(a); const q = { c: a.c, cells: new Set(a.cells), h: 0, v: 0 }, list = [a]; while (list.length) { const u = list.pop(); q[u.dir] = Math.max(q[u.dir], u.cells.length); u.cells.forEach(i => q.cells.add(i)); for (const b of runs) if (!seen.has(b) && b.c === a.c && b.cells.some(i => u.cells.includes(i))) { seen.add(b); list.push(b); } } out.push(q); }
+    return out;
+  }
+  // 特別なコマ：1＝横に消えるロケット、2＝たてに消えるロケット、3＝爆弾、4＝にじの花
+  const makes = q => Math.max(q.h, q.v) >= 5 ? 4 : q.h >= 3 && q.v >= 3 ? 3 : q.h === 4 ? 2 : q.v === 4 ? 1 : 0;
+  function area(g, i, s, c, big) {                             // 特別なコマが消す場所
+    const x0 = i % g.w, y0 = Math.floor(i / g.w), out = [];
+    for (let k = 0; k < g.mask.length; k++) { if (!g.mask[k]) continue; const x = k % g.w, y = Math.floor(k / g.w); if (s === 1 ? y === y0 : s === 2 ? x === x0 : s === 3 ? Math.abs(x - x0) + Math.abs(y - y0) <= (big || 2) : g.cell[k] && g.cell[k].c === c) out.push(k); }
+    return out;
+  }
+  function common(g) { const k = Array(6).fill(0); for (const p of g.cell) if (p && p.c >= 0) k[p.c]++; return k.indexOf(Math.max(...k)); }
+  function hit(g, list, matched, ev) {                         // list の場所を消す（matched＝3つそろえて消したとき）
+    const seen = new Set(), hurt = new Set(), queue = list.map(i => [i, matched]);
+    const damage = i => { if (hurt.has(i)) return; hurt.add(i); if (g.box[i]) { g.box[i]--; ev.push({ t: 'box', i }); } else if (g.bud[i]) { g.bud[i]--; ev.push({ t: 'bud', i }); } };
+    while (queue.length) {
+      const [i, m] = queue.shift(); if (!g.mask[i] || seen.has(i)) continue; seen.add(i);
+      if (g.box[i] || g.bud[i]) { damage(i); continue; }
+      const p = g.cell[i];
+      if (m) { const x = i % g.w; for (const j of [x ? i - 1 : -1, x < g.w - 1 ? i + 1 : -1, i - g.w, i + g.w]) if (j >= 0 && j < g.mask.length && (g.box[j] || g.bud[j])) damage(j); }
+      if (g.ice[i] || g.vine[i]) { const vine = !g.ice[i]; if (!vine) g.ice[i]--; else { g.vine[i] = 0; g.vineHit = true; } ev.push({ t: 'ice', i, vine }); continue; }   // コマは残る
+      if (g.grass[i]) { g.grass[i]--; ev.push({ t: 'grass', i }); }
+      if (!p) continue;
+      g.cell[i] = null; ev.push({ t: 'pop', i, c: p.c, s: p.s });
+      const goal = g.goals.find(q => q.k === 'color' && q.c === p.c); if (goal && goal.left > 0) goal.left--;
+      if (p.s) for (const j of area(g, i, p.s, p.s === 4 ? common(g) : p.c)) queue.push([j, false]);
+    }
+  }
+  function matchAll(g, ev) {                                   // そろっているものを消して、特別なコマを作る
+    const gs = groups(g); if (!gs.length) return false;
+    const made = [], list = [];
+    for (const q of gs) { const cells = [...q.cells]; list.push(...cells); const s = makes(q), ok = cells.filter(i => !g.ice[i] && !g.vine[i] && !g.cell[i].s); if (s && ok.length) made.push({ i: (g.last || []).find(i => ok.includes(i)) ?? ok[ok.length >> 1], s, c: s === 4 ? -1 : q.c }); }
+    hit(g, list, true, ev);
+    for (const m of made) if (!g.cell[m.i]) { g.cell[m.i] = { c: m.c, s: m.s, x: m.i % g.w, y: Math.floor(m.i / g.w), born: 1 }; ev.push({ t: 'make', i: m.i, s: m.s }); }
+    g.last = null; return true;
+  }
+  function act(g, a, b, ev) {                                  // a と b を入れかえたあと。何も起きなければ false
+    const p = g.cell[a], q = g.cell[b]; g.last = [b, a];
+    if (p.s && q.s) {                                          // 特別なコマどうし
+      let list = [a, b]; const x = b % g.w, y = Math.floor(b / g.w); let ks = [p.s, q.s].sort();
+      if (ks[0] === 4) list = g.mask.map((m, i) => i);
+      else if (ks[1] === 4) { const c = common(g); for (const i of area(g, b, 4, c)) if (!g.ice[i] && !g.vine[i]) { g.cell[i].s = ks[0] === 3 ? 3 : 1 + Math.floor(g.rnd() * 2); } list.push(...area(g, b, 4, c)); }
+      else if (ks[1] < 3) list.push(...area(g, b, 1), ...area(g, b, 2));
+      else if (ks[0] < 3) for (let k = -1; k <= 1; k++) { if (y + k >= 0 && y + k < g.h) list.push(...area(g, b + k * g.w, 1)); if (x + k >= 0 && x + k < g.w) list.push(...area(g, b + k, 2)); }
+      else list.push(...area(g, b, 3, 0, 4));
+      p.s = 0; q.s = 0; ev.push({ t: 'combo', i: b, a: ks[0], b: ks[1] }); hit(g, list, false, ev); return true;
+    }
+    if (p.s === 4 || q.s === 4) { const i = p.s === 4 ? a : b, c = (p.s === 4 ? q : p).c; g.cell[i].s = 0; ev.push({ t: 'rainbow', i, c }); hit(g, [i, ...area(g, i, 4, c)], false, ev); return true; }
+    if (p.s || q.s) { const i = p.s ? a : b; matchAll(g, ev); if (g.cell[i] && g.cell[i].s && !g.cell[i].born) hit(g, [i], false, ev); return true; }
+    return matchAll(g, ev);
+  }
+  function tick(g) {                                           // コマを1マスずつ落とす。動いたら true
+    let moved = false; const N = g.mask.length, open = i => g.mask[i] && !g.cell[i] && !g.box[i] && !g.bud[i];
+    for (const slide of [false, true]) {
+      for (let i = N - 1; i >= 0; i--) {
+        if (!open(i)) continue;
+        const x = i % g.w; let j = i - g.w; while (j >= 0 && !g.mask[j]) j -= g.w;
+        if (j < 0) { if (!slide) { g.cell[i] = { c: Math.floor(g.rnd() * g.colors), s: 0, x, y: Math.floor(i / g.w) - 1, fresh: 1 }; moved = true; } continue; }
+        if (canMove(g, j) && !(g.cell[j].fresh)) { g.cell[i] = g.cell[j]; g.cell[j] = null; moved = true; continue; }
+        if (slide && i >= g.w) for (const d of g.rnd() < .5 ? [-1, 1] : [1, -1]) { const k = i - g.w + d; if (x + d < 0 || x + d >= g.w || !canMove(g, k) || g.cell[k].fresh) continue; g.cell[i] = g.cell[k]; g.cell[k] = null; moved = true; break; }
+      }
+      if (moved) break;
+    }
+    for (const p of g.cell) if (p) { delete p.fresh; delete p.born; }
+    return moved;
+  }
+  const count = (g, k) => g[k].reduce((n, v) => n + (v > 0), 0);
+  const need = (g, q) => q.k === 'color' ? q.left : count(g, q.k);
+  const cleared = g => g.goals.every(q => need(g, q) === 0);
+  function endTurn(g) {                                        // 1手が終わったあと：つたが広がる、動かせないときは混ぜる
+    if (!g.vineHit && count(g, 'vine')) { const next = []; g.vine.forEach((v, i) => { if (!v) return; const x = i % g.w; for (const j of [x ? i - 1 : -1, x < g.w - 1 ? i + 1 : -1, i - g.w, i + g.w]) if (j >= 0 && j < g.mask.length && canMove(g, j) && !g.cell[j].s) next.push(j); }); if (next.length) g.vine[next[Math.floor(g.rnd() * next.length)]] = 1; }
+    if (!allMoves(g).length) { mix(g); return 'mix'; }
+  }
+  function mix(g) {
+    const at = g.cell.map((p, i) => p && !p.s && canMove(g, i) ? i : -1).filter(i => i >= 0);
+    for (let t = 0; t < 200; t++) {
+      for (let k = at.length - 1; k > 0; k--) { const j = Math.floor(g.rnd() * (k + 1)); swap(g, at[k], at[j]); }
+      if (t > 60) for (const i of at) if (g.rnd() < .3) g.cell[i].c = Math.floor(g.rnd() * g.colors);
+      for (let k = 0; k < 150; k++) {                          // 3つそろってしまった所を、ほかのコマと取りかえて直す
+        const bad = at.filter(i => runAt(g, i)); if (!bad.length) break;
+        const i = bad[Math.floor(g.rnd() * bad.length)];
+        for (let q = 0; q < 20; q++) { const j = at[Math.floor(g.rnd() * at.length)]; swap(g, i, j); if (!runAt(g, i) && !runAt(g, j)) break; swap(g, i, j); }
+      }
+      if (!groups(g).length && allMoves(g).length) return;
+    }
+    if (!allMoves(g).length && at.length) g.cell[at[0]].s = 3;   // どうしても動かせないときは、爆弾を1つ置く
+  }
+  // ===== 自動で遊ぶ人（手数を決めるテストと、開発者ツールで使う） =====
+  const worth = (g, i, m) => { let v = .1; if (!g.mask[i]) return 0; if (g.box[i] || g.bud[i] || g.vine[i]) return 4; if (g.ice[i]) return 4; if (g.grass[i]) v += 3; const p = g.cell[i]; if (p && g.goals.some(q => q.k === 'color' && q.c === p.c && q.left > 0)) v += 2.5; if (m) { const x = i % g.w; for (const j of [x ? i - 1 : -1, x < g.w - 1 ? i + 1 : -1, i - g.w, i + g.w]) if (j >= 0 && j < g.mask.length && (g.box[j] || g.bud[j])) v += 3; } return v; };
+  function choose(g) {
+    let best = null, top = -1;
+    for (const [a, b] of allMoves(g)) {
+      swap(g, a, b); let v = g.rnd() * .5; const p = g.cell[a], q = g.cell[b];
+      if (p.s && q.s) v += 25 + p.s + q.s;
+      else if (p.s === 4 || q.s === 4) { const c = (p.s === 4 ? q : p).c; for (const i of area(g, a, 4, c)) v += worth(g, i); }
+      else { for (const i of [a, b]) { if (g.cell[i].s) { for (const j of area(g, i, g.cell[i].s)) v += worth(g, j) * .8; continue; } const h = line(g, i, 1, 0), u = line(g, i, 0, 1), c = g.cell[i].c, x = i % g.w, y = Math.floor(i / g.w); for (const [l, dx, dy] of [[h, 1, 0], [u, 0, 1]]) { if (l < 3) continue; for (const s of [-1, 1]) for (let k = 1; colorAt(g, x + dx * k * s, y + dy * k * s) === c; k++) v += worth(g, i + (dx + dy * g.w) * k * s, true); } if (h >= 3 || u >= 3) v += worth(g, i, true); v += Math.max(h, u) >= 5 ? 12 : h >= 3 && u >= 3 ? 9 : Math.max(h, u) === 4 ? 5 : 0; } }
+      swap(g, a, b); if (v > top) { top = v; best = [a, b]; }
+    }
+    return best;
+  }
+  function autoPlay(n, seed, limit, re) {                          // クリアまでにかかった手数（limit までに終わらなければ limit+1）
+    const g = build(n, re), ev = []; g.rnd = seeded(seed);
+    for (let t = 1; t <= limit; t++) {
+      const m = choose(g); if (!m) return limit + 1;
+      g.vineHit = false; swap(g, m[0], m[1]); act(g, m[0], m[1], ev);
+      for (let k = 0; k < 60; k++) { let q = 0; while (tick(g) && q++ < 200); if (!matchAll(g, ev)) break; }
+      ev.length = 0; if (cleared(g)) return t; endTurn(g);
+    }
+    return limit + 1;
+  }
+  const movesOf = n => parseInt(MOVES.slice(n * 2 - 2, n * 2), 36) || 25;
+
+  // ===== 記録 =====
+  const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const S = { top: 1, stars: '', shovel: 3, mix: 3, snd: true, vib: true, miss: 0, cPop: 0, cRocket: 0, cBomb: 0, cRainbow: 0, cCombo: 0, cChain: 0, cGrass: 0, cBox: 0, cIce: 0, cBud: 0, cVine: 0 };   // top＝次に遊ぶ面、stars＝面ごとの★、miss＝同じ面で続けて失敗した数、c〜＝バッジのために数えた数
+  try { const o = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in S) if (typeof o[k] === typeof S[k]) S[k] = o[k]; } catch (e) {}
+  S.top = Math.max(1, Math.min(STAGES + 1, Math.floor(S.top) || 1));
+  const dev = { open: false, used: false, auto: false, fast: false, wait: 0, star: 0 };
+  function save() { if (dev.used) return; try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY_BEST, String(S.top - 1)); } catch (e) {} }
+  function devUse() { dev.used = true; $('devTag').hidden = false; }
+
+  // ===== 音・振動 =====
+  let ac = null, out = null;
+  function wake() { try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.connect(ac.destination); } if (ac.state !== 'running') ac.resume(); } catch (e) { ac = null; } }
+  function tone(f, len, vol, delay, type, to) { if (!S.snd || !ac) return; const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), v = ac.createGain(); o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(vol, t + .012); v.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(v).connect(out); o.start(t); o.stop(t + len + .02); }
+  const note = n => 392 * Math.pow(2, [0, 2, 4, 7, 9][((n % 5) + 5) % 5] / 12 + Math.floor(n / 5));
+  function buzz(p) { if (!S.vib) return; if (navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } else $('iosTap').click(); }
+
+  // ===== 絵（コマは先にかいておいて、はり付ける） =====
+  const T = Math.PI * 2, C = ['#e8405a', '#f5b81c', '#3fa9f0', '#7a4fd0', '#35a852', '#ff8a3c'];
+  let x2 = null;                                               // かく先
+  const oval = (x, y, a, b, c, r) => { x2.fillStyle = c; x2.beginPath(); x2.ellipse(x, y, a, b, r || 0, 0, T); x2.fill(); };
+  const poly = (c, ...p) => { x2.fillStyle = c; x2.beginPath(); for (let i = 0; i < p.length; i += 2) x2.lineTo(p[i], p[i + 1]); x2.closePath(); x2.fill(); };
+  const round = (x, y, w, h, r, c) => { x2.fillStyle = c; x2.beginPath(); x2.moveTo(x + r, y); x2.arcTo(x + w, y, x + w, y + h, r); x2.arcTo(x + w, y + h, x, y + h, r); x2.arcTo(x, y + h, x, y, r); x2.arcTo(x, y, x + w, y, r); x2.fill(); };
+  const PIECE = [
+    s => { for (let i = 0; i < 5; i++) { const a = i / 5 * T - Math.PI / 2; oval(Math.cos(a) * s * .5, Math.sin(a) * s * .5, s * .42, s * .42, i % 2 ? '#e8405a' : '#f2607a'); } oval(0, 0, s * .32, s * .32, '#ffd84a'); oval(-s * .08, -s * .08, s * .1, s * .1, '#fff3b0'); },   // 赤い花
+    s => { for (let i = 0; i < 8; i++) { const a = i / 8 * T; poly('#f5b81c', Math.cos(a - .3) * s * .6, Math.sin(a - .3) * s * .6, Math.cos(a) * s * .98, Math.sin(a) * s * .98, Math.cos(a + .3) * s * .6, Math.sin(a + .3) * s * .6); } oval(0, 0, s * .66, s * .66, '#ffd23f'); oval(-s * .2, -s * .24, s * .2, s * .13, '#fff2b8', -.5); oval(-s * .2, s * .06, s * .07, s * .1, '#a86a00'); oval(s * .2, s * .06, s * .07, s * .1, '#a86a00'); },   // お日さま
+    s => { x2.fillStyle = '#3fa9f0'; x2.beginPath(); x2.moveTo(0, -s * .98); x2.bezierCurveTo(s * .3, -s * .4, s * .76, -s * .06, s * .76, s * .3); x2.arc(0, s * .24, s * .76, .08, Math.PI - .08); x2.bezierCurveTo(-s * .76, -s * .06, -s * .3, -s * .4, 0, -s * .98); x2.fill(); oval(0, s * .5, s * .5, s * .32, '#2b8ad6'); oval(-s * .3, s * .1, s * .13, s * .26, '#d8f0ff', .35); },   // しずく
+    s => { x2.fillStyle = '#4f9a3f'; x2.fillRect(-s * .06, -s * .98, s * .12, s * .3); poly('#5fb04a', 0, -s * .8, s * .5, -s * .98, s * .3, -s * .6); for (const [a, b] of [[-.48, -.42], [0, -.48], [.48, -.42], [-.26, 0], [.26, 0], [0, .42]]) { oval(a * s, b * s + s * .1, s * .31, s * .31, '#7a4fd0'); oval(a * s - s * .08, b * s, s * .1, s * .08, '#c4a8ff'); } },   // ぶどう
+    s => { x2.save(); x2.rotate(.6); x2.fillStyle = '#35a852'; x2.beginPath(); x2.moveTo(0, -s); x2.quadraticCurveTo(s * .95, -s * .3, 0, s * .82); x2.quadraticCurveTo(-s * .95, -s * .3, 0, -s); x2.fill(); x2.fillStyle = '#5cc873'; x2.beginPath(); x2.moveTo(0, -s); x2.quadraticCurveTo(-s * .95, -s * .3, 0, s * .82); x2.fill(); x2.strokeStyle = '#1f7a38'; x2.lineWidth = s * .09; x2.lineCap = 'round'; x2.beginPath(); x2.moveTo(0, -s * .62); x2.lineTo(0, s); for (const y of [-.25, .15]) { x2.moveTo(0, s * y + s * .15); x2.lineTo(s * .26, s * y - s * .08); x2.moveTo(0, s * y + s * .15); x2.lineTo(-s * .26, s * y - s * .08); } x2.stroke(); x2.restore(); },   // 葉っぱ
+    s => { round(-s * .3, -s * .05, s * .6, s * .9, s * .22, '#fff1dc'); x2.fillStyle = '#ff8a3c'; x2.beginPath(); x2.arc(0, 0, s * .9, Math.PI, 0); x2.quadraticCurveTo(0, s * .34, -s * .9, 0); x2.fill(); oval(-s * .4, -s * .32, s * .17, s * .14, '#fff'); oval(s * .3, -s * .5, s * .2, s * .15, '#fff'); oval(s * .55, -s * .1, s * .12, s * .1, '#fff'); }   // きのこ
+  ];
+  const EXTRA = {
+    1: s => { x2.save(); x2.rotate(Math.PI / 2); EXTRA[2](s); x2.restore(); },
+    2: s => { for (const m of [-1, 1]) { poly('#fff', -s * .4, m * s * .1, 0, m * s * 1.0, s * .4, m * s * .1); poly('#e8405a', -s * .2, m * s * .55, 0, m * s * 1.0, s * .2, m * s * .55); } },
+    3: s => { oval(0, s * .1, s * .5, s * .5, '#2c3440'); oval(-s * .18, -s * .08, s * .13, s * .1, '#8fa0b4'); x2.strokeStyle = '#c99a5c'; x2.lineWidth = s * .12; x2.lineCap = 'round'; x2.beginPath(); x2.moveTo(s * .25, -s * .34); x2.quadraticCurveTo(s * .4, -s * .62, s * .62, -s * .56); x2.stroke(); oval(s * .68, -s * .58, s * .15, s * .15, '#ffb52e'); oval(s * .68, -s * .58, s * .07, s * .07, '#fff'); }
+  };
+  function face(p, s) {
+    if (p.s === 4) { for (let i = 0; i < 8; i++) { const a = i / 8 * T; oval(Math.cos(a) * s * .56, Math.sin(a) * s * .56, s * .4, s * .24, 'hsl(' + i * 45 + ' 90% 62%)', a); } oval(0, 0, s * .32, s * .32, '#fff'); oval(0, 0, s * .2, s * .2, '#ffd84a'); return; }
+    if (!p.s) { PIECE[p.c](s); return; }
+    round(-s * .98, -s * .98, s * 1.96, s * 1.96, s * .5, C[p.c]); round(-s * .8, -s * .84, s * 1.6, s * .5, s * .25, 'rgba(255,255,255,.35)'); EXTRA[p.s](s * .82);
+  }
+  const THING = {
+    box(s, v) { round(-s, -s, s * 2, s * 2, s * .2, v > 1 ? '#8a5a34' : '#b98048'); x2.fillStyle = v > 1 ? '#a8713f' : '#d9a066'; for (const y of [-.8, -.24, .32]) x2.fillRect(-s * .84, s * y, s * 1.68, s * .46); x2.strokeStyle = v > 1 ? '#6a4226' : '#9a6636'; x2.lineWidth = s * .2; x2.beginPath(); x2.moveTo(-s * .74, -s * .74); x2.lineTo(s * .74, s * .74); if (v > 1) { x2.moveTo(s * .74, -s * .74); x2.lineTo(-s * .74, s * .74); } x2.stroke(); if (v > 1) for (const a of [-1, 1]) for (const b of [-1, 1]) oval(a * s * .76, b * s * .76, s * .12, s * .12, '#dfe6ea'); },
+    bud(s, v) { oval(0, s * .74, s * .82, s * .26, '#9a6636'); poly('#c98a54', -s * .74, s * .2, s * .74, s * .2, s * .52, s * .92, -s * .52, s * .92); x2.fillStyle = '#4fa850'; x2.fillRect(-s * .08, -s * .3, s * .16, s * .55); const k = 3 - v; for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * (.2 + k * .28); oval(Math.cos(a) * s * .32, -s * .3 + Math.sin(a) * s * .36, s * (.16 + k * .03), s * .36, i % 2 ? '#ff9dc0' : '#ff7aa8', a + Math.PI / 2); } for (const m of [-1, 1]) oval(m * s * .26, -s * .08, s * .12, s * .3, '#5fbf5c', m * .7); },
+    ice(s, v) { round(-s, -s, s * 2, s * 2, s * .25, v > 1 ? 'rgba(120,190,240,.72)' : 'rgba(170,222,250,.55)'); x2.strokeStyle = '#fff'; x2.lineWidth = s * .1; x2.strokeRect(-s * .9, -s * .9, s * 1.8, s * 1.8); x2.beginPath(); x2.moveTo(-s * .6, -s * .1); x2.lineTo(-s * .1, -s * .6); x2.moveTo(-s * .5, s * .3); x2.lineTo(s * .1, -s * .3); if (v > 1) { x2.moveTo(-s * .1, s * .6); x2.lineTo(s * .6, -s * .1); } x2.stroke(); },
+    vine(s) { x2.strokeStyle = '#2f7a34'; x2.lineWidth = s * .16; x2.lineCap = 'round'; x2.beginPath(); x2.moveTo(-s * .9, -s * .5); x2.bezierCurveTo(-s * .2, -s, s * .2, s * .1, s * .9, -s * .4); x2.moveTo(-s * .9, s * .55); x2.bezierCurveTo(-s * .2, s * .05, s * .3, s, s * .9, s * .5); x2.stroke(); for (const [a, b, r] of [[-.6, -.66, .4], [.2, -.3, -.5], [.72, -.5, .6], [-.5, .4, -.4], [.3, .7, .5], [.76, .4, -.6]]) oval(a * s, b * s, s * .24, s * .14, '#4fae50', r); },
+    grass(s, v) { round(-s * 1.08, -s * 1.08, s * 2.16, s * 2.16, s * .2, v > 1 ? '#5f9a48' : '#93c76e'); x2.strokeStyle = v > 1 ? '#3f7a30' : '#6aa84c'; x2.lineWidth = s * .1; x2.lineCap = 'round'; for (const [a, b] of [[-.7, -.6], [.6, -.7], [-.75, .75], [.7, .65], [0, .85], [0, -.8]]) { x2.beginPath(); x2.moveTo(a * s - s * .14, b * s); x2.lineTo(a * s - s * .2, b * s - s * .22); x2.moveTo(a * s, b * s); x2.lineTo(a * s, b * s - s * .28); x2.moveTo(a * s + s * .14, b * s); x2.lineTo(a * s + s * .2, b * s - s * .22); x2.stroke(); } }
+  };
+  let cache = {};
+  function stamp(key, size, draw) { const k = key + '@' + size; if (!cache[k]) { const c = document.createElement('canvas'), d = Math.min(3, devicePixelRatio || 1); c.width = c.height = Math.ceil(size * d); x2 = c.getContext('2d'); x2.scale(d, d); x2.translate(size / 2, size / 2); draw(size * .4); cache[k] = c; } return cache[k]; }
+  const pieceStamp = (p, z) => stamp('p' + p.c + '-' + p.s, z, s => face(p, s));
+  const thingStamp = (k, v, z) => stamp(k + v, z, s => THING[k](s * (k === 'grass' ? 1.12 : 1.1), v));
+
+  // ===== 花の図鑑（★の合計で1つずつ咲く。名前|咲く季節|形|色|まん中の色|花びらの数） =====
+  const FLOWERS = `シロツメクサ|春|ball|#ffffff|#d3e8b8
+タンポポ|春|daisy|#ffd11a|#f0a800|18
+チューリップ|春|tulip|#f0506a
+パンジー|春|face|#7a4fd0|#ffd84a
+ヒマワリ|夏|daisy|#ffc21a|#6b3f1c|16
+アサガオ|夏|horn|#4f7be8
+コスモス|秋|round|#f58ab8|#ffd23f|8
+スイセン|冬〜春|round|#fff6c8|#ffa52e|6
+スミレ|春|face|#6a3fc0|#ffffff
+ゲッカビジン|夏|lotus|#fffbe6|#ffe58a
+マーガレット|春|daisy|#ffffff|#ffc21a|14
+アジサイ|夏のはじめ|ball|#7fa0f0|#c8d6ff
+ナノハナ|春|ball|#ffd92e|#fff2a0
+カーネーション|春|rose|#f05a78
+バラ|春・秋|rose|#d81f3c
+ツツジ|春|lily|#f0569a|#ffd0e4
+キキョウ|夏〜秋|point|#6f62d8|#e8e4ff|5
+ホウセンカ|夏|round|#ff6a6a|#fff0c0|5
+ヒャクニチソウ|夏〜秋|daisy|#ff7a3c|#ffd84a|12
+ヒスイカズラ|春|spike|#3fd0b8
+キンギョソウ|春|spike|#ff9a5c
+ビオラ|春|face|#ffc83a|#7a4fd0
+ガーベラ|春・秋|daisy|#ff7043|#7a3a1c|14
+スズラン|春|bell|#ffffff
+虹色のバラ|空想の花|rose|rainbow
+オシロイバナ|夏|horn|#f0468a
+サルビア|夏〜秋|spike|#e8303a
+マリーゴールド|夏〜秋|rose|#ff9a1a
+ネモフィラ|春|round|#7ab8f5|#ffffff|5
+クロユリ|夏|lily|#5c2c46|#e8c050
+ペチュニア|春〜秋|horn|#b04fd0
+ゼラニウム|春〜秋|ball|#f0486a|#ffc0cc
+キク|秋|daisy|#ffd23f|#f0a800|22
+アネモネ|春|round|#d8305a|#2a1c3c|7
+ヒガンバナ|秋|spider|#e0282c
+リンドウ|秋|bell|#3f5fd8
+ナデシコ|夏〜秋|heart|#f590c0|#d04a88|5
+ハナミズキ|春|heart|#ffd0dc|#9ac050|4
+フリージア|春|lily|#ffd84a|#fff4c0
+サギソウ|夏|face|#ffffff|#d8ecb8
+ムスカリ|春|spike|#4a58d0
+クロッカス|春のはじめ|tulip|#9a6ae0
+ヒヤシンス|春|spike|#f08ac8
+ツバキ|冬〜春|round|#d8243c|#ffd23f|6
+サクラ|春|heart|#ffc4d8|#f08aa8|5
+ウメ|冬〜春|round|#f06a90|#ffe08a|5
+モモ|春|round|#ff9ac0|#d8407a|5
+フジ|春|spike|#a884e8
+ボタン|春|rose|#f0509a
+月光のユリ|空想の花|lily|#fff2b0|#ffffff
+シバザクラ|春|heart|#f57ab8|#c83a80|5
+キンモクセイ|秋|ball|#ff9a2a|#ffd9a0
+サザンカ|秋〜冬|round|#f07aa0|#ffd23f|6
+カスミソウ|春〜夏|ball|#ffffff|#e6ecf5
+ユリ|夏|lily|#ffffff|#ffe9a0
+ハナショウブ|夏のはじめ|face|#5a48c8|#ffd84a
+シャクヤク|春|rose|#f590b0
+ラベンダー|夏|spike|#8a6ad8
+ルピナス|春|spike|#f06a8a
+ヒマラヤの青いケシ|夏|round|#4aa8f0|#ffd84a|4
+ポピー|春|round|#ff6a2a|#3a5a2a|4
+カタクリ|春|lily|#d87ac8|#8a3a90
+フクジュソウ|冬〜春|daisy|#ffd11a|#e0a000|12
+クレマチス|春〜秋|point|#6a5ae0|#f5f0c0|7
+ハイビスカス|夏|round|#f0303c|#ffd84a|5
+ブーゲンビリア|春〜秋|point|#e0389a|#fff8d8|3
+プルメリア|夏|round|#fff8e8|#ffc83a|5
+アマリリス|春|lily|#e8303c|#ffd0c0
+グラジオラス|夏|spike|#ff6a5a
+ラフレシア|決まっていない|round|#b8382c|#5a1a14|5
+ダリア|夏〜秋|daisy|#d8305a|#8a1438|20
+スイートピー|春|face|#ffb0d0|#fff0f6
+デルフィニウム|夏|spike|#3f80f0
+ニチニチソウ|夏|round|#f58ac0|#d8306a|5
+星くずのサクラ|空想の花|heart|#c8b8ff|#fff6b0|5
+コチョウラン|冬〜春|face|#ffffff|#e0489a
+シクラメン|冬|tulip|#f0487a
+ポインセチア|冬|point|#d8202c|#ffd84a|8
+クリスマスローズ|冬〜春|round|#e4efc8|#c8a040|5
+ハス|夏|lotus|#f9a8c8|#ffd84a
+スイレン|夏|lotus|#e8dcff|#ffd84a
+ミモザ|春|ball|#ffd11a|#ffef9a
+モクレン|春|tulip|#b070c0
+ジンチョウゲ|冬〜春|ball|#f0b0d0|#ffffff
+ムクゲ|夏〜秋|round|#d8a0e8|#c02060|5
+サルスベリ|夏〜秋|ball|#f0509a|#ffc0dc
+ノウゼンカズラ|夏|horn|#ff7a2a
+フヨウ|夏〜秋|round|#f9a0c0|#fff0b0|5
+シオン|秋|daisy|#a890e8|#ffd23f|14
+ショクダイオオコンニャク|決まっていない|giant|#7a2848|#e8cf70
+ワスレナグサ|春|round|#6ab0f5|#ffd84a|5
+ゴクラクチョウカ|春〜秋|point|#ff8a1a|#3a50d8|5
+トケイソウ|夏|daisy|#dfe8ff|#5a48c8|10
+オミナエシ|夏〜秋|ball|#f5d020|#fff3a0
+カトレア|秋〜冬|face|#d870d8|#ffd84a
+ロウバイ|冬|round|#ffe060|#a03030|8
+アルストロメリア|春〜夏|lily|#ff9a7a|#ffe08a
+エーデルワイス|夏|point|#ffffff|#ffe890|8
+ネリネ|秋|spider|#f580a8
+幻の七色花|空想の花|lotus|rainbow|#ffffff`.split('\n').map(t => { const [name, season, kind, c, mid, n] = t.split('|'); return { name, season, kind, c, mid, n: Number(n) || 5 }; });
+  const RARE = ['ふつう', 'めずらしい', 'レア', '激レア', '伝説', '幻'], RARE_C = ['#8aa88a', '#3f8fd0', '#8a5ad8', '#d8662a', '#c99400', '#d8409a'];
+  const rareOf = i => { const n = i + 1; return n === 100 ? 5 : n % 25 === 0 ? 4 : n % 10 === 0 ? 3 : n % 5 === 0 ? 2 : n % 3 === 0 ? 1 : 0; };
+  const needStar = i => Math.round(3 * (i + 1) + .45 * (i + 1) * (i + 1));   // i番目の花が咲く★の合計（1つめ3、100こめ4800）
+  const starSum = () => { let n = dev.star; for (const c of S.stars) n += Number(c) || 0; return n; };
+  const bloomed = () => { const n = starSum(); let k = 0; while (k < FLOWERS.length && needStar(k) <= n) k++; return k; };
+  const shade = (c, v) => { const n = parseInt(c.slice(1), 16), f = k => Math.max(0, Math.min(255, Math.round((n >> k & 255) * (v < 1 ? v : 1) + (v > 1 ? (255 - (n >> k & 255)) * (v - 1) : 0)))); return 'rgb(' + f(16) + ',' + f(8) + ',' + f(0) + ')'; };
+  function flower(f, s) {                                      // 花の絵。s＝大きさの半分
+    const rb = f.c === 'rainbow', col = (k, n) => rb ? 'hsl(' + Math.round(k / n * 360) + ' 85% 66%)' : f.c, dark = (k, n, v) => rb ? 'hsl(' + Math.round(k / n * 360) + ' 75% ' + Math.round(60 * v) + '%)' : shade(f.c, v), pale = f.c === '#ffffff' || f.c.startsWith('#fff');
+    const edge = pale ? '#9fb09a' : rb ? 'rgba(120,60,120,.35)' : shade(f.c, .72), mid = f.mid || '#ffd84a';
+    const petal = (a, d, l, w, c, tip) => { x2.save(); x2.rotate(a); x2.translate(0, -d); x2.fillStyle = c; x2.strokeStyle = edge; x2.lineWidth = s * .035; x2.beginPath(); if (tip === 'p') { x2.moveTo(0, -l); x2.quadraticCurveTo(w * 1.3, -l * .1, 0, l); x2.quadraticCurveTo(-w * 1.3, -l * .1, 0, -l); } else if (tip === 'h') { x2.moveTo(0, -l * .68); x2.bezierCurveTo(w * .3, -l * 1.25, w * 1.35, -l * .6, w * .85, l * .1); x2.quadraticCurveTo(w * .4, l * .8, 0, l); x2.quadraticCurveTo(-w * .4, l * .8, -w * .85, l * .1); x2.bezierCurveTo(-w * 1.35, -l * .6, -w * .3, -l * 1.25, 0, -l * .68); } else x2.ellipse(0, 0, w, l, 0, 0, T); x2.fill(); x2.stroke(); x2.restore(); };
+    const stem = (y, bend) => { x2.strokeStyle = '#4c9a48'; x2.lineWidth = s * .1; x2.lineCap = 'round'; x2.beginPath(); x2.moveTo(0, s); x2.quadraticCurveTo(bend || 0, s * .4, bend || 0, y); x2.stroke(); oval(s * .24, s * .72, s * .26, s * .1, '#5fb457', -.5); oval(-s * .24, s * .8, s * .26, s * .1, '#5fb457', .5); };
+    const k = f.kind, n = f.n;
+    if (k === 'round') { const w = Math.min(.44, 1.75 / n + .04); for (let i = 0; i < n; i++) petal(i / n * T, s * .5, s * .45, s * w, col(i, n)); oval(0, 0, s * .23, s * .23, mid); }
+    if (k === 'heart') { for (let i = 0; i < n; i++) petal(i / n * T, s * .5, s * .46, s * .4, col(i, n), 'h'); x2.strokeStyle = mid; x2.lineWidth = s * .04; for (let i = 0; i < 10; i++) { const a = i / 10 * T; x2.beginPath(); x2.moveTo(0, 0); x2.lineTo(Math.cos(a) * s * .3, Math.sin(a) * s * .3); x2.stroke(); oval(Math.cos(a) * s * .32, Math.sin(a) * s * .32, s * .04, s * .04, mid); } oval(0, 0, s * .1, s * .1, mid); }
+    if (k === 'point') { for (let i = 0; i < n; i++) petal(i / n * T, s * .5, s * .48, s * Math.min(.42, 1.9 / n), i % 2 ? dark(i, n, 1.12) : col(i, n), 'p'); oval(0, 0, s * .17, s * .17, mid); }
+    if (k === 'daisy') { for (let q = 0; q < 2; q++) for (let i = 0; i < n; i++) petal((i + q / 2) / n * T, s * (.62 - q * .12), s * .35, s * Math.min(.17, 1.9 / n), q ? dark(i, n, 1.15) : col(i, n)); oval(0, 0, s * .32, s * .32, mid); x2.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 9; i++) { const a = i * 2.4, d = Math.sqrt(i) * s * .085; x2.beginPath(); x2.arc(Math.cos(a) * d, Math.sin(a) * d, s * .025, 0, T); x2.fill(); } }
+    if (k === 'lily') { for (let i = 0; i < 6; i++) petal((i + (i % 2 ? 0 : 0)) / 6 * T, s * .52, s * .47, s * .3, i % 2 ? col(i, 6) : dark(i, 6, pale ? .95 : 1.14), 'p'); for (let i = 0; i < 6; i++) { const a = (i + .5) / 6 * T; x2.strokeStyle = mid; x2.lineWidth = s * .04; x2.beginPath(); x2.moveTo(0, 0); x2.lineTo(Math.cos(a) * s * .34, Math.sin(a) * s * .34); x2.stroke(); oval(Math.cos(a) * s * .36, Math.sin(a) * s * .36, s * .07, s * .04, '#a85a1c', a + 1.57); } }
+    if (k === 'rose') { [[.62, .4, 7], [.4, .36, 6], [.2, .28, 5]].forEach(([d, w, m], q) => { for (let i = 0; i < m; i++) petal((i + q * .4) / m * T, s * d, s * w * .86, s * w, rb ? 'hsl(' + Math.round(i / m * 360 + q * 40) + ' 85% ' + (72 - q * 7) + '%)' : dark(0, 1, 1.18 - q * .12)); }); oval(0, 0, s * .16, s * .16, rb ? '#fff' : shade(f.c, .78)); }
+    if (k === 'lotus') { [[9, .56, .42], [8, .4, .36], [6, .24, .28]].forEach(([m, d, l], q) => { for (let i = 0; i < m; i++) petal((i + q * .5) / m * T, s * d, s * l, s * .24, rb ? 'hsl(' + Math.round(i / m * 360 + q * 30) + ' 90% ' + (66 + q * 6) + '%)' : dark(0, 1, q ? 1 + q * .16 : 1), 'p'); }); oval(0, 0, s * .16, s * .16, mid); }
+    if (k === 'tulip') { stem(0); for (const [a, c] of [[-.32, .9], [.32, .9], [0, 1.12]]) { x2.save(); x2.translate(0, s * .25); x2.rotate(a); x2.translate(0, -s * .52); x2.fillStyle = shade(f.c, c); x2.strokeStyle = edge; x2.lineWidth = s * .035; x2.beginPath(); x2.moveTo(0, -s * .62); x2.bezierCurveTo(s * .46, -s * .25, s * .42, s * .5, 0, s * .54); x2.bezierCurveTo(-s * .42, s * .5, -s * .46, -s * .25, 0, -s * .62); x2.fill(); x2.stroke(); x2.restore(); } }
+    if (k === 'horn') { oval(0, 0, s * .92, s * .92, f.c); x2.strokeStyle = 'rgba(255,255,255,.75)'; x2.lineWidth = s * .13; for (let i = 0; i < 5; i++) { const a = i / 5 * T - 1.57; x2.beginPath(); x2.moveTo(0, 0); x2.lineTo(Math.cos(a) * s * .76, Math.sin(a) * s * .76); x2.stroke(); } oval(0, 0, s * .4, s * .4, '#fff'); oval(0, 0, s * .14, s * .14, '#ffe58a'); }
+    if (k === 'ball') { oval(-s * .62, s * .62, s * .36, s * .18, '#5fb457', -.7); oval(s * .62, s * .62, s * .36, s * .18, '#5fb457', .7); for (let i = 18; i >= 0; i--) { const a = i * 2.4, d = Math.sqrt(i) * s * .185, x = Math.cos(a) * d, y = Math.sin(a) * d; for (let q = 0; q < 4; q++) { x2.fillStyle = i % 3 ? f.c : shade(f.c, pale ? .95 : .9); x2.strokeStyle = edge; x2.lineWidth = s * .015; x2.beginPath(); x2.arc(x + Math.cos(q * 1.57 + i) * s * .1, y + Math.sin(q * 1.57 + i) * s * .1, s * .105, 0, T); x2.fill(); x2.stroke(); } oval(x, y, s * .05, s * .05, mid); } }
+    if (k === 'spike') { stem(-s * .7); for (let q = 0; q < 7; q++) { const y = s * (.38 - q * .2), w = s * (.36 - q * .043); for (const m of [-1, 1, 0]) { oval(m * w, y + (m ? 0 : -s * .04), s * (.2 - q * .015), s * (.15 - q * .008), shade(f.c, m ? .92 : 1.14), m * .5); } } oval(0, -s * .94, s * .07, s * .1, f.c); }
+    if (k === 'bell') { x2.strokeStyle = '#4c9a48'; x2.lineWidth = s * .08; x2.lineCap = 'round'; x2.beginPath(); x2.moveTo(-s * .5, s); x2.quadraticCurveTo(-s * .5, -s * .8, s * .6, -s * .75); x2.stroke(); oval(-s * .74, s * .3, s * .17, s * .6, '#5fb457', -.25); for (const [a, b] of [[-.2, -.38], [.24, -.5], [.66, -.55], [-.42, .2]]) { x2.save(); x2.translate(a * s, b * s); x2.fillStyle = f.c; x2.strokeStyle = edge; x2.lineWidth = s * .035; x2.beginPath(); x2.moveTo(0, -s * .12); x2.bezierCurveTo(s * .24, -s * .1, s * .15, s * .24, s * .27, s * .42); x2.lineTo(s * .1, s * .36); x2.lineTo(0, s * .45); x2.lineTo(-s * .1, s * .36); x2.lineTo(-s * .27, s * .42); x2.bezierCurveTo(-s * .15, s * .24, -s * .24, -s * .1, 0, -s * .12); x2.fill(); x2.stroke(); x2.restore(); } }
+    if (k === 'face') { for (const [a, d, w, c] of [[-.55, .44, .42, .9], [.55, .44, .42, .9], [-1.75, .42, .4, 1.1], [1.75, .42, .4, 1.1]]) petal(a, s * d, s * w, s * w, shade(f.c, pale ? 1 : c)); petal(Math.PI, s * .42, s * .42, s * .52, mid === '#ffffff' || pale ? f.c : shade(f.c, 1.2)); oval(0, s * .2, s * .24, s * .22, mid); x2.strokeStyle = 'rgba(60,20,60,.55)'; x2.lineWidth = s * .035; for (const a of [-.5, -.2, .2, .5]) { x2.beginPath(); x2.moveTo(0, s * .06); x2.lineTo(Math.sin(a) * s * .5, s * .06 + Math.cos(a) * s * .44); x2.stroke(); } oval(0, s * .03, s * .07, s * .07, '#ffb52e'); }
+    if (k === 'spider') { stem(0); x2.lineCap = 'round'; for (let i = 0; i < 9; i++) { const a = Math.PI + (i + .5) / 9 * Math.PI, x = Math.cos(a) * s * .82, y = Math.sin(a) * s * .55 - s * .1; x2.strokeStyle = shade(f.c, i % 2 ? .92 : 1.1); x2.lineWidth = s * .12; x2.beginPath(); x2.moveTo(0, 0); x2.quadraticCurveTo(x * .7, y * 1.6, x, y + s * .12); x2.stroke(); x2.lineWidth = s * .03; x2.beginPath(); x2.moveTo(0, 0); x2.quadraticCurveTo(x * .6, -s * .3, x * 1.12, y - s * .42); x2.stroke(); oval(x * 1.12, y - s * .42, s * .05, s * .035, '#ffd84a'); } }
+    if (k === 'giant') { oval(0, s * .9, s * .5, s * .12, '#5fb457'); x2.fillStyle = f.c; x2.beginPath(); x2.moveTo(-s * .22, s * .9); x2.quadraticCurveTo(-s * .4, s * .3, -s * .95, s * .02); for (let i = 0; i < 6; i++) x2.quadraticCurveTo(s * (-.95 + (i + .5) * .317), s * (i % 2 ? .02 : .2), s * (-.95 + (i + 1) * .317), s * .02); x2.quadraticCurveTo(s * .4, s * .3, s * .22, s * .9); x2.fill(); x2.fillStyle = mid; x2.beginPath(); x2.moveTo(-s * .2, s * .16); x2.quadraticCurveTo(-s * .16, -s * .7, 0, -s); x2.quadraticCurveTo(s * .16, -s * .7, s * .2, s * .16); x2.fill(); }
+  }
+  function paintFlowers(root) { for (const c of root.querySelectorAll('canvas[data-f]')) { const i = Number(c.dataset.f), z = Number(c.dataset.z) || 64, d = Math.min(3, devicePixelRatio || 1); c.width = c.height = Math.round(z * d); c.style.width = c.style.height = z + 'px'; x2 = c.getContext('2d'); x2.scale(d, d); x2.translate(z / 2, z / 2); if (rareOf(i) > 3) { const g = x2.createRadialGradient(0, 0, 0, 0, 0, z / 2); g.addColorStop(0, rareOf(i) === 5 ? 'rgba(255,150,220,.6)' : 'rgba(255,220,90,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x2.fillStyle = g; x2.fillRect(-z / 2, -z / 2, z, z); } flower(FLOWERS[i], z * .42); } }
+
+  // ===== 実績バッジ（数えているものと、目標の数） =====
+  const BADGES = [
+    ['ステージをクリア', '面', () => S.top - 1, [10, 100, 500, 1000, 3000]], ['★3でクリア', '面', () => [...S.stars].filter(c => c === '3').length, [10, 100, 500, 1000]],
+    ['むずかしい面をクリア', '面', () => Math.floor((S.top - 1) / HARD), [5, 30, 100, 300]], ['図鑑の花を咲かせる', '種類', bloomed, [10, 30, 60, 100]],
+    ['コマを消す', 'こ', () => S.cPop, [1000, 10000, 50000, 200000]], ['ロケットを使う', '回', () => S.cRocket, [20, 200, 1000, 3000]], ['爆弾を使う', '回', () => S.cBomb, [10, 100, 500, 2000]], ['にじの花を使う', '回', () => S.cRainbow, [5, 50, 200, 1000]],
+    ['特別なコマどうしを合わせる', '回', () => S.cCombo, [5, 50, 200, 1000]], ['1手で続けて消す', '回', () => S.cChain, [4, 6, 8, 10]],
+    ['草をかる', 'マス', () => S.cGrass, [100, 1000, 5000, 15000]], ['木箱をこわす', 'こ', () => S.cBox, [50, 500, 3000, 10000]], ['氷をとかす', 'こ', () => S.cIce, [50, 500, 3000, 10000]], ['つぼみを咲かせる', 'こ', () => S.cBud, [30, 300, 1000, 3000]], ['つたを取る', 'こ', () => S.cVine, [30, 300, 1000, 3000]]
+  ], BADGE_ALL = BADGES.reduce((n, b) => n + b[3].length, 0);
+  const levels = () => BADGES.map(b => { const v = b[2](); return b[3].filter(q => v >= q).length; }), badgeCount = () => levels().reduce((a, b) => a + b, 0);
+  let known = null;                                            // 最後にお知らせしたときの、バッジの段
+  function tally(ev) {                                         // 消えたものを数える
+    const seen = new Set();
+    for (const e of ev) {
+      if (e.t === 'pop') { S.cPop++; if (e.s === 1 || e.s === 2) S.cRocket++; if (e.s === 3) S.cBomb++; if (e.s === 4) S.cRainbow++; }
+      if (e.t === 'rainbow') S.cRainbow++;
+      if (e.t === 'combo') { S.cCombo++; for (const s of [e.a, e.b]) s < 3 ? S.cRocket++ : s === 3 ? S.cBomb++ : S.cRainbow++; }
+      if (seen.has(e.t + e.i)) continue; seen.add(e.t + e.i);
+      if (e.t === 'box' && !G.box[e.i]) S.cBox++; if (e.t === 'bud' && !G.bud[e.i]) S.cBud++; if (e.t === 'grass' && !G.grass[e.i]) S.cGrass++;
+      if (e.t === 'ice' && !G.ice[e.i]) e.vine ? S.cVine++ : S.cIce++;
+    }
+    S.cChain = Math.max(S.cChain, chain);
+  }
+  function news(before) {                                      // 新しく咲いた花と、取れたバッジのお知らせ
+    let html = ''; const now = bloomed(), fresh = []; for (let i = before; i < now; i++) fresh.push(i);
+    if (fresh.length) html += '<p class="newF"><b>新しい花が咲きました！</b><br>' + fresh.slice(0, 3).map(i => '<canvas data-f="' + i + '" data-z="84"></canvas><br>' + FLOWERS[i].name + '<span class="rare" style="background:' + RARE_C[rareOf(i)] + '">' + RARE[rareOf(i)] + '</span>').join('<br>') + (fresh.length > 3 ? '<br>ほか' + (fresh.length - 3) + '種類' : '') + '</p>';
+    const l = levels(), got = l.map((v, i) => v > known[i] ? BADGES[i][0] + '　' + BADGES[i][3][v - 1].toLocaleString() + BADGES[i][1] : '').filter(Boolean); known = l;
+    if (got.length) html += '<p class="newB"><b>バッジを取りました！</b><br>' + got.slice(0, 3).join('<br>') + (got.length > 3 ? '<br>ほか' + (got.length - 3) + 'こ' : '') + '</p>';
+    return html;
+  }
+  let tab = 'flower';
+  function openBook(t) {
+    tab = t; $('home').hidden = true; $('book').hidden = false; const n = bloomed(), stars = starSum();
+    for (const b of ['flower', 'badge']) $('tab-' + b).setAttribute('aria-pressed', String(b === t));
+    $('bookSum').textContent = t === 'flower' ? '咲いた花 ' + n + ' / 100 種類' + (n < 100 ? '　次の花まで ★あと' + (needStar(n) - stars) : '　全部咲きました！') : '取ったバッジ ' + badgeCount() + ' / ' + BADGE_ALL;
+    const box = $('bookList'); box.className = t; box.innerHTML = ''; box.scrollTop = 0;
+    if (t === 'flower') { FLOWERS.forEach((f, i) => { const b = document.createElement('button'), open = i < n; b.style.borderColor = open ? RARE_C[rareOf(i)] : ''; b.disabled = !open; b.innerHTML = open ? '<canvas data-f="' + i + '" data-z="60"></canvas><span>' + f.name + '</span>' : '<i>？</i><span>★' + needStar(i).toLocaleString() + '</span>'; b.onclick = () => showFlower(i); box.append(b); }); paintFlowers(box); }
+    else BADGES.forEach(([name, unit, f, goals]) => { const v = f(), k = goals.filter(q => v >= q).length, next = goals[k], d = document.createElement('div'); d.innerHTML = '<b>' + name + '</b><span class="medals" aria-label="' + goals.length + 'こ中' + k + 'こ">' + goals.map((q, i) => '<i class="' + (i < k ? 'm' + Math.min(4, i + 1 + (goals.length === 4 ? 0 : 0)) : '') + '"></i>').join('') + '</span><div class="bar"><div style="width:' + (next ? Math.min(100, v / next * 100) : 100) + '%"></div></div><small>' + (next ? v.toLocaleString() + ' / ' + next.toLocaleString() + ' ' + unit : '全部取りました（' + v.toLocaleString() + ' ' + unit + '）') + '</small>'; box.append(d); });
+  }
+  function showFlower(i) { const f = FLOWERS[i], r = rareOf(i); panel('<canvas data-f="' + i + '" data-z="180"></canvas><h2' + (f.name.length > 11 ? ' style="font-size:21px"' : '') + '>' + f.name + '</h2><p><span class="rare" style="background:' + RARE_C[r] + '">' + RARE[r] + '</span></p><p>図鑑 ' + (i + 1) + ' 番<br>' + (f.season === '空想の花' ? '本当にはない、空想の花です。' : '咲く季節：' + f.season) + '</p>', [['とじる', () => { $('panel').hidden = true; }]]); }
+
+  // ===== 画面 =====
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  let W = 0, H = 0, Z = 40, ox = 0, oy = 0;
+  function resize() { const r = $('field').getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0); fit(); }
+  function fit() { if (!G) return; const z = Math.floor(Math.min((W - 14) / G.w, (H - 14) / G.h, 76)); if (z !== Z) { Z = z; cache = {}; } ox = (W - G.w * Z) / 2; oy = (H - G.h * Z) / 2; }
+  let G = null, moves = 0, phase = 'idle', wait = 0, sel = -1, pair = null, back = false, chain = 0, tool = '', idle = 0, tip = null, bits = [], beams = [], words = [], over = false, time = 0, page = 0;
+  new ResizeObserver(resize).observe($('field'));
+
+  function home() {
+    $('home').hidden = false; $('play').hidden = true; $('panel').hidden = true; G = null;
+    const done = S.top - 1, all = starSum(); $('book').hidden = true; if (!known) known = levels();
+    $('toFlower').innerHTML = '花の図鑑<small>' + bloomed() + ' / 100 種類</small>'; $('toBadge').innerHTML = 'バッジ<small>' + badgeCount() + ' / ' + BADGE_ALL + '</small>';
+    $('sum').textContent = 'クリア ' + done + ' / ' + STAGES + ' 面　★ ' + all;
+    $('next').textContent = done >= STAGES ? '全部クリアしました！' : 'ステージ ' + S.top + ' であそぶ'; $('next').disabled = done >= STAGES;
+    showPage();
+  }
+  function showPage() {
+    const last = Math.ceil(STAGES / 50) - 1; page = Math.max(0, Math.min(last, page)); $('pg').textContent = (page * 50 + 1) + '〜' + (page * 50 + 50) + ' 面'; $('pp').disabled = $('pp5').disabled = !page; $('pn').disabled = $('pn5').disabled = page === last;
+    $('list').innerHTML = '';
+    for (let n = page * 50 + 1; n <= page * 50 + 50; n++) { const b = document.createElement('button'), k = Number(S.stars[n - 1]) || 0; b.className = (isHard(n) ? 'hard ' : '') + (n === S.top ? 'now' : ''); b.innerHTML = n + '<small>' + (k ? '★'.repeat(k) : isHard(n) ? '難' : '') + '</small>'; b.disabled = n > S.top; b.onclick = () => { wake(); open(n); }; $('list').append(b); }
+  }
+  const NEW = { grass: ['草むら', '草の上でコマをそろえると、草がかれます。'], box: ['木箱', 'となりでコマをそろえると、こわれます。'], ice: ['氷', '氷の中のコマをそろえると、とけます。氷の中のコマは動かせません。'], box2: ['がんじょうな木箱', '2回こわすと、なくなります。'], bud: ['つぼみ', 'となりで3回そろえると、花が咲きます。'], vine: ['つた', 'つたのコマをそろえると、取れます。1手のあいだに1つも取らないと、広がります。'], ice2: ['あつい氷', '2回そろえると、とけます。'], six: ['6色め：きのこ', '色が増えて、そろえにくくなります。'] };
+  function open(n) {
+    G = build(n); G.rnd = Math.random; moves = movesOf(n) + (n === S.top && S.miss >= 3 ? Math.min(15, S.miss) : 0);   // 3回続けて失敗したら手数を増やす（失敗するほど、最大15手まで）
+    for (let i = 0; i < G.cell.length; i++) if (G.cell[i]) { G.cell[i].x = i % G.w; G.cell[i].y = Math.floor(i / G.w); }
+    G.start = moves; phase = 'idle'; sel = -1; pair = null; tool = ''; idle = 0; tip = null; bits = []; beams = []; words = []; over = false; chain = 0;
+    $('home').hidden = true; $('play').hidden = false; resize(); hud();
+    const w = Object.keys(FROM).find(k => FROM[k] === n);
+    panel('<h2>ステージ ' + n + (isHard(n) ? '<br>むずかしい面' : '') + '</h2>' + (w ? '<p><b>新しいしかけ：' + NEW[w][0] + '</b><br>' + NEW[w][1] + '</p>' : n === 1 ? '<p>コマをとなりと入れかえて、同じものを3つ以上そろえましょう。</p>' : n === 2 ? '<p>4つそろえるとロケット、T字やL字にそろえると爆弾、5つ並べるとにじの花ができます。となりと入れかえると動きます。</p>' : '') + '<p>' + moves + '手のあいだに、これを全部なくしましょう。</p>', [['はじめる', () => { $('panel').hidden = true; }]], true);
+  }
+  function panel(html, buttons, goals) {
+    $('box').innerHTML = html; paintFlowers($('box')); if (goals) { const d = document.createElement('div'); d.className = 'goals'; goalChips(d); $('box').append(d); }
+    buttons.forEach(([text, f], i) => { const b = document.createElement('button'); b.className = i ? 'go sub' : 'go'; b.textContent = text; b.onclick = () => { wake(); f(); }; $('box').append(b); });
+    $('panel').hidden = false; $('box').querySelector('button').focus({ preventScroll: true });
+  }
+  const LABEL = { grass: '草', box: '木箱', ice: '氷', bud: 'つぼみ', vine: 'つた' };
+  function goalChips(to) {
+    to.innerHTML = '';
+    for (const q of G.goals) { const d = document.createElement('div'), c = document.createElement('canvas'), n = need(G, q); d.className = 'goal' + (n ? '' : ' done'); c.width = c.height = 108; x2 = c.getContext('2d'); x2.translate(54, 54); if (q.k === 'color') PIECE[q.c](42); else { if (q.k === 'ice' || q.k === 'vine') { x2.globalAlpha = .5; PIECE[4](34); x2.globalAlpha = 1; } THING[q.k](42, 1); } d.setAttribute('aria-label', (q.k === 'color' ? ['赤い花', 'お日さま', 'しずく', 'ぶどう', '葉っぱ', 'きのこ'][q.c] : LABEL[q.k]) + ' のこり' + n); d.append(c, n ? String(n) : '✓'); to.append(d); }
+  }
+  let hudKey = '';
+  function hud() {
+    if (!G) return; $('mv').textContent = moves; $('moves').classList.toggle('low', moves <= 5);
+    const key = G.n + ':' + G.goals.map(q => need(G, q)).join(); if (key !== hudKey) { hudKey = key; goalChips($('goals')); }
+    const busy = phase !== 'idle' || over;
+    $('tShovel').innerHTML = 'スコップ<small>1マス消す　のこり' + S.shovel + '</small>'; $('tShovel').disabled = !S.shovel || busy && tool !== 'shovel'; $('tShovel').setAttribute('aria-pressed', String(tool === 'shovel'));
+    $('tMix').innerHTML = 'まぜる<small>並べかえ　のこり' + S.mix + '</small>'; $('tMix').disabled = !S.mix || busy;
+  }
+  function finish(win) {
+    over = true; hud();
+    if (!win) { if (G.n === S.top) S.miss++; save(); tone(330, .5, .16, 0, 'sine', 165); panel('<h2>手がなくなりました</h2><p>' + (G.n === S.top && S.miss >= 3 ? '次は、手数を少し増やします。' : 'おしかったですね。もう一度やってみましょう。') + '</p>' + news(bloomed()), [['もう一度', () => open(G.n)], ['ステージをえらぶ', home]], true); return; }
+    const n = G.n, k = moves >= G.start * .3 ? 3 : moves >= G.start * .12 ? 2 : 1, old = Number(S.stars[n - 1]) || 0, before = bloomed(), first = n === S.top;
+    S.stars = S.stars.padEnd(n, '0'); S.stars = S.stars.slice(0, n - 1) + Math.max(old, k) + S.stars.slice(n);
+    let gift = ''; if (first) { S.top = n + 1; S.miss = 0; page = Math.floor(n / 50); if (isHard(n)) { if (n % 20) S.shovel++; else S.mix++; gift = '<p>ごほうび：' + (n % 20 ? 'スコップ' : 'まぜる') + '＋1</p>'; } }
+    save(); [0, 2, 4, 5, 7].forEach((q, i) => tone(note(q + 3), .35, .18, i * .1)); buzz([30, 40, 30, 40, 80]);
+    panel('<div class="stars" aria-label="星' + k + 'つ">' + '★'.repeat(k) + '<i>' + '★'.repeat(3 - k) + '</i></div><h2>ステージ ' + n + ' クリア！</h2><p>のこり ' + moves + ' 手でした。</p>' + gift + news(before), n < STAGES ? [['次のステージ', () => open(n + 1)], ['ステージをえらぶ', home]] : [['ステージをえらぶ', home]]);
+  }
+
+  // ===== 動き =====
+  const px = i => ox + (i % G.w + .5) * Z, py = i => oy + (Math.floor(i / G.w) + .5) * Z;
+  function show(ev) {                                          // 消えたところに、かけらと光を出す
+    let pops = 0; tally(ev);
+    for (const e of ev) {
+      const x = px(e.i), y = py(e.i), many = calm ? 2 : ev.length > 40 ? 3 : 6;
+      const spray = (c, n) => { for (let k = 0; k < n; k++) { const a = Math.random() * T, v = Z * (1 + Math.random() * 3); bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - Z, c, t: 0, r: Z * (.05 + Math.random() * .07) }); } };
+      if (e.t === 'pop') { pops++; spray(e.c < 0 ? '#fff' : C[e.c], many); if (e.s === 1 || e.s === 2) beams.push({ x, y, k: e.s, t: 0 }); if (e.s === 3) beams.push({ x, y, k: 3, t: 0 }); if (e.s) { buzz([35]); tone(e.s === 3 ? 130 : 520, .3, .25, 0, e.s === 3 ? 'square' : 'sawtooth', e.s === 3 ? 50 : 1400); } }
+      if (e.t === 'box') spray('#b98048', 6); if (e.t === 'bud') spray('#ff9dc0', 6); if (e.t === 'ice') spray('#d8f0ff', 5); if (e.t === 'grass') spray('#6aa84c', 3);
+      if (e.t === 'make') tone(note(7), .3, .18, .05, 'sine', note(10)); if (e.t === 'rainbow' || e.t === 'combo') { beams.push({ x, y, k: 4, t: 0 }); buzz([40, 30, 60]); [0, 2, 4, 6].forEach((q, i) => tone(note(q + 4), .3, .15, i * .05, 'sine')); }
+    }
+    bits = bits.slice(-260); if (pops) { tone(note(Math.min(chain, 9) + 1), .18, .2); buzz(chain > 1 ? 18 : 10); }
+    if (chain === 3 || chain === 5 || chain === 7) words.push({ text: chain === 3 ? 'いいね！' : chain === 5 ? 'すごい！' : 'さいこう！', t: 0 });
+    hud();
+  }
+  function tryMove(a, b) {
+    if (phase !== 'idle' || over || !$('panel').hidden) return; sel = -1; tip = null; idle = 0;
+    if (!canMove(G, a) || !canMove(G, b)) { tone(200, .1, .1, 0, 'sine'); return; }
+    pair = [a, b]; back = false; swap(G, a, b); phase = 'swap'; hud();
+  }
+  const still = () => G.cell.every((p, i) => !p || Math.abs(p.x - i % G.w) < .02 && Math.abs(p.y - Math.floor(i / G.w)) < .02);
+  function step(dt) {
+    const sp = dt * (phase === 'swap' ? 7 : 15);
+    G.cell.forEach((p, i) => { if (!p) return; const tx = i % G.w, ty = Math.floor(i / G.w); p.x += Math.max(-sp, Math.min(sp, tx - p.x)); p.y += Math.max(-sp, Math.min(sp, ty - p.y)); });
+    if (phase === 'swap' && still()) {
+      if (back) { phase = 'idle'; hud(); return; }
+      const ev = []; G.vineHit = false; chain = 1;
+      if (act(G, pair[0], pair[1], ev)) { moves--; show(ev); phase = 'clear'; wait = .2; }
+      else { swap(G, pair[0], pair[1]); back = true; tone(240, .12, .12, 0, 'sine', 180); }
+    } else if (phase === 'clear' && (wait -= dt) <= 0) phase = 'fall';
+    else if (phase === 'fall' && still()) {
+      if (tick(G)) return;
+      const ev = []; chain++;
+      if (matchAll(G, ev)) { show(ev); phase = 'clear'; wait = .17; return; }
+      phase = 'idle'; if (cleared(G)) { finish(true); return; }
+      const v = count(G, 'vine'), m = endTurn(G); if (m === 'mix') words.push({ text: 'まぜます', t: 0 }); if (count(G, 'vine') > v) tone(150, .3, .12, 0, 'sine', 110);
+      if (moves <= 0) finish(false); hud();
+    }
+    if (phase === 'idle' && !over && $('panel').hidden) {
+      idle += dt; if (idle > 6 && !tip) tip = choose(G);       // しばらく動かさないと、ヒントを出す
+      if (dev.auto && (dev.wait -= dt) <= 0) { dev.wait = .25; const m = choose(G); if (m) tryMove(m[0], m[1]); }
+    }
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H); if (!G) return;
+    const N = G.mask.length, s = Z;
+    x2 = ctx; for (let i = 0; i < N; i++) if (G.mask[i]) round(px(i) - s / 2 - 4, py(i) - s / 2 - 4, s + 8, s + 8, s * .22, '#5f9a5a');
+    for (let i = 0; i < N; i++) if (G.mask[i]) { round(px(i) - s / 2 + 1, py(i) - s / 2 + 1, s - 2, s - 2, s * .16, (i % G.w + Math.floor(i / G.w)) % 2 ? '#fdf6e0' : '#f4ebcc'); if (G.grass[i]) ctx.drawImage(thingStamp('grass', G.grass[i], s), px(i) - s / 2, py(i) - s / 2, s, s); }
+    for (let i = 0; i < N; i++) {
+      const p = G.cell[i]; if (!p) continue; let x = ox + (p.x + .5) * s, y = oy + (p.y + .5) * s, k = 1;
+      if (p.y < 0 || p.y < Math.floor(i / G.w) && !G.mask[Math.max(0, Math.floor(p.y)) * G.w + i % G.w]) k = Math.max(0, 1 - Math.abs(Math.floor(i / G.w) - p.y));
+      if (i === sel) k = calm ? 1.12 : 1.1 + Math.sin(time * 8) * .05; if (tip && tip.includes(i) && !calm) { const m = Math.sin(time * 6) * s * .05, d = tip[1] - tip[0] === 1; x += d ? (i === tip[0] ? m : -m) : 0; y += d ? 0 : i === tip[0] ? m : -m; }
+      if (i === sel || tip && tip.includes(i)) round(px(i) - s / 2 + 2, py(i) - s / 2 + 2, s - 4, s - 4, s * .16, i === sel ? '#ffd76a' : '#ffeaa8');
+      ctx.drawImage(pieceStamp(p, s), x - s * k / 2, y - s * k / 2, s * k, s * k);
+    }
+    for (let i = 0; i < N; i++) for (const k of ['box', 'bud', 'ice', 'vine']) if (G[k][i]) ctx.drawImage(thingStamp(k, G[k][i], s), px(i) - s / 2, py(i) - s / 2, s, s);
+    if (tool === 'shovel') { ctx.strokeStyle = '#d9622b'; ctx.lineWidth = 4; ctx.strokeRect(ox - 5, oy - 5, G.w * s + 10, G.h * s + 10); }
+    for (const b of beams) { const u = b.t / .4; ctx.globalAlpha = (1 - u) * .8; if (b.k < 3) { ctx.fillStyle = '#fff6c8'; const l = Math.max(W, H) * Math.min(1, u * 1.8), t = s * .34 * (1 - u); b.k === 1 ? ctx.fillRect(b.x - l, b.y - t, l * 2, t * 2) : ctx.fillRect(b.x - t, b.y - l, t * 2, l * 2); } else { ctx.strokeStyle = b.k === 3 ? '#ffb52e' : '#fff'; ctx.lineWidth = s * .3 * (1 - u); ctx.beginPath(); ctx.arc(b.x, b.y, s * (b.k === 3 ? 2.6 : 5) * (1 - (1 - u) * (1 - u)), 0, T); ctx.stroke(); } }
+    for (const b of bits) { ctx.globalAlpha = Math.max(0, 1 - b.t / .7); ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, T); ctx.fill(); }
+    ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    for (const w of words) { ctx.globalAlpha = Math.max(0, Math.min(1, 2.4 - w.t * 2.4)); ctx.font = '800 ' + Math.round(Math.min(W * .13, 60)) + 'px "M PLUS Rounded 1c",sans-serif'; ctx.lineWidth = 9; ctx.strokeStyle = '#fff'; ctx.fillStyle = '#d9622b'; ctx.strokeText(w.text, W / 2, H * .45 - w.t * 30); ctx.fillText(w.text, W / 2, H * .45 - w.t * 30); }
+    ctx.globalAlpha = 1;
+  }
+  function update(dt) {
+    time += dt; if (!G) return; step(dt);
+    for (const b of bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += Z * 14 * dt; } bits = bits.filter(b => b.t < .7);
+    for (const b of beams) b.t += dt; beams = beams.filter(b => b.t < .4); for (const w of words) w.t += dt; words = words.filter(w => w.t < 1);
+  }
+
+  // ===== 指・ボタン =====
+  let from = -1;
+  const at = e => { const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left - ox) / Z), y = Math.floor((e.clientY - r.top - oy) / Z); return x < 0 || y < 0 || x >= G.w || y >= G.h || !G.mask[y * G.w + x] ? -1 : y * G.w + x; };
+  const near = (a, b) => a >= 0 && b >= 0 && (Math.abs(a - b) === G.w || Math.abs(a - b) === 1 && Math.floor(a / G.w) === Math.floor(b / G.w));
+  let sx = 0, sy = 0;
+  cv.addEventListener('pointerdown', e => {
+    if (!G) return; wake(); const i = at(e); if (i < 0 || phase !== 'idle' || over) { from = -1; return; }
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    if (tool === 'shovel') { S.shovel--; save(); tool = ''; const ev = []; G.vineHit = true; chain = 1; hit(G, [i], false, ev); show(ev); phase = 'clear'; wait = .2; hud(); return; }   // スコップは手数を使わない
+    if (near(sel, i)) { const a = sel; from = -1; tryMove(a, i); return; }
+    from = i; sx = e.clientX; sy = e.clientY; sel = canMove(G, i) ? i : -1; tip = null; idle = 0;
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!G || from < 0) return; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < Z * .38) return;
+    const h = Math.abs(dx) > Math.abs(dy), a = from, b = a + (h ? Math.sign(dx) : Math.sign(dy) * G.w); from = -1; if (near(a, b) && b < G.mask.length && G.mask[b]) tryMove(a, b); else sel = -1;
+  });
+  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { from = -1; });
+  $('next').onclick = () => { wake(); open(S.top); }; $('pp').onclick = () => { page--; showPage(); }; $('pn').onclick = () => { page++; showPage(); }; $('pp5').onclick = () => { page -= 10; showPage(); }; $('pn5').onclick = () => { page += 10; showPage(); };
+  $('toFlower').onclick = $('tab-flower').onclick = () => openBook('flower'); $('toBadge').onclick = $('tab-badge').onclick = () => openBook('badge'); $('bookBack').onclick = home;
+  $('quit').onclick = () => { if (over) return; panel('<h2>やめますか？</h2><p>この面は、はじめからになります。</p>', [['つづける', () => { $('panel').hidden = true; }], ['ステージをえらぶ', () => { save(); home(); }]]); };
+  $('tShovel').onclick = () => { tool = tool ? '' : 'shovel'; sel = -1; hud(); };
+  $('tMix').onclick = () => { if (phase !== 'idle' || over || !S.mix) return; S.mix--; save(); tool = ''; sel = -1; tip = null; mix(G); words.push({ text: 'まぜました', t: 0 }); tone(300, .3, .15, 0, 'sine', 700); hud(); };
+  for (const k of ['snd', 'vib']) { const f = () => $(k).setAttribute('aria-pressed', String(S[k])); $(k).onclick = () => { S[k] = !S[k]; save(); f(); wake(); if (k === 'vib') buzz(30); }; f(); }
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+  cv.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+
+  // ===== ひみつのメニュー（タイトルをすばやく7回押すと出る） =====
+  const WORD = '9eba7ddb411e63b259165d5b62ff43049735c81d48afd15cc2bfa5a86ebb5738';
+  let taps = [], unlocked = false;
+  function devShow() { $('devLock').hidden = unlocked; $('devMenu').hidden = !unlocked; if (!dev.open) { dev.open = true; $('dev').showModal(); } (unlocked ? $('devClose') : $('devWord')).focus(); $('dev').scrollTop = 0; }
+  document.addEventListener('click', e => { if (dev.open || !e.target.closest('h1, #name')) return; const now = Date.now(); taps = taps.filter(t => now - t < 3000).concat(now); if (taps.length >= 7) { taps = []; devShow(); } });
+  $('devLock').addEventListener('submit', async e => { e.preventDefault(); let h = ''; try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sora:' + $('devWord').value.trim().toLowerCase())); h = Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join(''); } catch (err) {} $('devWord').value = ''; if (h === WORD) { unlocked = true; $('devMsg').textContent = ''; devShow(); } else $('devMsg').textContent = '合言葉がちがいます。'; });
+  $('dev').addEventListener('close', () => { dev.open = false; }); $('devClose').onclick = () => $('dev').close();
+  $('devGo').onclick = () => { devUse(); $('dev').close(); open(Math.max(1, Math.min(STAGES, Math.floor(Number($('devNo').value)) || 1))); };
+  const devButton = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { devUse(); f(); hud(); }; $('devRow').append(b); };
+  devButton('手数 +50', () => { if (G) moves += 50; }); devButton('道具 +10', () => { S.shovel += 10; S.mix += 10; }); devButton('クリア', () => { if (G && !over) { $('dev').close(); finish(true); } });
+  devButton('全部の面', () => { S.top = STAGES; $('dev').close(); home(); });
+  [['ロケット', 1], ['爆弾', 3], ['にじの花', 4]].forEach(([t, s]) => devButton(t, () => { if (!G || phase !== 'idle') return; const l = G.cell.map((p, i) => p && !p.s && canMove(G, i) ? i : -1).filter(i => i >= 0), p = G.cell[l[Math.floor(Math.random() * l.length)]]; if (p) { p.s = s; if (s === 4) p.c = -1; } }));
+  devButton('花 +10種', () => { const k = Math.min(100, bloomed() + 10); dev.star += Math.max(0, needStar(k - 1) - starSum()); $('dev').close(); $('play').hidden = true; G = null; $('panel').hidden = true; openBook('flower'); });
+  devButton('バッジ全部', () => { for (const k in S) if (/^c[A-Z]/.test(k)) S[k] = 300000; S.cChain = 12; $('dev').close(); $('play').hidden = true; G = null; $('panel').hidden = true; openBook('badge'); });
+  $('devAuto').onchange = e => { devUse(); dev.auto = e.target.checked; }; $('devFast').onchange = e => { devUse(); dev.fast = e.target.checked; };
+
+  let last = 0;
+  function frame(now) { const dt = Math.min(.04, (now - last) / 1000 || 0); last = now; if (!dev.open) for (let k = dev.fast ? 5 : 1; k--;) update(dt); draw(); requestAnimationFrame(frame); }
+  page = Math.floor((S.top - 1) / 50); home(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
