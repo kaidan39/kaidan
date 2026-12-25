@@ -75,6 +75,23 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
       <span class="best">刈った数 <b id="bestKari">0</b></span>
     </div>
   </a>
+
+  <a class="game" href="umi/">
+    <svg class="icon" viewBox="0 0 88 88" aria-hidden="true">
+      <defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fb4cf"/><stop offset="1" stop-color="#07224a"/></linearGradient></defs>
+      <rect width="88" height="88" rx="18" fill="url(#sea)"/>
+      <path d="M60 0V34a8 8 0 0 1-16 0" fill="none" stroke="#f4f8fa" stroke-width="4" stroke-linecap="round"/>
+      <path d="M26 60L10 48V72z" fill="#d95f0c"/><ellipse cx="42" cy="60" rx="22" ry="14" fill="#f47b20"/>
+      <path d="M34 47.500Q30 60 34 72.500H41Q37 60 41 46z" fill="#fff"/>
+      <circle cx="55" cy="56" r="4" fill="#fff"/><circle cx="56" cy="56" r="2.200" fill="#14222c"/>
+      <circle cx="73" cy="44" r="3" fill="none" stroke="#fff" stroke-width="1.500"/><circle cx="77" cy="32" r="2" fill="none" stroke="#fff" stroke-width="1.500"/>
+    </svg>
+    <div>
+      <h2>深海つり</h2>
+      <p class="desc">針をおろして、海の生き物をつり上げます。糸を長くして海の底をめざし、100種類の図鑑を集めます。</p>
+      <span class="best">見つけた種類 <b id="bestUmi">0</b> / 100</span>
+    </div>
+  </a>
 </main>
 <script>
   // それぞれのゲームのさいこう記録（このブラウザに残っているもの）を表示する
@@ -84,8 +101,9 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
   show('bestSora', 'sora-kaidan-best');
   show('bestIro', 'iro-wake-best');
   show('bestKari', 'zakuzaku-count');
+  show('bestUmi', 'shinkai-kinds');
   // ゲームからもどったとき（ブラウザの「戻る」も）に記録を新しくする
-  addEventListener('pageshow', () => { show('bestSora', 'sora-kaidan-best'); show('bestIro', 'iro-wake-best'); show('bestKari', 'zakuzaku-count'); });
+  addEventListener('pageshow', () => { show('bestSora', 'sora-kaidan-best'); show('bestIro', 'iro-wake-best'); show('bestKari', 'zakuzaku-count'); show('bestUmi', 'shinkai-kinds'); });
 </script>
 </body>
 </html>
