@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>通信テスト</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fff8e6;color:#1d2433;font:17px/1.6 "Hiragino Maru Gothic ProN","Meiryo",sans-serif}
+main{max-width:460px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:26px;margin:0 0 6px;color:#c22f1d}
+p{margin:0 0 12px}
+button{display:block;width:100%;min-height:54px;margin:10px 0;border:0;border-radius:16px;background:#c8321c;color:#fff;font:inherit;font-weight:700;font-size:19px;cursor:pointer}
+button.sub{background:#205fa8}
+input{width:100%;min-height:60px;border:2px solid #dcc68c;border-radius:14px;background:#fff;color:inherit;font:inherit;font-size:32px;font-weight:700;text-align:center;letter-spacing:.3em}
+#code{font-size:60px;font-weight:700;line-height:1.2;text-align:center;letter-spacing:.12em;margin:8px 0}
+#say{font-weight:700;font-size:19px;min-height:1.6em}
+#play{height:220px;border-radius:18px;background:#33415f;position:relative;overflow:hidden;touch-action:none;margin:8px 0 14px}
+#play i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#ffb02c;pointer-events:none}
+#play #you{background:#4cc0ff}
+#out{background:#fff;border:2px solid #dcc68c;border-radius:14px;padding:12px 14px}
+small{display:block;color:#5c5748;font-size:14px;line-height:1.55}
+:focus-visible{outline:3px solid #7b3cff;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <h1>通信テスト</h1>
+  <p>2台のスマホが、直接つながるかをたしかめるページです。</p>
+  <div id="menu">
+    <button id="make">部屋を作る</button>
+    <label for="word">合言葉（4けたの数字）</label>
+    <input id="word" inputmode="numeric" maxlength="4" autocomplete="off">
+    <button class="sub" id="join">部屋に入る</button>
+    <small>相手を見つけるときだけ、PeerJS と Google の無料サービスを使います。PeerJS には部屋番号と、つなぐための情報（IP アドレスなど）、Google には IP アドレスが伝わります。つないだ相手にも IP アドレスが伝わります。名前などは送りません。</small>
+  </div>
+  <div id="code" hidden></div>
+  <p id="say" role="status"></p>
+  <div id="live" hidden>
+    <p>指でなぞると、オレンジの丸が動きます。水色は相手の丸です。</p>
+    <div id="play"><i id="you"></i><i id="mine"></i></div>
+    <div id="out">はかっています…</div>
+  </div>
+  <button class="sub" id="again" hidden>最初からやり直す</button>
+</main>
+<script>
+{
+  const $ = id => document.getElementById(id), say = t => { $('say').textContent = t; };
+  const SERVER = 'wss://0.peerjs.com/peerjs', ROOM = 'dotabata-kart-t-';                            // 待ち合わせ役（相手を見つけるときだけ使う）
+  const ICE = [{ urls: 'stun:stun.l.google.com:19302' }];     // 自分のネット上の住所を調べる相手。データの中継（TURN）は使わない
+  let talk = '';                                               // 接続番号（PeerJS の決まりの形に合わせて送る）
+  let ws = null, pc = null, fast = null, sure = null, other = '', host = false, beat = 0, limit = 0, wait = [], done = false;
+  const rnd = () => String(crypto.getRandomValues(new Uint32Array(1))[0]);
+
+  function stop(t) { clearInterval(beat); clearTimeout(limit); if (ws) { ws.onclose = null; ws.close(); ws = null; } if (t) say(t); $('again').hidden = false; }
+  function open(id, ready) {                                   // 待ち合わせ役につなぐ
+    ws = new WebSocket(SERVER + '?key=peerjs&id=' + id + '&token=' + rnd());
+    ws.onmessage = async e => {
+      const m = JSON.parse(e.data);
+      if (m.type === 'OPEN') { beat = setInterval(() => ws && ws.readyState === 1 && ws.send('{"type":"HEARTBEAT"}'), 5000); ready(); }
+      else if (m.type === 'ID-TAKEN') { ws.onclose = null; ws.close(); clearInterval(beat); make(); }
+      else if (m.type === 'EXPIRE') stop('その合言葉の部屋が見つかりません。');
+      else if (m.type === 'ERROR') stop('待ち合わせ役でエラーが出ました。');
+      else if (m.type === 'OFFER' && host && !other) { other = m.src; talk = m.payload.connectionId; say('相手が見つかりました。つないでいます…'); link(); await pc.setRemoteDescription(m.payload.sdp); await flush(); await pc.setLocalDescription(await pc.createAnswer()); send('ANSWER', { sdp: pc.localDescription }); }
+      else if (m.type === 'ANSWER' && m.src === other) { await pc.setRemoteDescription(m.payload.sdp); await flush(); }
+      else if (m.type === 'CANDIDATE' && m.src === other) { if (pc && pc.remoteDescription) await pc.addIceCandidate(m.payload.candidate).catch(() => {}); else wait.push(m.payload.candidate); }
+    };
+    ws.onerror = () => { if (!done) stop('待ち合わせ役につながりません。電波を確認して、やり直してください。'); };
+  }
+  const send = (type, payload) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type, dst: other, payload: { ...payload, type: 'data', connectionId: talk } })); };
+  const flush = async () => { for (const c of wait.splice(0)) await pc.addIceCandidate(c).catch(() => {}); };
+
+  function link() {                                            // 相手のスマホと直接つなぐ
+    pc = new RTCPeerConnection({ iceServers: ICE });
+    pc.onicecandidate = e => { if (e.candidate) send('CANDIDATE', { candidate: e.candidate }); };
+    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') stop(done ? '相手とのつながりが切れました。' : '相手は見つかりましたが、直接つなげませんでした。2台を同じ Wi-Fi か、どちらかのテザリングにつないで、やり直してください。'); };
+    sure = pc.createDataChannel('sure', { negotiated: true, id: 1 });                                 // 必ず届く通り道
+    fast = pc.createDataChannel('fast', { negotiated: true, id: 2, ordered: false, maxRetransmits: 0 });   // 速さを優先する通り道（車の位置用）
+    fast.onmessage = got; fast.onopen = start;
+    clearTimeout(limit); limit = setTimeout(() => { if (!done) stop('25秒待ちましたが、つながりませんでした。2台を同じ Wi-Fi か、どちらかのテザリングにつないで、やり直してください。'); }, 25000);
+  }
+  function make() {
+    host = true; const code = String(1000 + rnd() % 9000); $('menu').hidden = true; say('準備しています…');
+    open(ROOM + code, () => { $('code').textContent = code; $('code').hidden = false; say('この合言葉を、相手に伝えてください。'); $('again').hidden = false; });
+  }
+  function join() {
+    const code = $('word').value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).trim();
+    if (!/^\d{4}$/.test(code)) { say('4けたの数字を入れてください。'); return; }
+    $('menu').hidden = true; say('部屋をさがしています…'); other = ROOM + code;
+    open(ROOM + 'g' + rnd(), async () => { talk = 'dc_' + rnd(); link(); await pc.setLocalDescription(await pc.createOffer()); send('OFFER', { sdp: pc.localDescription, label: talk, reliable: false, serialization: 'json' }); });
+  }
+
+  // ---- つながったあと：1秒に20回送り合い、遅れと、届かなかった割合をはかる ----
+  let sent = 0, back = 0, rtt = [], pos = [.5, .5], kind = '';
+  function start() {
+    if (done) return; done = true; clearTimeout(limit); $('code').hidden = true; $('live').hidden = false; say('つながりました！');
+    setTimeout(() => { if (ws) { clearInterval(beat); ws.onclose = null; ws.close(); ws = null; } }, 3000);   // ここから先は、待ち合わせ役を使わない
+    setInterval(() => { if (fast.readyState !== 'open') return; sent++; fast.send(JSON.stringify({ q: performance.now(), p: pos })); }, 50); setInterval(report, 1000);
+  }
+  function got(e) {
+    const m = JSON.parse(e.data);
+    if (m.q !== undefined) { if (fast.readyState === 'open') fast.send(JSON.stringify({ a: m.q })); $('you').style.left = m.p[0] * 100 + '%'; $('you').style.top = m.p[1] * 100 + '%'; }
+    else { back++; rtt.push(performance.now() - m.a); if (rtt.length > 200) rtt.shift(); }
+  }
+  async function report() {
+    if (!rtt.length) return;
+    const s = await pc.getStats(), all = {}; s.forEach(r => { all[r.id] = r; }); let pair = null;
+    for (const r of Object.values(all)) if (r.type === 'transport' && r.selectedCandidatePairId) pair = all[r.selectedCandidatePairId];
+    if (!pair) pair = Object.values(all).find(r => r.type === 'candidate-pair' && r.state === 'succeeded' && r.nominated);
+    if (pair && all[pair.localCandidateId] && all[pair.remoteCandidateId]) { const t = [all[pair.localCandidateId].candidateType, all[pair.remoteCandidateId].candidateType]; kind = t.every(x => x === 'host') ? '近くどうしで直接' : 'ネットを通って直接'; }
+    const a = [...rtt].sort((x, y) => x - y), mid = a[a.length >> 1], bad = a[Math.floor(a.length * .95)], lost = Math.max(0, 1 - back / Math.max(1, sent - 4)) * 100;
+    const good = bad < 120 && lost < 5 ? '◎ 対戦できそうです' : bad < 250 && lost < 12 ? '○ 少し遅れますが、遊べそうです' : '△ 遅れが大きめです';
+    $('out').innerHTML = '<b>' + good + '</b><br>つながり方：' + (kind || '不明') + '<br>往復の時間：ふつう ' + Math.round(mid) + 'ミリ秒、遅いとき ' + Math.round(bad) + 'ミリ秒<br>届かなかった割合：' + lost.toFixed(1) + '%<br>送った回数：' + sent;
+  }
+  const move = e => { const b = $('play').getBoundingClientRect(); pos = [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height].map(v => Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000); $('mine').style.left = pos[0] * 100 + '%'; $('mine').style.top = pos[1] * 100 + '%'; };
+  $('play').addEventListener('pointerdown', e => { $('play').setPointerCapture(e.pointerId); move(e); }); $('play').addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') move(e); });
+  $('make').addEventListener('click', make); $('join').addEventListener('click', join); $('word').addEventListener('keydown', e => { if (e.key === 'Enter') join(); }); $('again').addEventListener('click', () => location.reload());
+  if (!window.RTCPeerConnection) { $('menu').hidden = true; say('このブラウザは、直接つなぐ機能に対応していません。'); }
+}
+</script>
+</body>
+</html>
