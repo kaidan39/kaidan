@@ -24,12 +24,44 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
 .desc{margin:4px 0 6px;font-size:15px;color:var(--soft)}
 .best{font-size:14px;font-weight:800}
 .best b{font-size:18px;font-variant-numeric:tabular-nums}
+.news{border:2px solid var(--line);border-radius:16px;background:var(--card)}
+.news summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 16px;font-weight:800;cursor:pointer;list-style:none}
+.news summary::-webkit-details-marker{display:none}
+.news summary::after{content:"";width:9px;height:9px;margin:-4px 4px 0 auto;border:solid var(--soft);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.news[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.news summary:focus-visible{outline:3px solid #7b5cff;outline-offset:3px;border-radius:14px}
+.news i{font-style:normal;font-size:13px;line-height:1;padding:5px 9px;border-radius:99px;background:#c8321c;color:#fff}
+.news ul{margin:0;padding:0 16px 6px;list-style:none;max-height:330px;overflow:auto}
+.news li{padding:10px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.5}
+.news small{color:var(--soft);font-size:13px;margin-right:8px}
+.news li span{display:block}
 </style>
 </head>
 <body>
 <main>
   <h1>ミニゲーム</h1>
   <p class="lead">遊びたいゲームをタップしてください。</p>
+
+  <!-- 更新のお知らせ：新しいものを、いちばん上に1行ずつ足す（日付・ゲームの名前・何をどう変えたか） -->
+  <details class="news" id="news">
+    <summary><span class="nt">更新のお知らせ</span><i id="newsDot" hidden>新着</i></summary>
+    <ul>
+      <li><small>12月25日</small><b>どこどこ大さがし</b><span>「時間制限なし」を選べるようになりました。絵とさがす物が、スマホの画面に全部入るようになりました。</span></li>
+      <li><small>12月25日</small><b>どたばたカート</b><span>新しいゲームです。12のコースを8台で走る、立体のレースです。</span></li>
+      <li><small>12月25日</small><b>深海つり</b><span>図鑑にまだいない生き物に「NEW」と出ます。長押しで針が速くしずみます。深い海が見やすくなりました。</span></li>
+      <li><small>12月25日</small><b>どこどこ大さがし</b><span>新しいゲームです。にぎやかな絵の中から、人と物をさがします。</span></li>
+      <li><small>12月25日</small><b>消灯後の校舎</b><span>新しいゲームです。夜の学校から脱出する、ホラーゲームです。</span></li>
+      <li><small>12月25日</small><b>はなさくパズル</b><span>新しいゲームです。同じものを3つ以上そろえるパズルが、3000面あります。</span></li>
+      <li><small>12月25日</small><b>空の階段</b><span>銀河の先に、異世界など9つの場面が増えました。</span></li>
+      <li><small>12月25日</small><b>深海つり</b><span>図鑑が200種類になり、「伝説」と「幻」が増えました。つれないときは、針が速く上がります。</span></li>
+      <li><small>12月25日</small><b>ころころ大宇宙</b><span>新しいゲームです。小さな玉に物をくっつけて、宇宙より大きくします。</span></li>
+      <li><small>12月25日</small><b>全部のゲーム</b><span>スマホで遊んでいるときに、画面が勝手に大きくならないように直しました。</span></li>
+      <li><small>12月25日</small><b>深海つり</b><span>新しいゲームです。針をおろして、海の生き物をつり上げます。</span></li>
+      <li><small>12月25日</small><b>空の階段</b><span>のぼるほど、地上から宇宙、月、銀河へと景色が変わるようになりました。</span></li>
+      <li><small>12月25日</small><b>ザクザク収穫</b><span>新しいゲームです。草や果物をなぞって刈り取ります。</span></li>
+      <li><small>12月24日</small><b>色わけボール</b><span>ゲームを選ぶメニューができて、「色わけボール」が入りました。</span></li>
+    </ul>
+  </details>
 
   <a class="game" href="sora/">
     <svg class="icon" viewBox="0 0 88 88" aria-hidden="true">
@@ -184,6 +216,10 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
   showText('bestKoro', 'korokoro-best');
   // ゲームからもどったとき（ブラウザの「戻る」も）に記録を新しくする
   addEventListener('pageshow', () => { show('bestSora', 'sora-kaidan-best'); show('bestIro', 'iro-wake-best'); show('bestKari', 'zakuzaku-count'); show('bestUmi', 'shinkai-kinds'); show('bestHana', 'hana-stage'); show('bestYoru', 'yoru-night'); show('bestDoko', 'doko-stage'); show('bestKart', 'kart-win'); showText('bestKoro', 'korokoro-best'); });
+  // 更新のお知らせ：前に開いたときから増えていたら「新着」と出す
+  { const n = document.getElementById('news'), key = 'menu-news', now = n.querySelector('li').textContent; let old = ''; try { old = localStorage.getItem(key); } catch (e) {}
+    document.getElementById('newsDot').hidden = old === now;
+    n.addEventListener('toggle', () => { if (!n.open) return; document.getElementById('newsDot').hidden = true; try { localStorage.setItem(key, now); } catch (e) {} }); }
 </script>
 </body>
 </html>
