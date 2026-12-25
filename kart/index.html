@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>どたばたカート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#1b2333;color:#1d2433;font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;color:inherit;cursor:pointer}
+#app{height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:#fff8e6}
+.back{color:inherit;font-weight:800;font-size:13px;text-decoration:none;padding:10px 2px;white-space:nowrap}
+.space{flex:1}
+.money{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.money::before,#coin::before{content:"";display:inline-block;width:.8em;height:.8em;margin-right:.25em;border-radius:50%;background:#ffc21a;border:.14em solid #b97a00;vertical-align:-.06em}
+.tog{min-width:44px;height:44px;border:2px solid #e0cfa0;border-radius:12px;background:#fff;font-weight:800;font-size:13px;line-height:1.2;padding:0 8px;white-space:nowrap}
+.tog[aria-pressed=false]{background:#ece6d6;color:#5f5a4c;text-decoration:line-through}
+#field{position:relative;flex:1;min-height:0;overflow:hidden}
+#cv{display:block;width:100%;height:100%}
+/* レース中の表示 */
+#hud{position:absolute;inset:0;pointer-events:none;color:#fff;font-weight:800;text-shadow:0 0 4px rgba(10,16,36,.95),0 2px 3px rgba(10,16,36,.9);--t:env(safe-area-inset-top);--l:env(safe-area-inset-left);--r:env(safe-area-inset-right);--b:env(safe-area-inset-bottom)}
+#hud>*{position:absolute}
+#rank{left:calc(12px + var(--l));top:calc(4px + var(--t));font-size:52px;line-height:1.1;font-variant-numeric:tabular-nums}
+#rank small{font-size:24px}
+#info{left:calc(14px + var(--l));top:calc(62px + var(--t));font-size:18px;line-height:1.35;font-variant-numeric:tabular-nums}
+#map{right:calc(10px + var(--r));top:calc(58px + var(--t));width:104px;height:104px}
+#pauseB{right:calc(10px + var(--r));top:calc(8px + var(--t));width:46px;height:44px;border:0;border-radius:12px;background:rgba(16,24,48,.55);pointer-events:auto;padding:0}
+#pauseB svg{display:block;margin:auto}
+#slot{left:50%;top:calc(8px + var(--t));width:68px;height:68px;margin-left:-34px;border-radius:18px;background:rgba(16,24,48,.5);border:3px solid rgba(255,255,255,.85)}
+#slot svg,#itemB svg{width:100%;height:100%;display:block}
+#slot b,#itemB b{position:absolute;right:4px;bottom:-2px;font-size:20px}
+#itemB b{right:0;left:0;bottom:2px;text-align:center;font-size:18px;line-height:1}
+#news{left:12px;right:12px;top:24%;text-align:center;font-size:34px;line-height:1.2;opacity:0;transition:opacity .25s;text-wrap:balance}
+#news.on{opacity:1}
+#news.count{font-size:92px}
+#warn{left:0;right:0;top:44%;text-align:center;font-size:26px;color:#ffe04a}
+.pad{border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(16,24,48,.42);color:#fff;font-weight:800;pointer-events:auto;padding:0;text-shadow:inherit}
+.pad.on{background:rgba(255,180,30,.7)}
+#driftB{right:calc(16px + var(--r));bottom:calc(20px + var(--b));width:112px;height:112px;font-size:18px}
+#itemB{right:calc(128px + var(--r));bottom:calc(92px + var(--b));width:82px;height:82px;font-size:14px;overflow:hidden}
+#stick{width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(16,24,48,.25)}
+#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.85)}
+#stickHint{left:calc(24px + var(--l));bottom:calc(34px + var(--b));font-size:15px;line-height:1.35}
+/* メニュー */
+#panel{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom));pointer-events:none}
+#panel.mid{align-items:center;background:rgba(16,22,44,.45)}
+#panel.side{align-items:center}
+@media (min-aspect-ratio:1/1){#panel:not(.mid){justify-content:flex-end;align-items:center;padding-right:calc(5vw + env(safe-area-inset-right))}}
+.box{background:#fff8e6;border-radius:24px;padding:18px 18px 20px;text-align:center;width:100%;max-width:400px;max-height:100%;overflow:auto;pointer-events:auto}
+#panel:not(.mid) .box{max-height:min(100%,66dvh)}
+@media (min-aspect-ratio:1/1){#panel:not(.mid) .box{max-height:100%}}
+h1,h2{margin:0 0 6px;line-height:1.2;color:#c22f1d}
+h1{font-size:32px}h2{font-size:23px}
+.box p{margin:0 0 10px;text-wrap:pretty}
+.go{display:block;width:100%;min-height:52px;margin-top:8px;padding:6px 14px;border:0;border-radius:16px;background:#c8321c;color:#fff;font-weight:800;font-size:19px;line-height:1.25}
+.go small{display:block;font-size:13px;font-weight:500}
+.go.sub{background:#205fa8}
+.go.plain{background:#efe3c2;color:#1d2433}
+.go:disabled{background:#d8d2c2;color:#5c5748;cursor:default}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:flex;gap:6px;margin:4px 0 10px}
+.seg button{flex:1;min-height:46px;border:2px solid #dcc68c;border-radius:12px;background:#fff;font-weight:800;font-size:15px;line-height:1.2;padding:2px 4px}
+.seg button[aria-pressed=true]{background:#205fa8;border-color:#205fa8;color:#fff}
+.lab{display:block;text-align:left;font-weight:800;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.pick{min-height:58px;border:2px solid #dcc68c;border-radius:14px;background:#fff;font-weight:800;font-size:15px;line-height:1.25;padding:6px}
+.pick small{display:block;font-weight:500;font-size:12.5px}
+.pick[aria-pressed=true]{border-color:#c8321c;background:#ffe6d6}
+.chars{grid-template-columns:repeat(5,1fr)}
+.chars .pick{padding:4px 0;font-size:13px}
+.chars small{font-size:11px;white-space:nowrap}
+.bar{display:grid;grid-template-columns:6.4em 1fr auto;align-items:center;gap:8px;text-align:left;font-weight:800;font-size:14px;margin:5px 0}
+.bar i{display:block;height:10px;border-radius:9px;background:linear-gradient(90deg,#e8742c calc(var(--v)*1%),#e6dcc0 0)}
+.bar button{min-height:44px;min-width:82px;border:0;border-radius:12px;background:#205fa8;color:#fff;font-weight:800;font-size:14px}
+.bar button:disabled{background:#d8d2c2;color:#5c5748}
+table{width:100%;border-collapse:collapse;margin:4px 0 8px;font-size:15px;font-variant-numeric:tabular-nums}
+td{padding:3px 6px;text-align:left}td:first-child{white-space:nowrap}td:last-child{text-align:right;white-space:nowrap}
+tr.me{background:#ffd98a;font-weight:800}
+.keys td{border-bottom:1px solid #e6d8b0}
+@media (max-height:430px){header{padding-top:calc(3px + env(safe-area-inset-top));padding-bottom:3px}.box{padding:10px 14px 12px}#panel{padding:6px}h1{font-size:25px;margin:0}.box p{margin:0 0 6px;font-size:14px}.go{min-height:46px;margin-top:6px;font-size:17px}.two{gap:0 8px}}
+button:focus-visible,a:focus-visible{outline:3px solid #7b3cff;outline-offset:2px}
+.haptic{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+#dev{width:min(92vw,360px);max-height:92dvh;overflow:auto;border:0;border-radius:22px;padding:20px;background:#f3fbfb;color:#12303f;font:inherit}
+#dev::backdrop{background:rgba(8,20,32,.6)}
+#dev [hidden]{display:none}
+#dev h2{margin:0 0 10px;font-size:20px;line-height:1.3;color:inherit}
+#dev p{margin:8px 0;font-size:14px;color:#46606a}
+#dev input[type=text]{width:100%;min-height:48px;padding:8px 14px;border:2px solid #bcd9dd;border-radius:14px;background:#ffffff;color:inherit;font:inherit;-webkit-user-select:text;user-select:text}
+#dev label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:800;cursor:pointer}
+#dev label input{width:22px;height:22px;accent-color:#0f7388}
+#dev .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+#dev button{min-height:46px;padding:4px 6px;border:2px solid #bcd9dd;border-radius:14px;background:#ffffff;color:inherit;font-family:inherit;font-weight:800;font-size:15px;line-height:1.2;cursor:pointer}
+#dev button.main{width:100%;margin-top:12px;background:#0f7388;border-color:#0f7388;color:#fff}
+#dev :focus-visible{outline:3px solid #7b5cff;outline-offset:2px}
+#devTag{position:absolute;left:12px;bottom:12px;padding:2px 10px;border-radius:99px;background:rgba(8,20,32,.65);color:#ffe27a;font-size:13px;font-weight:800;pointer-events:none}
+#dev #devBack{width:100%}
+#devTag[hidden]{display:none}
+/* スマホで画面がズームしないようにする */
+body{touch-action:pan-y}
+#app,#app *{touch-action:none}
+#app .box,#app .box *,dialog,dialog *{touch-action:pan-y}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="head">
+    <a class="back" id="back" href="../" hidden>← メニュー</a>
+    <script>/* GitHub のページで開いたときだけ、メニューへもどるリンクを出す */ if (location.hostname.endsWith('github.io')) document.getElementById('back').hidden = false;</script>
+    <div class="space"></div>
+    <span class="money" id="money" aria-label="持っているコイン">0</span>
+    <button class="tog" id="mus" aria-pressed="true">音楽</button>
+    <button class="tog" id="snd" aria-pressed="true">音</button>
+    <button class="tog" id="vib" aria-pressed="true">振動</button>
+  </header>
+  <div id="field">
+    <canvas id="cv" aria-label="レースの画面"></canvas>
+    <div id="hud" hidden>
+      <div id="rank"></div><div id="info"><span id="lap"></span><br><span id="time"></span><br><span id="coin">0</span></div>
+      <canvas id="map" width="208" height="208"></canvas>
+      <button id="pauseB" aria-label="一時停止"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M5 3h4v16H5zM13 3h4v16h-4z" fill="#fff"/></svg></button>
+      <div id="slot"></div><div id="warn" hidden>逆走しています</div>
+      <div id="stickHint">ここをさわって<br>左右に動かす</div>
+      <div id="stick" hidden><i></i></div>
+      <button class="pad" id="itemB" aria-label="アイテムを使う"></button>
+      <button class="pad" id="driftB">ドリフト</button>
+      <div id="news" role="status"></div>
+    </div>
+    <div id="devTag" hidden>記録は残りません</div>
+    <div id="panel"><div class="box" id="box"></div></div>
+  </div>
+</div>
+<dialog id="dev" aria-labelledby="devTitle">
+  <form id="devLock">
+    <h2 id="devTitle">合言葉は？</h2>
+    <input type="text" id="devWord" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="合言葉">
+    <p id="devMsg" role="status"></p>
+    <button class="main" type="submit">ひらく</button>
+  </form>
+  <div id="devMenu" hidden>
+    <h2>ひみつのメニュー</h2>
+    <p>好きなコースを走る</p>
+    <div class="row" id="devWarp"></div>
+    <p>アイテムを持つ</p>
+    <div class="row" id="devItem"></div>
+    <label><input type="checkbox" id="devAuto">自動で走る</label>
+    <label><input type="checkbox" id="devStar">ずっと無敵</label>
+    <label><input type="checkbox" id="devInf">アイテムがなくならない</label>
+    <label><input type="checkbox" id="devFast">速さを1.5倍にする</label>
+    <div class="row" id="devGive"></div>
+    <p>使いはじめると、ページを開きなおすまで記録は保存されません。使う前の記録は、そのまま残っています。</p>
+    <button id="devBack" type="button">使う前の記録にもどす</button>
+    <button class="main" id="devClose" type="button">とじる</button>
+  </div>
+</dialog>
+<!-- iPhone 用：このスイッチが切りかわるときの小さな振動を利用する -->
+<label class="haptic" id="iosTap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+
+<script>
+{
+  // ===== 調整しやすい数字 =====
+  const KEY = 'kart-save', KEY_BEST = 'kart-win';
+  const TOP = 27;             // ふつうの最高速度（1秒に何メートルすすむか）
+  const TURN = 1.5;           // 曲がる速さ
+  const LAPS = 3;             // 何周するか
+  const HALF = 8;             // 道のはば（まん中から、はしまで）
+  const OFF = 6;              // 道の外の、走ると遅くなる部分のはば
+  const STEP = 3;             // 道を何メートルごとに区切るか
+  const CHARGE = [.8, 1.7, 2.8], DASH = [.7, 1.2, 1.9];        // ドリフトをためる時間と、ダッシュの長さ（3段階）
+  const POINTS = [10, 8, 6, 5, 4, 3, 2, 1], PRIZE = [60, 45, 35, 25, 20, 15, 10, 10];
+  const LEVELS = [['やさしい', .9, .86], ['ふつう', 1, .95], ['むずかしい', 1.1, 1.0]];   // 名前、全体の速さ、相手の速さ
+  const COST = [100, 180, 280, 420, 600];                      // 車の強化のねだん
+
+  // ===== コース（pts＝道が通る場所 [横, 奥, 高さ]） =====
+  const COURSES = [
+    { name: '海辺のカーブ', theme: 'sea', pads: [.3, .72], ramp: [.52], pts: [[0,-60],[0,0],[0,70],[-20,130],[-75,160],[-130,135],[-150,80],[-120,35],[-135,-15],[-185,-45],[-190,-110],[-140,-145],[-75,-135],[-25,-115]] },
+    { name: 'にぎやか商店街', theme: 'town', k: .86, pads: [.18, .6], ramp: [.8], pts: [[0,-70],[0,0],[0,80],[-28,115],[-90,118],[-118,145],[-120,190],[-150,220],[-200,215],[-228,185],[-228,60],[-200,30],[-130,28],[-95,0],[-98,-40],[-125,-66],[-175,-72],[-205,-105],[-190,-145],[-150,-162],[-40,-160],[-6,-125]] },
+    { name: 'ひまわり農園', theme: 'farm', pads: [.4, .85], ramp: [.3], pts: [[0,-60,0],[0,0,0],[5,60,3],[30,110,8],[85,130,12],[130,100,10],[125,45,5],[90,10,2],[95,-40,0],[140,-75,2],[150,-130,6],[105,-165,8],[45,-150,4],[10,-110,1]] },
+    { name: 'おかしの国', theme: 'candy', pads: [.24, .55], ramp: [.68], pts: [[0,-50,0],[0,10,0],[-10,70,4],[-55,105,8],[-110,90,10],[-130,45,6],[-95,10,3],[-65,-25,2],[-80,-75,1],[-130,-85,4],[-175,-55,9],[-220,-85,12],[-215,-145,8],[-165,-180,3],[-90,-175,0],[-30,-145,0],[-3,-100,0]] },
+    { name: 'ジャングルの奥', theme: 'jungle', pads: [.12, .62], ramp: [.42, .9], pts: [[0,-60,0],[0,0,0],[15,55,0],[60,80,2],[105,60,5],[140,85,9],[145,140,12],[105,175,14],[50,165,11],[5,180,7],[-30,215,4],[-85,210,2],[-110,165,1],[-85,115,0],[-52,75,0],[-62,25,0],[-105,-10,0],[-115,-65,0],[-75,-105,0],[-20,-105,0]] },
+    { name: '雪山すべり', theme: 'snow', pads: [.33, .5], ramp: [.45], pts: [[0,-70,20],[0,0,20],[10,60,22],[55,95,20],[110,85,16],[135,40,13],[180,15,10],[225,30,7],[262,-5,4],[245,-55,2],[190,-68,0],[155,-105,0],[165,-155,2],[125,-195,6],[65,-185,11],[35,-145,16],[5,-110,19]] },
+    { name: '夜の高速道路', theme: 'night', pads: [.1, .45, .78], ramp: [.6], pts: [[0,-90,0],[0,0,0],[0,100,6],[40,160,10],[110,170,8],[160,130,4],[155,70,0],[105,45,0],[72,0,0],[95,-50,0],[155,-60,3],[200,-100,6],[190,-160,6],[130,-190,3],[50,-185,0],[8,-145,0]] },
+    { name: '砂漠の遺跡', theme: 'desert', k: .86, pads: [.2, .55], ramp: [.36, .7], pts: [[0,-60,0],[0,0,0],[-20,55,3],[-70,80,7],[-120,60,9],[-168,82,7],[-172,135,4],[-125,165,2],[-70,160,0],[-28,190,0],[-40,242,2],[-100,258,5],[-170,240,8],[-228,190,8],[-240,120,5],[-225,50,3],[-190,-5,1],[-130,-25,0],[-88,-62,0],[-80,-112,0],[-40,-138,0],[-6,-110,0]] },
+    { name: 'お化け屋敷', theme: 'ghost', k: 1.08, pads: [.3, .7], ramp: [.48], pts: [[0,-50,0],[0,0,0],[0,45,0],[25,80,0],[70,88,2],[97,122,4],[80,165,6],[30,175,6],[-10,148,4],[-50,125,2],[-95,135,0],[-128,100,0],[-115,52,0],[-72,30,0],[-52,-10,0],[-75,-50,0],[-78,-100,0],[-40,-130,0],[-6,-100,0]] },
+    { name: '火山のふもと', theme: 'lava', pads: [.22, .58], ramp: [.35, .8], pts: [[0,-60,4],[0,0,4],[20,55,8],[70,78,14],[120,55,18],[167,78,20],[175,130,22],[130,165,18],[75,155,14],[30,178,10],[-25,165,6],[-50,115,3],[-95,95,2],[-140,60,2],[-135,5,4],[-92,-20,6],[-60,-55,5],[-80,-105,3],[-58,-150,3],[-8,-150,4],[8,-108,4]] },
+    { name: '雲の上の散歩道', theme: 'cloud', pads: [.26, .5], ramp: [.62], pts: [[0,-60,10],[0,0,10],[0,60,10],[40,108,12],[100,108,16],[128,65,20],[95,32,23],[35,28,25],[-30,28,25],[-90,5,21],[-135,40,16],[-187,30,12],[-207,-25,8],[-175,-72,6],[-130,-105,6],[-80,-145,8],[-22,-130,10]] },
+    { name: '宇宙の道', theme: 'space', pads: [.15, .42, .7], ramp: [.55, .88], pts: [[0,-80,20],[0,0,20],[0,80,22],[-40,130,28],[-100,130,34],[-132,80,36],[-100,32,35],[-40,15,33],[20,10,32],[80,20,30],[130,58,26],[185,50,20],[212,0,14],[185,-55,10],[130,-78,8],[92,-120,8],[95,-175,10],[50,-208,13],[0,-185,16],[-5,-130,19]] }
+  ];
+  const CUPS = ['わかばカップ', 'あらしカップ', 'ほしぞらカップ'];
+
+  // 場面ごとの色など（sky＝空の上, fog＝遠く, a・b＝地面, road＝道, side＝道の外, sun＝明るさ, base＝遠くの地面の高さ, sea＝水の色と高さ, air＝空中の道, bad＝じゃまもの, sky2＝遠くの山）
+  const THEMES = {
+    sea:   { sky: '#2f9be8', fog: '#c4ecf8', hill: '#8fcfe0', a: '#f3dfa6', b: '#ead196', road: '#77808e', side: '#f0d690', rim: ['#ffffff', '#1f8fd0'], base: -5, sea: ['#27a9d0', -1.6], props: { palm: 60, parasol: 26, rock: 22, hut: 6 }, bad: 'crab', bpm: 132 },
+    town:  { sky: '#4aa3ea', fog: '#d6ecf5', hill: '#a9c6d2', a: '#a9b7a0', b: '#9eae96', road: '#5f6470', side: '#c9beae', rim: ['#ffffff', '#d8402c'], base: 0, props: { house: 70, tree: 40, lamp: 26 }, bad: 'cone', bpm: 138 },
+    farm:  { sky: '#3f9fe6', fog: '#dff2d8', hill: '#9ccf8a', a: '#7fc25a', b: '#72b64e', road: '#b98d5c', side: '#8ccb62', rim: ['#fff3c8', '#e0a01e'], base: 1, props: { tree: 34, sunflower: 130, barn: 6, windmill: 4, hay: 22 }, bad: 'hayroll', bpm: 126 },
+    candy: { sky: '#ff9fc6', fog: '#ffeef6', hill: '#ffc6dd', a: '#ffd3e2', b: '#ffc5d9', road: '#a8714c', side: '#fff0d6', rim: ['#ffffff', '#f0508c'], base: 0, props: { lolly: 60, cake: 12, gum: 46, cane: 34 }, bad: 'gumroll', bpm: 144 },
+    jungle:{ sky: '#5fb8a8', fog: '#b9dfc0', hill: '#6fae84', a: '#4b9a4c', b: '#418d44', road: '#9b7650', side: '#5fae52', rim: ['#e8d8a8', '#7a4e2c'], base: 2, props: { bigtree: 130, fern: 120, pillar: 12, flower: 30 }, bad: 'rockroll', bpm: 130 },
+    snow:  { sky: '#6fb4ea', fog: '#eef6fc', hill: '#cfe2f2', a: '#f4f9fd', b: '#e6f0f8', road: '#a9c6de', side: '#ffffff', rim: ['#ffffff', '#2c6fc8'], base: 6, props: { fir: 110, snowman: 16, rock: 14, hut: 5 }, bad: 'snowroll', fall: 'snow', slip: 1, bpm: 134 },
+    night: { sky: '#070b24', fog: '#1d2450', hill: '#141a3e', a: '#1a2140', b: '#1e2648', road: '#3a4058', side: '#2a3154', rim: ['#ff4fa0', '#3fd8ff'], base: 0, props: { tower: 85, lamp: 40, neon: 16 }, bad: 'cone', night: .55, stars: 1, bpm: 146 },
+    desert:{ sky: '#e88a3c', fog: '#ffe0a8', hill: '#e6b070', a: '#eec47c', b: '#e6b86c', road: '#a87a50', side: '#f2cc86', rim: ['#fff0c8', '#b8502c'], base: 2, props: { cactus: 60, rock: 30, pyramid: 5, pillar: 26 }, bad: 'rockroll', bpm: 128, minor: 1 },
+    ghost: { sky: '#160c2c', fog: '#3b2c58', hill: '#241a3e', a: '#3a3550', b: '#343048', road: '#5a5068', side: '#454060', rim: ['#a8f070', '#6a3cb0'], base: 1, props: { deadtree: 60, grave: 60, pumpkin: 40, mansion: 5 }, bad: 'ghost', night: .6, stars: .5, bpm: 118, minor: 1 },
+    lava:  { sky: '#3a1420', fog: '#8a3a24', hill: '#4c1c22', a: '#4a3a3c', b: '#423236', road: '#6e6064', side: '#5a474a', rim: ['#ffd23c', '#e0401c'], base: -4, sea: ['#ff6a1c', -.5, 1], props: { spike: 90, crystal: 30, rock: 20 }, bad: 'fire', night: .85, fall: 'ember', bpm: 142, minor: 1 },
+    cloud: { sky: '#3f8fe8', fog: '#e6f4ff', hill: '#e6f4ff', a: '#ffffff', b: '#f4faff', road: '#f2c8e0', side: '#ffffff', rim: ['#ffffff', '#58b8f0'], air: 1, props: { puff: 130, balloon: 22, rainbow: 5 }, bad: 'bird', bpm: 136 },
+    space: { sky: '#05061a', fog: '#1c1440', hill: '#1c1440', a: '#000000', b: '#000000', road: '#4a4ab0', side: '#6a5cd8', rim: ['#ffe04a', '#ff5cc0'], air: 1, props: { planet: 26, star: 90, crystal: 26, sat: 8 }, bad: 'comet', night: .9, stars: 1.6, fall: 'dust', bpm: 140 }
+  };
+
+  // ===== キャラクター（spd＝最高速, acc＝加速, trn＝曲がりやすさ） =====
+  const CHARS = [
+    { name: 'ミケ', kind: 'ねこ', c: '#fff4e2', c2: '#f0923a', kart: '#e8443a', ear: 'cat', spd: 0, acc: 0, trn: 0 },
+    { name: 'ゴン', kind: 'くま', c: '#8a5a36', c2: '#d8a878', kart: '#2c8a4a', ear: 'round', spd: 2, acc: -2, trn: -1 },
+    { name: 'ペンタ', kind: 'ペンギン', c: '#2a3a5c', c2: '#ffffff', kart: '#36a8e0', ear: 'beak', spd: -1, acc: 2, trn: 0 },
+    { name: 'モコ', kind: 'ひつじ', c: '#ffffff', c2: '#f2cfae', kart: '#f28cb8', ear: 'wool', spd: -1, acc: 1, trn: 1 },
+    { name: 'ケロ', kind: 'かえる', c: '#58b848', c2: '#d8f0a8', kart: '#f2c22c', ear: 'frog', spd: 0, acc: 1, trn: -1 },
+    { name: 'ウサ', kind: 'うさぎ', c: '#f4f0f8', c2: '#f8a8c0', kart: '#8a5cd8', ear: 'rabbit', spd: -2, acc: 1, trn: 2 },
+    { name: 'ガブ', kind: 'わに', c: '#3f8f5c', c2: '#e8e0a0', kart: '#e87a2c', ear: 'croc', spd: 2, acc: -1, trn: -1, cost: 300 },
+    { name: 'コン', kind: 'きつね', c: '#ec8a34', c2: '#ffffff', kart: '#2c4ea8', ear: 'fox', spd: 1, acc: 0, trn: 1, cost: 600 },
+    { name: 'ピコ', kind: 'ロボット', c: '#a8b8c8', c2: '#3fe0f0', kart: '#4a5468', ear: 'robot', spd: 2, acc: 1, trn: -1, cost: 1000 },
+    { name: 'ホロ', kind: 'おばけ', c: '#f0f0ff', c2: '#b8a8f0', kart: '#3a2c5c', ear: 'ghost', spd: 1, acc: 1, trn: 1, cost: 1500 }
+  ];
+
+  // ===== アイテム（w＝順位の割合 f から決まる、出やすさ。0が1位、1が最下位） =====
+  const ICON = s => '<svg viewBox="0 0 64 64" aria-hidden="true">' + s + '</svg>';
+  const CAN = (x, c) => '<g transform="translate(' + x + ' 0)"><rect x="22" y="16" width="20" height="36" rx="4" fill="' + c + '"/><rect x="24" y="12" width="16" height="5" rx="2" fill="#dfe6ee"/><path d="M34 22l-7 13h5l-2 12 8-15h-5z" fill="#fff"/></g>';
+  const ITEMS = {
+    soda:   { name: '炭酸ジュース', memo: 'ダッシュします', w: f => 3, svg: ICON(CAN(0, '#f0483c')) },
+    soda3:  { name: '炭酸ジュース3本', memo: '3回ダッシュできます', n: 3, w: f => 5 * f, svg: ICON(CAN(-13, '#2c9ae0') + CAN(13, '#3cb85c') + CAN(0, '#f0483c')) },
+    soap:   { name: 'せっけん', memo: '後ろに置きます。ふむとすべります', w: f => 3.5 * (1 - f) + .2, svg: ICON('<rect x="10" y="26" width="42" height="24" rx="10" fill="#8fe0c8"/><rect x="16" y="30" width="30" height="13" rx="6" fill="#c8f5e6"/><circle cx="44" cy="18" r="7" fill="#fff" opacity=".9"/><circle cx="30" cy="14" r="4" fill="#fff" opacity=".9"/>') },
+    ball:   { name: 'スーパーボール', memo: '前へとび、かべではね返ります', w: f => 2.6 * (1 - f * .6), svg: ICON('<circle cx="32" cy="33" r="19" fill="#ff7a2c"/><path d="M15 26q17 14 34 0M17 45q15-13 30 0" stroke="#ffe04a" stroke-width="6" fill="none"/><circle cx="25" cy="24" r="4" fill="#fff"/>') },
+    plane:  { name: '紙ひこうき', memo: '前の車を追いかけます', w: f => .6 + 2.4 * f, svg: ICON('<path d="M6 34L58 10 40 54 28 40z" fill="#fff"/><path d="M58 10L28 40l-2 14 7-9z" fill="#b8c8dc"/>') },
+    bubble: { name: 'シャボン玉', memo: '一度だけ身を守ります', w: f => 2.2 * (1 - f * .6), svg: ICON('<circle cx="32" cy="32" r="21" fill="#a8e4ff" opacity=".55" stroke="#fff" stroke-width="4"/><path d="M19 27q4-9 13-9" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>') },
+    cloud:  { name: 'どしゃぶり雲', memo: '前にいる全員をおそくします', w: f => 2.2 * f * f, svg: ICON('<path d="M16 38a10 10 0 0 1 2-20 14 14 0 0 1 26-1 11 11 0 0 1 4 21z" fill="#8a98b4"/><path d="M20 44l-3 9M32 44l-3 9M44 44l-3 9" stroke="#58b8ff" stroke-width="5" stroke-linecap="round"/>') },
+    rocket: { name: '無敵ロケット', memo: '自動で一気に進みます', w: f => f > .5 ? 5 * (f - .5) : 0, svg: ICON('<path d="M32 6q15 14 11 36H21Q17 20 32 6z" fill="#f4f6fa"/><circle cx="32" cy="25" r="6" fill="#36a8e0"/><path d="M21 32l-9 14 10-3zM43 32l9 14-10-3z" fill="#e8443a"/><path d="M25 44h14l-7 15z" fill="#ffb02c"/>') }
+  };
+
+  // ===== 道を作る：通る点をなめらかにつなぎ、STEP メートルごとの点（TR）にする =====
+  let TR = [], N = 0;
+  const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return a < 0 ? a + Math.PI : a - Math.PI; };
+  function layTrack(co) {
+    const k = co.k || 1, p = co.pts.map(q => [q[0] * k, q[1] * k, q[2] || 0]), n = p.length, fine = [];
+    for (let i = 0; i < n; i++) {                              // 点の間かくのちがいで道がねじれないようにした曲線（centripetal Catmull-Rom）
+      const q = [-1, 0, 1, 2].map(j => p[(i + j + n) % n]), t = [0];
+      for (let j = 0; j < 3; j++) t.push(t[j] + Math.sqrt(Math.hypot(q[j + 1][0] - q[j][0], q[j + 1][1] - q[j][1])));
+      for (let s = 0; s < 40; s++) {
+        const u = t[1] + (t[2] - t[1]) * s / 40, L = (a, b, ta, tb) => a.map((v, m) => (v * (tb - u) + b[m] * (u - ta)) / (tb - ta));
+        const A = L(q[0], q[1], t[0], t[1]), B = L(q[1], q[2], t[1], t[2]), C = L(q[2], q[3], t[2], t[3]);
+        fine.push(L(L(A, B, t[0], t[2]), L(B, C, t[1], t[3]), t[1], t[2]));
+      }
+    }
+    let len = 0; const m = fine.length, acc = [0]; for (let i = 0; i < m; i++) { const a = fine[i], b = fine[(i + 1) % m]; len += Math.hypot(b[0] - a[0], b[1] - a[1]); acc.push(len); }
+    N = Math.round(len / STEP); let start = 0, best = 1e9;     // スタートは (0,0) のそば
+    fine.forEach((a, i) => { const d = Math.hypot(a[0], a[1]); if (d < best) { best = d; start = acc[i]; } });
+    TR = []; for (let i = 0, j = 0; i < N; i++) {
+      const w = (start + len * i / N) % len; if (w < acc[j]) j = 0; while (acc[j + 1] < w) j++;
+      const f = (w - acc[j]) / (acc[j + 1] - acc[j]), a = fine[j], b = fine[(j + 1) % m]; TR.push({ x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, y: a[2] + (b[2] - a[2]) * f });
+    }
+    for (let r = 0; r < 3; r++) { const y = TR.map((t, i) => (TR[(i + N - 1) % N].y + t.y * 2 + TR[(i + 1) % N].y) / 4); TR.forEach((t, i) => { t.y = y[i]; }); }
+    TR.forEach((t, i) => { const a = TR[(i + N - 1) % N], b = TR[(i + 1) % N], d = Math.hypot(b.x - a.x, b.z - a.z); t.tx = (b.x - a.x) / d; t.tz = (b.z - a.z) / d; t.sl = (b.y - a.y) / d; t.rx = -t.tz; t.rz = t.tx; t.yaw = Math.atan2(t.tx, t.tz); });
+    const cv0 = TR.map((t, i) => -wrap(TR[(i + 1) % N].yaw - TR[(i + N - 1) % N].yaw) / (2 * STEP));
+    TR.forEach((t, i) => { t.c = (cv0[(i + N - 1) % N] + cv0[i] * 2 + cv0[(i + 1) % N]) / 4; });   // 曲がりぐあい（右が＋）
+  }
+  // 道のりの位置 s（TR の番号）と、横のずれ d（右が＋）から、場所を出す
+  function at(s, d) {
+    s = ((s % N) + N) % N; const i = Math.floor(s) % N, f = s - Math.floor(s), a = TR[i], b = TR[(i + 1) % N], m = (p, q) => p + (q - p) * f;
+    return { x: m(a.x, b.x) + m(a.rx, b.rx) * d, y: m(a.y, b.y), z: m(a.z, b.z) + m(a.rz, b.rz) * d, yaw: a.yaw + wrap(b.yaw - a.yaw) * f, sl: m(a.sl, b.sl), c: m(a.c, b.c) };
+  }
+
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), gl = cv.getContext('webgl', { antialias: true, alpha: false });
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, f) => a + (b - a) * f, PI = Math.PI;
+  const memo = {}; const rgb = h => memo[h] || (memo[h] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
+  function seeded(n) { return () => { n = (n * 16807 + 11) % 2147483647; return n / 2147483647; }; }
+
+  // ===== 立体の部品（V に三角形をためる。1つの点＝場所3・向き3・色3・光るか1） =====
+  let V = [], glow = 0, M = null;                             // M＝今の置き場所 [横, 高さ, 奥, 向き, 大きさ]
+  function vert(p, n, c) {
+    let [x, y, z] = p, [a, b, d] = n;
+    if (M) { const s = M[5], k = M[6], q = M[4]; [x, y, z] = [M[0] + (x * k + z * s) * q, M[1] + y * q, M[2] + (z * k - x * s) * q]; [a, d] = [a * k + d * s, d * k - a * s]; }
+    V.push(x, y, z, a, b, d, c[0], c[1], c[2], glow);
+  }
+  const put = (x, y, z, yaw, k) => { M = [x, y, z, yaw, k === undefined ? 1 : k, Math.sin(yaw), Math.cos(yaw)]; };
+  function tri(a, b, c, col, up) {
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1; n = n.map(q => q / l);
+    if (up && n[1] < 0) n = n.map(q => -q); const k = typeof col === 'string' ? rgb(col) : col; vert(a, n, k); vert(b, n, k); vert(c, n, k);
+  }
+  const quad = (a, b, c, d, col, up) => { tri(a, b, c, col, up); tri(a, c, d, col, up); };
+  function box(x, y, z, w, h, d, col, t, sh) {                // 底のまん中が (x,y,z)。t＝上の面の縮みぐあい、sh＝上の面の前後のずれ
+    t = t === undefined ? 1 : t; sh = sh || 0; w /= 2; d /= 2; const W = w * t, D = d * t, Y = y + h;
+    const a = [x - w, y, z - d], b = [x + w, y, z - d], c = [x + w, y, z + d], e = [x - w, y, z + d], A = [x - W, Y, z - D + sh], B = [x + W, Y, z - D + sh], C = [x + W, Y, z + D + sh], E = [x - W, Y, z + D + sh];
+    quad(A, E, C, B, col); quad(a, A, B, b, col); quad(b, B, C, c, col); quad(c, C, E, e, col); quad(e, E, A, a, col); quad(a, b, c, e, col);
+  }
+  function cyl(x, y, z, r1, r2, h, col, n, ax) {               // 柱・すい。ax='x' で横向き（車輪）
+    n = n || 8; const c = rgb(col), P = (a, r, q) => { const u = Math.cos(a) * r, v = Math.sin(a) * r; return ax === 'x' ? [x + q, y + u, z + v] : ax === 'z' ? [x + v, y + u, z + q] : [x + u, y + q, z - v]; };
+    const Q = (a, k) => { const u = Math.cos(a), v = Math.sin(a), l = Math.hypot(1, k); return ax === 'x' ? [k / l, u / l, v / l] : ax === 'z' ? [v / l, u / l, k / l] : [u / l, k / l, -v / l]; }, k = (r1 - r2) / (h || 1);
+    for (let i = 0; i < n; i++) {
+      const a = i / n * PI * 2, b = (i + 1) / n * PI * 2, na = Q(a, k), nb = Q(b, k);
+      vert(P(a, r1, 0), na, c); vert(P(b, r1, 0), nb, c); vert(P(b, r2, h), nb, c); vert(P(a, r1, 0), na, c); vert(P(b, r2, h), nb, c); vert(P(a, r2, h), na, c);
+      const up = ax === 'x' ? [1, 0, 0] : ax === 'z' ? [0, 0, 1] : [0, 1, 0], o = P(0, 0, h);
+      if (r2 > 0) { vert(o, up, c); vert(P(a, r2, h), up, c); vert(P(b, r2, h), up, c); }
+      if (ax) { const dn = up.map(q => -q), p = P(0, 0, 0); vert(p, dn, c); vert(P(b, r1, 0), dn, c); vert(P(a, r1, 0), dn, c); }
+    }
+  }
+  function ball(x, y, z, r, col, sy, sz, n) {
+    sy = sy || 1; sz = sz || 1; n = n || 8; const m = Math.ceil(n * .6), f = typeof col === 'function' ? col : null, c0 = f ? 0 : rgb(col);
+    const P = (i, j) => { const a = i / n * PI * 2, b = j / m * PI, q = Math.sin(b); return [Math.cos(a) * q, Math.cos(b), Math.sin(a) * q]; };
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+      const c = f ? rgb(f(i, j)) : c0, q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], w = u => vert([x + u[0] * r, y + u[1] * r * sy, z + u[2] * r * sz], u, c);
+      if (j < m - 1) { w(q[0]); w(q[1]); w(q[2]); w(q[3]); w(q[0]); w(q[2]); } else { w(q[0]); w(q[1]); w(q[2]); }
+    }
+  }
+
+  function pane(x, y, z, w, h, s, side, col) {                 // 窓などの、うすい1まいの板。side＝横の面につけるか、s＝どちら向きか
+    const u = side ? [0, 0, -s * w / 2] : [s * w / 2, 0, 0], p = (a, b) => [x + u[0] * a, y + b, z + u[2] * a]; quad(p(-1, 0), p(1, 0), p(1, h), p(-1, h), col);
+  }
+
+  // ===== まわりの飾り（底のまん中が原点。r＝乱数） =====
+  const any = (r, a) => a[Math.floor(r() * a.length)];
+  const PROPS = {
+    palm: r => { const h = 5 + r() * 3; for (let i = 0; i < 4; i++) cyl(i * i * .1, h * i / 4, 0, .34 - i * .04, .3 - i * .04, h / 4 + .1, '#a5774a', 6); for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2, c = Math.cos(a), s = Math.sin(a), o = [1.2, h, 0], m = [1.2 + c * 1.8, h + .7, s * 1.8], e = [1.2 + c * 3.6, h - .9, s * 3.6]; tri(o, [m[0] - s * .6, m[1], m[2] + c * .6], [m[0] + s * .6, m[1], m[2] - c * .6], '#3faa52', 1); tri([m[0] - s * .6, m[1], m[2] + c * .6], [m[0] + s * .6, m[1], m[2] - c * .6], e, '#359648', 1); } },
+    parasol: r => { const c = any(r, ['#e8443a', '#2c9ae0', '#f2b81c', '#e85a9c']); cyl(0, 0, 0, .08, .08, 2.8, '#ffffff', 5); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2, b = (i + 1) / 8 * PI * 2; tri([0, 3.2, 0], [Math.cos(a) * 1.9, 2.4, Math.sin(a) * 1.9], [Math.cos(b) * 1.9, 2.4, Math.sin(b) * 1.9], i % 2 ? '#ffffff' : c, 1); } box(1.2, .2, .8, .9, .2, 2, c); },
+    rock: r => { const c = any(r, ['#8c8f98', '#7c7f8a', '#9a958c']); ball(0, .5, 0, 1.3 + r(), c, .8, 1.1, 6); ball(1.3, .2, .5, .8, c, .8, 1, 5); },
+    hut: r => { const c = any(r, ['#d8a464', '#e8c490', '#b8743c']); box(0, 0, 0, 5, 3.2, 4, c); box(0, 3.2, 0, 6.2, 2, 5.2, '#b8482c', .25); box(0, 0, 2.02, 1.2, 2.1, .1, '#5a3a24'); box(1.7, 1.3, 2.02, .9, .9, .1, '#cfeeff'); box(-1.7, 1.3, 2.02, .9, .9, .1, '#cfeeff'); },
+    house: r => { const c = any(r, ['#f2d8a8', '#e8a88c', '#a8cce0', '#d8e0b8', '#f0c0c8', '#e8e4dc']), h = 5 + Math.floor(r() * 4) * 3, w = 7 + r() * 3; box(0, 0, 0, w, h, 7, c); box(0, h, 0, w + .6, .7, 7.6, any(r, ['#b8482c', '#4a5a78', '#6a8c5a'])); for (let y = 1.6; y < h - 1; y += 3) for (const s of [-1, 1]) for (const q of [-1, 1]) { pane(q * w * .25, y, s * 3.54, 1.5, 1.4, s, 0, '#5f86a8'); pane(s * (w / 2 + .04), y, q * 1.8, 1.5, 1.4, s, 1, '#5f86a8'); } for (const s of [-1, 1]) box(0, 2.6, s * 4, w * .9, .3, 1.3, any(r, ['#e8443a', '#2c9ae0', '#f2b81c'])); },
+    tree: r => { const c = any(r, ['#4aa04c', '#5cb054', '#3f9050']); cyl(0, 0, 0, .35, .28, 2, '#8a5e3a', 6); ball(0, 3.2, 0, 1.8, c, 1, 1, 7); ball(.7, 4.4, .3, 1.2, c, 1, 1, 6); },
+    lamp: r => { cyl(0, 0, 0, .14, .1, 6, '#4a5468', 5); box(0, 6, 0, .3, .2, 1.8, '#4a5468'); glow = 1; ball(0, 5.8, .8, .4, '#fff0b0', .6, 1, 6); ball(0, 5.8, -.8, .4, '#fff0b0', .6, 1, 6); glow = 0; },
+    sunflower: r => { const h = 1.5 + r() * .8; cyl(0, 0, 0, .07, .06, h, '#4c9a3c', 4); cyl(0, h - .1, 0, .75, .7, .12, '#ffc81c', 8, 'z'); cyl(0, h - .1, -.04, .36, .34, .2, '#6a3c1c', 7, 'z'); },
+    barn: r => { box(0, 0, 0, 10, 6, 13, '#c23a2c'); for (const s of [-1, 1]) { quad([s * 5.6, 5.6, -7], [s * 5.6, 5.6, 7], [0, 10, 7], [0, 10, -7], '#5a4a48', 1); tri([-5, 6, s * 6.5], [5, 6, s * 6.5], [0, 9.8, s * 6.5], '#c23a2c'); box(0, 0, s * 6.55, 4, 4.4, .1, '#fff4e2'); } },
+    windmill: r => { cyl(0, 0, 0, 2.4, 1.5, 9, '#f4eedc', 8); cyl(0, 9, 0, 1.9, 0, 2, '#c24a34', 8); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + .4, c = Math.cos(a), s = Math.sin(a); quad([c * .3 - s * .7, 8 + s * .3 + c * .7, 2.1], [c * 5.5 - s * .7, 8 + s * 5.5 + c * .7, 2.1], [c * 5.5 + s * .7, 8 + s * 5.5 - c * .7, 2.1], [c * .3 + s * .7, 8 + s * .3 - c * .7, 2.1], '#ffffff'); } },
+    hay: r => { cyl(-.8, .9, 0, .9, .9, 1.6, '#e8c050', 9, 'x'); cyl(-.84, .9, 0, .45, .45, 1.68, '#c89a34', 7, 'x'); },
+    lolly: r => { const c = any(r, ['#f0508c', '#36b8e0', '#8a5ce0', '#f28a2c', '#48c078']), h = 3 + r() * 3; cyl(0, 0, 0, .13, .13, h, '#ffffff', 5); for (let i = 0; i < 4; i++) cyl(0, h + 1, -.2 - i * .02, 1.6 - i * .4, 1.6 - i * .4, .4 + i * .04, i % 2 ? '#ffffff' : c, 12, 'z'); },
+    cake: r => { cyl(0, 0, 0, 4, 4, 2, '#f8d8a0', 14); cyl(0, 2, 0, 4.2, 4.2, .7, '#ffffff', 14); cyl(0, 2.7, 0, 2.7, 2.7, 1.8, '#f7a8c0', 12); cyl(0, 4.5, 0, 2.9, 2.9, .6, '#ffffff', 12); for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2; ball(Math.cos(a) * 3.4, 3, Math.sin(a) * 3.4, .5, '#e83048', 1.1, 1, 6); } cyl(0, 5, 0, .2, .2, 1.4, '#48b8e0', 6); glow = 1; ball(0, 6.7, 0, .25, '#ffc83c', 1.6, 1, 5); glow = 0; },
+    gum: r => { const c = any(r, ['#f0508c', '#48c078', '#f2b81c', '#8a5ce0', '#36b8e0']); ball(0, .3, 0, .9 + r() * .9, c, 1.1, 1, 8); },
+    cane: r => { for (let i = 0; i < 6; i++) cyl(0, i * .7, 0, .28, .28, .7, i % 2 ? '#ffffff' : '#e8383c', 6); for (let i = 0; i < 6; i++) { const a = i / 5 * PI; ball(.9 - Math.cos(a) * .9, 4.2 + Math.sin(a) * .9, 0, .32, i % 2 ? '#ffffff' : '#e8383c', 1, 1, 6); } },
+    bigtree: r => { const h = 7 + r() * 5; cyl(0, 0, 0, .9, .5, h, '#6a4a30', 6); for (let i = 0; i < 4; i++) { const a = i * 1.7 + r(); ball(Math.cos(a) * 1.8, h + (i % 2) * 1.4, Math.sin(a) * 1.8, 2.5, any(r, ['#2f7c3c', '#3a8f44', '#4a9c40']), .62, 1, 6); } },
+    fern: r => { const c = any(r, ['#3f9c48', '#58b04c']); for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2 + r(), x = Math.cos(a), z = Math.sin(a); tri([-z * .3, .1, x * .3], [z * .3, .1, -x * .3], [x * 1.7, 1.2 + r(), z * 1.7], c, 1); } },
+    pillar: r => { const n = 3 + Math.floor(r() * 4); for (let i = 0; i < n; i++) box(r() * .2, i * 1.5, 0, 1.7, 1.42, 1.7, i % 2 ? '#c8b48c' : '#b8a27a'); if (r() > .4) box(0, n * 1.5, 0, 2.4, .6, 2.4, '#d2c09a'); },
+    flower: r => { const c = any(r, ['#f0486c', '#f2a02c', '#c85ce0']); cyl(0, 0, 0, .1, .08, 1.6, '#3f8c3c', 4); for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; ball(Math.cos(a) * .55, 1.7, Math.sin(a) * .55, .45, c, .5, 1, 5); } ball(0, 1.8, 0, .32, '#ffe25a', 1, 1, 5); },
+    fir: r => { const k = .8 + r() * .7; cyl(0, 0, 0, .3 * k, .3 * k, 1.2 * k, '#6a4a34', 5); for (let i = 0; i < 3; i++) { cyl(0, (1 + i * 1.5) * k, 0, (2 - i * .5) * k, .1, 2.2 * k, '#2f7a5c', 7); cyl(0, (1.75 + i * 1.5) * k, 0, (1.36 - i * .5) * k, .06, 1.5 * k, '#f6fbff', 7); } },
+    snowman: r => { ball(0, .9, 0, 1.1, '#ffffff'); ball(0, 2.3, 0, .75, '#ffffff'); cyl(0, 2.3, .7, .12, 0, .6, '#f28a2c', 5, 'z'); cyl(0, 2.85, 0, .7, .7, .1, '#2a3040', 8); cyl(0, 2.9, 0, .45, .45, .7, '#2a3040', 8); for (const s of [-1, 1]) ball(s * .26, 2.5, .68, .09, '#1c2030', 1, 1, 5); },
+    tower: r => { const h = 12 + r() * 26, w = 7 + r() * 5, c = any(r, ['#232a4c', '#2a2f58', '#1e2a48']); box(0, 0, 0, w, h, w, c); glow = 1; for (let y = 2; y < h - 1; y += 2.6) for (const s of [-1, 1]) for (const q of [-.3, 0, .3]) { if (r() < .55) pane(q * w, y, s * (w / 2 + .06), 1.2, 1.1, s, 0, any(r, ['#ffe08a', '#ffd06a', '#9fe0ff'])); if (r() < .55) pane(s * (w / 2 + .06), y, q * w, 1.2, 1.1, s, 1, any(r, ['#ffe08a', '#ffd06a', '#9fe0ff'])); } ball(0, h + .4, 0, .4, '#ff4a4a', 1, 1, 5); glow = 0; },
+    neon: r => { const c = any(r, ['#ff4fa0', '#3fd8ff', '#ffe04a', '#8aff6a']); cyl(0, 0, 0, .2, .2, 5, '#3a4468', 5); box(0, 5, 0, 6, 3.4, .5, '#151a34'); glow = 1; for (const s of [-1, 1]) { box(0, 5.2, s * .28, 5.6, .25, .1, c); box(0, 7.9, s * .28, 5.6, .25, .1, c); for (let i = 0; i < 3; i++) ball(-1.7 + i * 1.7, 6.7, s * .3, .6, any(r, ['#ff4fa0', '#3fd8ff', '#ffe04a']), 1, .3, 7); } glow = 0; },
+    cactus: r => { const h = 2.4 + r() * 2, c = '#4c9a54'; cyl(0, 0, 0, .5, .45, h, c, 7); ball(0, h, 0, .45, c, 1, 1, 7); for (const s of [-1, 1]) { const y = h * (.4 + r() * .25); ball(s * .9, y, 0, .32, c, .9, 1, 6); cyl(s * .95, y, 0, .3, .27, 1.1, c, 6); ball(s * .95, y + 1.1, 0, .27, c, 1, 1, 6); } },
+    pyramid: r => { const w = 22 + r() * 12; for (let i = 0; i < 7; i++) box(0, i * w * .08, 0, w * (1 - i * .13), w * .082, w * (1 - i * .13), i % 2 ? '#e0b06a' : '#d6a45e'); },
+    deadtree: r => { const c = '#2c2438', h = 4 + r() * 3; cyl(0, 0, 0, .5, .25, h, c, 6); for (let i = 0; i < 5; i++) { const a = i * 1.4 + r(), y = h * (.5 + i * .1), l = 1.5 + r() * 1.4; tri([0, y, 0], [0, y + .4, 0], [Math.cos(a) * l, y + 1.4, Math.sin(a) * l], c); tri([Math.cos(a) * l * .6, y + .8, Math.sin(a) * l * .6], [Math.cos(a) * l * .7, y + 1, Math.sin(a) * l * .7], [Math.cos(a + .6) * l, y + 2, Math.sin(a + .6) * l], c); } },
+    grave: r => { const c = any(r, ['#8a86a0', '#78748e']); box(0, 0, 0, 1.3, 1.3, .4, c); cyl(0, 1.3, -.2, .65, .65, .4, c, 10, 'z'); box(0, 0, .5, 1.7, .2, 1.4, '#4c4860'); },
+    pumpkin: r => { ball(0, .6, 0, .9, (i, j) => i % 2 ? '#f0862c' : '#e0741c', .75, 1, 10); cyl(0, 1.2, 0, .13, .09, .4, '#4c7a34', 5); glow = 1; for (const s of [-1, 1]) for (const q of [-1, 1]) tri([q * .15, .7, s * .92], [q * .5, .7, s * .82], [q * .32, 1, s * .84], '#ffe25a'); for (const s of [-1, 1]) quad([-.45, .5, s * .86], [.45, .5, s * .86], [.3, .32, s * .84], [-.3, .32, s * .84], '#ffe25a'); glow = 0; },
+    mansion: r => { box(0, 0, 0, 16, 9, 11, '#3c3058'); box(0, 9, 0, 18, 5, 13, '#241c3c', .3); for (const s of [-1, 1]) { box(s * 8, 0, 3, 5, 13, 5, '#443764'); cyl(s * 8, 13, 3, 4, 0, 6, '#241c3c', 6); } glow = 1; for (const s of [-1, 1]) for (const x of [-4, 0, 4]) box(x, 4.6, s * 5.52, 1.3, 2, .1, '#ffd65a'); for (const s of [-1, 1]) box(s * 8, 9, 5.52, 1.3, 2, .1, '#ffd65a'); glow = 0; },
+    spike: r => { const c = any(r, ['#3c2e34', '#4a383c', '#32282e']), h = 3 + r() * 6; cyl(0, 0, 0, 1.5, .1, h, c, 5); cyl(1.2, 0, .6, .9, .05, h * .55, c, 5); },
+    crystal: r => { glow = .6; const c = any(r, ['#ff9a3c', '#ff5cc0', '#5ce0ff', '#a88aff']); for (let i = 0; i < 3; i++) { const h = 1.6 + r() * 2, x = i * .7 - .7; cyl(x, 0, r() * .6, .42, .36, h, c, 5); cyl(x, h, 0, .36, 0, .7, c, 5); } glow = 0; },
+    puff: r => { const s = 2 + r() * 3; for (let i = 0; i < 4; i++) ball((i - 1.5) * s * .8, (i % 3 ? .5 : 0) * s, r() * s * .6, s * (.8 + r() * .4), '#ffffff', .75, 1, 7); },
+    balloon: r => { const c = any(r, ['#e8443a', '#2c9ae0', '#f2b81c', '#8a5ce0', '#48b868']); ball(0, 6, 0, 3, i => i % 2 ? c : '#ffffff', 1.12, 1, 10); box(0, 0, 0, 1.4, 1.1, 1.4, '#a8743c'); for (const s of [-1, 1]) box(s * .6, 1, 0, .06, 2.2, .06, '#6a4a30'); },
+    rainbow: r => { const C = ['#ff5a5a', '#ffb03c', '#ffe85a', '#5ad87a', '#4cb0ff', '#a87aff']; glow = .7; C.forEach((c, i) => { const q = 17 - i * .9; for (let j = 0; j < 14; j++) { const a = j / 14 * PI, b = (j + 1) / 14 * PI, p = (t, R) => [Math.cos(t) * R, Math.sin(t) * R, 0]; quad(p(a, q), p(b, q), p(b, q - .9), p(a, q - .9), c); } }); glow = 0; },
+    planet: r => { const c = any(r, ['#e8a04c', '#5c9ce8', '#c86ce0', '#5cc8a0', '#e8685c']), s = 3 + r() * 6; glow = .25; ball(0, 0, 0, s, (i, j) => j % 2 ? c : '#f0e0d0', 1, 1, 12); if (r() > .5) for (let i = 0; i < 18; i++) { const a = i / 18 * PI * 2, b = (i + 1) / 18 * PI * 2, p = (t, q) => [Math.cos(t) * q, Math.sin(t) * q * .3, Math.sin(t) * q]; quad(p(a, s * 1.35), p(b, s * 1.35), p(b, s * 1.9), p(a, s * 1.9), '#ffe0a0', 1); } glow = 0; },
+    star: r => { glow = 1; ball(0, 0, 0, .35 + r() * .5, any(r, ['#fff4b0', '#a8e0ff', '#ffb0dc']), 1, 1, 5); glow = 0; },
+    sat: r => { box(0, 0, 0, 1.6, 2, 1.6, '#d8dce8'); for (const s of [-1, 1]) box(s * 3.2, .6, 0, 4, .1, 1.6, '#3a5ce0'); cyl(0, 2, 0, .1, 1, .7, '#ffffff', 8); }
+  };
+
+  // ===== じゃまもの・アイテム・車 =====
+  const flat = (c, k) => '#' + rgb(c).map(v => Math.round(clamp(v * k, 0, 1) * 255).toString(16).padStart(2, '0')).join('');
+  const THINGS = {
+    crab: () => { ball(0, .7, 0, 1, '#e8482c', .6, .8); for (const s of [-1, 1]) { ball(s * 1.3, 1, .5, .42, '#f0603c', 1, 1, 6); ball(s * .35, 1.5, .5, .2, '#ffffff', 1, 1, 6); ball(s * .35, 1.52, .66, .1, '#1c2030', 1, 1, 5); for (let i = 0; i < 3; i++) box(s * 1.05, 0, i * .5 - .6, .5, .5, .14, '#c83a24'); } },
+    cone: () => { box(0, 0, 0, 1.6, .16, 1.6, '#e8602c'); cyl(0, .16, 0, .6, .42, .6, '#f0702c'); cyl(0, .76, 0, .42, .28, .5, '#ffffff'); cyl(0, 1.26, 0, .28, .1, .6, '#f0702c'); },
+    hayroll: () => { cyl(-1, 1.2, 0, 1.2, 1.2, 2, '#e8c050', 10, 'x'); for (const s of [-1.03, .97]) cyl(s, 1.2, 0, .7, .7, .06, '#b8882c', 8, 'x'); box(0, 2.3, 0, 2, .12, .3, '#c89a34'); },
+    gumroll: () => ball(0, 1.2, 0, 1.2, i => i % 2 ? '#f0508c' : '#ffffff', 1, 1, 10),
+    rockroll: () => ball(0, 1.2, 0, 1.25, (i, j) => (i * 3 + j) % 4 ? '#8c8078' : '#75695f', 1, 1, 7),
+    snowroll: () => ball(0, 1.2, 0, 1.3, (i, j) => (i + j) % 5 ? '#ffffff' : '#d2e2f2', 1, 1, 9),
+    ghost: () => { glow = .5; cyl(0, .5, 0, 1.05, .9, 1.2, '#f0ecff', 9); ball(0, 1.7, 0, .92, '#f0ecff', 1, 1, 9); glow = 0; for (const s of [-1, 1]) ball(s * .32, 1.85, .82, .16, '#2a1c44', 1.4, .6, 6); ball(0, 1.4, .88, .16, '#c04a78', 1, .5, 6); },
+    fire: () => { glow = 1; ball(0, 1.1, 0, 1, '#ff8a2c', 1, 1, 7); cyl(0, 1.4, 0, .85, 0, 1.6, '#ff6a1c', 6); ball(0, .9, .1, .7, '#ffe25a', 1, 1.3, 6); glow = 0; },
+    bird: () => { ball(0, 1.4, 0, .8, '#58a0f0', .9, 1.2); cyl(0, 1.4, .9, .2, 0, .5, '#ffb02c', 5, 'z'); for (const s of [-1, 1]) { tri([s * .5, 1.6, -.4], [s * .5, 1.6, .5], [s * 2.1, 2.1, -.2], '#3a80d0', 1); ball(s * .36, 1.65, .75, .12, '#1c2030', 1, 1, 5); } },
+    comet: () => { glow = .8; ball(0, 1.2, 0, 1.1, (i, j) => (i + j) % 3 ? '#7ae0ff' : '#ffffff', 1, 1, 7); glow = 0; },
+    boxx: () => { glow = .35; const c = ['#ff6a8a', '#ffd23c', '#5cc8ff', '#7ae08a']; box(0, -.85, 0, 1.7, 1.7, 1.7, c[0]); glow = 0; box(0, -.87, 0, .4, 1.76, 1.76, '#ffffff'); box(0, -.87, 0, 1.76, 1.76, .4, '#ffffff'); ball(-.35, 1.05, 0, .35, '#ffffff', .7, .6, 6); ball(.35, 1.05, 0, .35, '#ffffff', .7, .6, 6); },
+    coin: () => { glow = .3; cyl(0, 0, -.09, .62, .62, .18, '#ffc21a', 12, 'z'); cyl(0, 0, -.12, .4, .4, .24, '#fff0a0', 10, 'z'); glow = 0; },
+    soap: () => { box(0, 0, 0, 1.5, .55, 1, '#8fe0c8', .85); ball(.6, .7, .1, .3, '#ffffff', 1, 1, 6); ball(-.2, .8, .2, .22, '#ffffff', 1, 1, 6); },
+    ball: () => ball(0, .7, 0, .7, i => i % 3 ? '#ff7a2c' : '#ffe04a', 1, 1, 9),
+    plane: () => { for (const s of [-1, 1]) { tri([0, .9, 1.4], [s * 1.2, 1.1, -1], [0, .9, -1], '#ffffff', 1); tri([0, .9, 1.4], [0, .9, -1], [0, .4, -.9], '#c0ccdc'); } },
+    raincloud: () => { ball(0, 0, 0, .7, '#8a98b4', .7); ball(-.7, -.1, 0, .5, '#7a88a4', .7); ball(.7, -.1, 0, .55, '#7a88a4', .7); },
+    rocket: () => { cyl(0, .9, -1.6, .8, .95, 2.2, '#f4f6fa', 10, 'z'); cyl(0, .9, .6, .95, 0, 1.6, '#e8443a', 10, 'z'); for (let i = 0; i < 3; i++) { const a = i * 2.1; tri([Math.sin(a) * .8, .9 + Math.cos(a) * .8, -.6], [Math.sin(a) * .8, .9 + Math.cos(a) * .8, -1.7], [Math.sin(a) * 1.7, .9 + Math.cos(a) * 1.7, -2], '#e8443a'); } },
+    bubble: () => { glow = .6; ball(0, 1.1, 0, 1.9, '#b8ecff', .9, 1, 14); glow = 0; },
+    wheel: () => { cyl(-.16, 0, 0, .36, .36, .32, '#22252e', 10, 'x'); cyl(-.18, 0, 0, .18, .18, .36, '#e8ecf4', 6, 'x'); },
+    shadow: () => { for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2, b = (i + 1) / 12 * PI * 2; tri([0, 0, 0], [Math.cos(a), 0, Math.sin(a)], [Math.cos(b), 0, Math.sin(b)], '#0a0c18', 1); } }
+  };
+  function kartMesh(c) {                                       // 車とキャラクター。前が＋z
+    const k = c.kart, d = flat(k, .72), l = flat(k, 1.25);
+    box(0, .22, 0, 1.25, .28, 2.3, d); box(0, .42, .95, .95, .3, 1, k, .7, -.1); box(0, .3, 1.42, 1.5, .16, .34, l); for (const s of [-1, 1]) { box(s * .66, .4, -.1, .3, .34, 1.1, k, .8); cyl(s * .34, .55, -1.35, .13, .16, .42, '#c0c8d4', 7, 'z'); }
+    box(0, .5, -.75, 1, .75, .3, d, .85); box(0, .42, -1.05, .9, .3, .45, '#4a5060'); cyl(0, .82, .42, .23, .23, .06, '#22252e', 9, 'z'); box(0, .5, .52, .08, .34, .08, '#22252e'); glow = .8; for (const s of [-1, 1]) ball(s * .34, .58, 1.4, .11, '#fffbd0', 1, .6, 6); glow = 0;
+    const e = c.ear, a = c.c, b = c.c2;                        // からだと頭
+    if (e === 'robot') { box(0, .55, -.3, .74, .6, .55, a); box(0, 1.2, -.22, .95, .8, .85, a, .92); glow = .9; box(0, 1.45, .2, .68, .3, .06, b); ball(0, 2.35, -.22, .12, '#ff5c5c', 1, 1, 6); glow = 0; cyl(0, 2, -.22, .04, .04, .3, '#5a6478', 4); }
+    else {
+      if (e === 'ghost') cyl(0, .5, -.3, .55, .42, .8, a, 9); else ball(0, .85, -.3, .42, a, 1.05, .9); if (e !== 'ghost') ball(0, .85, -.08, .28, b, 1.1, .7, 7);
+      ball(0, 1.6, -.22, .56, a, .95, .95, 12);
+    }
+    for (const s of [-1, 1]) {
+      ball(s * .36, .82, .1, .13, a, 1, 1.9, 6);
+      if (e !== 'robot' && e !== 'frog') { ball(s * .2, 1.68, .27, .085, '#1c2030', 1.35, .6, 7); ball(s * .17, 1.73, .315, .03, '#ffffff', 1, 1, 4); }
+      if (e === 'cat' || e === 'fox') { cyl(s * .34, 1.98, -.24, .2, 0, e === 'fox' ? .52 : .38, s > 0 && e === 'cat' ? b : a, 4); }
+      if (e === 'round') ball(s * .42, 2.02, -.26, .2, a, 1, .6, 7);
+      if (e === 'rabbit') { ball(s * .2, 2.45, -.3, .13, a, 3.6, .7, 7); ball(s * .2, 2.45, -.23, .08, b, 3.6, .7, 6); }
+      if (e === 'wool') { ball(s * .55, 1.55, -.2, .16, b, .6, 1, 6); }
+      if (e === 'frog') { ball(s * .3, 2.08, -.05, .23, a, 1, 1, 8); ball(s * .3, 2.12, .09, .15, '#ffffff', 1, .8, 7); ball(s * .3, 2.12, .19, .075, '#1c2030', 1, .7, 6); }
+      if (e === 'ghost') ball(s * .3, 1.48, .27, .07, b, .6, .6, 5);
+    }
+    if (e === 'cat' || e === 'round' || e === 'fox' || e === 'rabbit') { ball(0, 1.46, .24, e === 'round' ? .22 : .17, e === 'cat' ? '#ffffff' : b, .75, 1, 7); if (e === 'fox') cyl(0, 1.48, .3, .13, .05, .28, b, 6, 'z'); ball(0, 1.53, e === 'fox' ? .58 : .42, .055, e === 'rabbit' ? '#f07a9c' : '#2a2430', 1, 1, 5); }
+    if (e === 'cat') ball(0, 2.02, -.2, .24, b, .5, 1.2, 7);
+    if (e === 'beak') { ball(0, 1.52, .12, .36, b, 1, .55, 8); cyl(0, 1.52, .3, .13, 0, .3, '#ffa62c', 6, 'z'); }
+    if (e === 'wool') { ball(0, 1.55, .1, .4, b, .95, .65, 8); for (const [x, y, z] of [[0, 2.05, -.1], [.3, 1.98, -.2], [-.3, 1.98, -.2], [.48, 1.7, -.35], [-.48, 1.7, -.35], [0, 1.95, -.5], [0, 1.6, -.66]]) ball(x, y, z, .26, a, 1, 1, 6); for (const s of [-1, 1]) ball(s * .17, 1.65, .36, .07, '#1c2030', 1.3, .6, 6); }
+    if (e === 'croc') { box(0, 1.3, .5, .5, .24, .75, a, .85); box(0, 1.26, .48, .48, .05, .72, '#ffffff'); for (const s of [-1, 1]) { ball(s * .12, 1.56, .8, .05, '#1c3024', 1, 1, 5); ball(s * .2, 2.02, .02, .15, a, 1, 1, 6); } for (let i = 0; i < 3; i++) cyl(0, 2.05 - i * .3, -.3 - i * .2, .12, 0, .26, b, 4); }
+    if (e === 'frog') box(0, 1.42, .28, .5, .04, .04, '#2c6a28');
+    if (e === 'ghost') { ball(0, 1.46, .3, .08, '#6a4a8c', 1, .6, 6); }
+  }
+
+  // ===== WebGL：画面の部品を使って、立体を速くかくしくみ =====
+  function program(vs, fs, uni) {
+    const p = gl.createProgram();
+    for (const [k, s] of [[gl.VERTEX_SHADER, 'precision highp float;' + vs], [gl.FRAGMENT_SHADER, 'precision highp float;' + fs]]) {
+      const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o);
+      if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o);
+    }
+    ['aP', 'aN', 'aC'].forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p);
+    const u = { p }; for (const n of uni) u[n] = gl.getUniformLocation(p, n); return u;
+  }
+  let PO, PB, PP, tri2, dots;
+  function bake(make) {
+    V = []; glow = 0; M = null; make(); M = null; glow = 0;
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.STATIC_DRAW); const n = V.length / 10; V = []; return { buf, n };
+  }
+  function bind(b) { gl.bindBuffer(gl.ARRAY_BUFFER, b); for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 24); }
+  const MESH = {}; let KMESH = [];
+  function setup() {
+    // 物：明るさは、太陽・場面の暗さ・自分の車のライトで決まる。遠くは空気の色にとける。uA＜1 なら、すけて見える
+    PO = program('attribute vec3 aP,aN;attribute vec4 aC;uniform mat4 uV;uniform mat3 uR;uniform vec3 uO;varying vec3 n,w;varying vec4 c;void main(){w=uR*aP+uO;n=uR*aN;c=aC;gl_Position=uV*vec4(w,1.);}',
+      'varying vec3 n,w;varying vec4 c;uniform vec3 uF,uE,uH;uniform vec4 uG;uniform float uA;uniform vec4 uT;void main(){vec3 N=normalize(n);float l=.60+.48*max(0.,dot(N,normalize(vec3(.4,.85,.3))))+.14*N.y;float h=uG.w*max(0.,1.-distance(w,uH)/34.);l*=uG.z+(1.-uG.z)*h;vec3 q=mix(c.rgb*l,c.rgb*1.06,c.a);q=mix(q,uT.rgb,uT.a);gl_FragColor=vec4(mix(q,uF,smoothstep(uG.x,uG.y,distance(w,uE))),uA);}', ['uV', 'uR', 'uO', 'uE', 'uF', 'uG', 'uH', 'uA', 'uT']);
+    // 空：上の色から遠くの色へ。遠い山と星と太陽
+    PB = program('attribute vec3 aP;varying vec2 q;void main(){q=aP.xy;gl_Position=vec4(aP.xy,.9999,1.);}',
+      'varying vec2 q;uniform vec3 uX,uY,uZ,uT,uF,uM;uniform vec4 uS;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.54);}void main(){vec3 d=normalize(uZ+uX*q.x+uY*q.y);float a=atan(d.x,d.z);vec3 c=mix(uF,uT,smoothstep(0.,.55,d.y));float m=.05+.03*sin(a*5.)+.022*sin(a*11.+1.)+.012*sin(a*23.);if(uS.y>0.)c=mix(c,uM,step(d.y,m)*.75*smoothstep(-.02,.05,d.y+.02));vec2 p=vec2(a*14.,d.y*22.);vec2 i=floor(p);float s=step(.8,h(i))*smoothstep(.12,.02,length(fract(p)-.5-.3*(vec2(h(i+3.),h(i+7.))-.5)));c+=uS.x*s*smoothstep(.02,.2,d.y);float u=dot(d,normalize(vec3(.4,.5,.6)));c=mix(c,vec3(1.,.97,.82),uS.z*smoothstep(.994,.997,u));gl_FragColor=vec4(c,1.);}', ['uX', 'uY', 'uZ', 'uT', 'uF', 'uM', 'uS']);
+    // 小さな点：けむり・火花・雪など（向きの1つ目を大きさとして使う）
+    PP = program('attribute vec3 aP,aN;attribute vec4 aC;uniform mat4 uV;uniform float uK;varying vec4 c;void main(){gl_Position=uV*vec4(aP,1.);gl_PointSize=clamp(aN.x*uK/gl_Position.w,1.,90.);c=aC;}',
+      'varying vec4 c;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c.rgb,c.a*smoothstep(1.,.55,r));}', ['uV', 'uK']);
+    tri2 = bake(() => { V.push(-1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 3, -1, 0, 0, 0, 0, 0, 0, 0, 0, -1, 3, 0, 0, 0, 0, 0, 0, 0, 0); });
+    dots = gl.createBuffer(); for (const k in THINGS) MESH[k] = bake(THINGS[k]); KMESH = CHARS.map(c => bake(() => kartMesh(c)));
+    gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  }
+
+  // ===== 場面を作る：道・地面・飾りを、1つの大きな形にまとめる =====
+  let TH = null, scene = null, seaMesh = null, course = 0, laid = -1;
+  function build(ci) {
+    if (laid === ci) return; laid = ci; course = ci; const co = COURSES[ci]; TH = THEMES[co.theme]; layTrack(co);
+    const r = seeded(ci * 977 + 13), W = HALF + OFF; if (scene) { gl.deleteBuffer(scene.buf); if (seaMesh) gl.deleteBuffer(seaMesh.buf); }
+    const near = (x, z) => { let b = 1e9, j = 0; for (let i = 0; i < N; i += 2) { const t = TR[i], d = (t.x - x) ** 2 + (t.z - z) ** 2; if (d < b) { b = d; j = i; } } return [Math.sqrt(b), j]; };
+    const wave = (x, z) => TH.base + (TH.sea ? 0 : 1) * (2 + 2.4 * Math.sin(x * .021 + ci) + 2.4 * Math.sin(z * .026 + ci * 2));
+    const land = (x, z) => {                                   // 地面の高さ：道のそばは道に合わせ、遠くはなだらかな丘
+      let s = 0, h = 0, b = 1e9, lo = 1e9; for (let i = 0; i < N; i += 2) { const t = TR[i], d = (t.x - x) ** 2 + (t.z - z) ** 2, w = 1 / (d * d + 1); s += w; h += w * t.y; if (d < b) b = d; if (d < 480) lo = Math.min(lo, t.y); }
+      b = Math.sqrt(b); const f = clamp((b - 21) / 45, 0, 1), y = mix(h / s, wave(x, z), f * f * (3 - 2 * f)); return b < 21 ? Math.min(lo, h / s) - .7 : y - .7 * (1 - clamp((b - 21) / 8, 0, 1));
+    };
+    scene = bake(() => {
+      const road = rgb(TH.road), road2 = road.map(v => v * .94 + .012), side = rgb(TH.side), side2 = side.map(v => v * .95), P = (t, d, y) => [t.x + t.rx * d, t.y + (y || 0), t.z + t.rz * d];
+      for (let i = 0; i < N; i++) {
+        const a = TR[i], b = TR[(i + 1) % N], alt = i >> 1 & 1, rim = rgb(TH.rim[alt]);
+        const strip = (l, m, y, c) => quad(P(a, l, y), P(a, m, y), P(b, m, y), P(b, l, y), c, 1);
+        strip(-HALF, HALF, 0, alt ? road : road2);
+        for (const s of [-1, 1]) {
+          strip(s * (HALF - .1), s * (HALF + .7), .03, rim); strip(s * (HALF + .7), s * W, 0, alt ? side : side2);
+          quad(P(a, s * W, 0), P(b, s * W, 0), P(b, s * (W + .5), -2.4), P(a, s * (W + .5), -2.4), TH.air ? road.map(v => v * .7) : side2);
+          const e = rgb(TH.rim[i >> 2 & 1]); glow = TH.night ? .8 : 0; quad(P(a, s * W, .5), P(b, s * W, .5), P(b, s * W, 1.05), P(a, s * W, 1.05), e); quad(P(a, s * W, 1.05), P(b, s * W, 1.05), P(b, s * (W + .3), 1.05), P(a, s * (W + .3), 1.05), e, 1); glow = 0;
+          if (i % 2 === 0) { const q = at(i, s * (W + .1)); put(q.x, q.y, q.z, q.yaw); box(0, 0, 0, .25, .95, .25, '#8a8f9c'); M = null; }
+        }
+        if (TH.air) quad(P(a, -W - .5, -2.4), P(b, -W - .5, -2.4), P(b, W + .5, -2.4), P(a, W + .5, -2.4), road.map(v => v * .5));
+        if (i % 4 < 2) strip(-.16, .16, .02, rgb(TH.rim[0]).map(v => v * .9));
+        const c = Math.max(Math.abs(TR[(i + 6) % N].c), Math.abs(a.c));   // 急なカーブの外がわに、矢印の看板
+        if (c > .026 && i % 5 === 0) { const s = Math.sign(TR[(i + 6) % N].c), q = at(i + 4, -s * (W + 1.4)); put(q.x, q.y, q.z, q.yaw); box(0, 0, 0, .3, 1.2, .3, '#5a6070'); box(0, 1.1, 0, 3.2, 1.9, .2, '#ffd21c'); glow = .5; for (const o of [-.75, .55]) { const x = -s; quad([x * (o - .1), 1.3, -.12], [x * (o + .7), 2.05, -.12], [x * (o + .35), 2.05, -.12], [x * (o - .45), 1.3, -.12], '#20242e'); quad([x * (o - .1), 2.8, -.12], [x * (o + .7), 2.05, -.12], [x * (o + .35), 2.05, -.12], [x * (o - .45), 2.8, -.12], '#20242e'); } glow = 0; M = null; }
+      }
+      // スタートの市松もようと門
+      for (let i = 0; i < 16; i++) for (let j = 0; j < 3; j++) { const p = (u, v) => { const q = at(v / STEP, u); return [q.x, q.y + .04, q.z]; }, x = i - 8, z = j; quad(p(x, z), p(x + 1, z), p(x + 1, z + 1), p(x, z + 1), (i + j) % 2 ? '#ffffff' : '#20242e', 1); }
+      { const q = at(1, 0); put(q.x, q.y, q.z, q.yaw); for (const s of [-1, 1]) { cyl(s * (W - .8), 0, 0, .5, .4, 8, '#e8443a', 8); ball(s * (W - .8), 8.3, 0, .7, '#ffd21c'); } box(0, 6.2, 0, (W - .8) * 2, 1.8, .4, '#ffffff'); for (let i = 0; i < 26; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) for (const s of [-1, 1]) box(-12.5 + i, 6.3 + j * .8, s * .22, 1, .8, .06, '#20242e'); M = null; }
+      // 加速ゆかと、ジャンプ台
+      for (const p of co.pads) { const s = Math.round(p * N); glow = .8; for (let j = 0; j < 3; j++) { const q = at(s + j * .9, 0); put(q.x, q.y + .06, q.z, q.yaw); for (const o of [-4, 4]) for (const m of [-1, 1]) quad([o, 0, 1.4], [o, 0, .4], [o + m * 2.4, 0, -1.4], [o + m * 2.4, 0, -.4], j % 2 ? '#ffe04a' : '#ff8a2c', 1); } glow = 0; M = null; }
+      for (const p of co.ramp) { const s = Math.round(p * N), A = at(s, 0), B = at(s + 1.7, 0), g = (q, d, y) => { const t = at(q, d); return [t.x, t.y + y, t.z]; }; for (let i = 0; i < 6; i++) { const x = -6 + i * 2; quad(g(s, x, .03), g(s, x + 2, .03), g(s + 1.7, x + 2, 1.3), g(s + 1.7, x, 1.3), i % 2 ? '#ffffff' : '#2c8ae0', 1); quad(g(s + 1.7, x, 0), g(s + 1.7, x + 2, 0), g(s + 1.7, x + 2, 1.3), g(s + 1.7, x, 1.3), '#1c5aa0'); } }
+      // 地面（ます目に区切って高さをつける）
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const t of TR) { x0 = Math.min(x0, t.x); x1 = Math.max(x1, t.x); z0 = Math.min(z0, t.z); z1 = Math.max(z1, t.z); }
+      if (!TH.air) {
+        const C = 6, E = 84, nx = Math.ceil((x1 - x0 + E * 2) / C), nz = Math.ceil((z1 - z0 + E * 2) / C), H = [], A = rgb(TH.a), B = rgb(TH.b), pt = (i, j) => [x0 - E + i * C, H[j * (nx + 1) + i], z0 - E + j * C];
+        for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) H.push(land(x0 - E + i * C, z0 - E + j * C));
+        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) quad(pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1), (i >> 1) + (j >> 1) & 1 ? A : B, 1);
+        if (!TH.sea) { const y = TH.base - 3; quad([x0 - 900, y, z0 - 900], [x1 + 900, y, z0 - 900], [x1 + 900, y, z1 + 900], [x0 - 900, y, z1 + 900], A, 1); }
+      }
+      // 飾り：道にかからない場所をさがして置く
+      for (const k in TH.props) for (let n = TH.props[k], g = 0; n > 0 && g < 4000; g++) {
+        const wide = { pyramid: 34, mansion: 22, barn: 18, rainbow: 26, planet: 26, cake: 18, bigtree: 20, tower: 17, balloon: 20, puff: 23 }[k] || 0, i = Math.floor(r() * N), q = at(i, (r() < .5 ? -1 : 1) * ((wide || 17) + r() * r() * (TH.air ? 70 : 46))), min = Math.max(16.5, wide * .92);
+        let y = 0; if (TH.air) { if (k === 'rainbow') { put(at(i, 0).x, at(i, 0).y - 1, at(i, 0).z, at(i, 0).yaw); PROPS[k](r); M = null; n--; continue; } y = q.y + (r() - .6) * 26; if (near(q.x, q.z)[0] < min) continue; if (k === 'puff') y = q.y - 3 - r() * 16; }
+        else { if (near(q.x, q.z)[0] < min) continue; y = land(q.x, q.z) - .15; if (TH.sea && y < TH.sea[1] + .2 && k !== 'rock' && k !== 'spike') continue; }
+        const big = { lamp: 1, house: 1, neon: 1, tower: 1, hut: 1 }[k]; put(q.x, y, q.z, big ? q.yaw + PI / 2 : r() * PI * 2, big || wide ? 1 : .85 + r() * .4); PROPS[k](r); M = null; n--;
+      }
+      if (TH.air && !TH.stars) { r.y = -34; for (let i = 0; i < 60; i++) { put((x0 + x1) / 2 + (r() - .5) * 700, -26 - r() * 10, (z0 + z1) / 2 + (r() - .5) * 700, 0, 5 + r() * 4); ball(0, 0, 0, 5, '#ffffff', .3, 1, 8); M = null; } }
+      if (co.theme === 'lava') { put(x0 - 95, -6, (z0 + z1) / 2, 0); cyl(0, 0, 0, 80, 22, 78, '#3a2a30', 14); glow = 1; cyl(0, 77, 0, 22.5, 21, 1.6, '#ff7a1c', 14); glow = 0; M = null; }
+    });
+    seaMesh = TH.sea ? bake(() => { glow = TH.sea[2] ? 1 : 0; const c = rgb(TH.sea[0]), c2 = c.map(v => v * 1.06), S = 60; for (let i = -14; i < 14; i++) for (let j = -14; j < 14; j++) quad([i * S, 0, j * S], [i * S + S, 0, j * S], [i * S + S, 0, j * S + S], [i * S, 0, j * S + S], (i + j) & 1 ? c : c2, 1); }) : null;
+    // 小さな地図
+    const xs = TR.map(t => -t.x), zs = TR.map(t => -t.z), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...zs), d = Math.max(...zs), k = 176 / Math.max(b - a, d - c); mapK = { k, x: 104 - (a + b) / 2 * k, y: 104 - (c + d) / 2 * k };
+  }
+  let mapK = null;
+
+  // ===== 記録 =====
+  const S = { snd: true, vib: true, mus: true, money: 0, char: 0, own: [], up: [0, 0, 0, 0], cup: {}, rec: {}, lv: 1, feel: 1, help: true };   // cup＝カップの最高順位、rec＝タイムアタックの記録とゴースト
+  try { const old = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in S) if (old[k] !== undefined && typeof old[k] === typeof S[k]) S[k] = old[k]; } catch (e) {}
+  if (!CHARS[S.char]) S.char = 0; if (!Array.isArray(S.own)) S.own = []; S.up = [0, 1, 2, 3].map(i => clamp((S.up && S.up[i]) | 0, 0, 5)); S.lv = clamp(S.lv | 0, 0, 2); S.feel = clamp(S.feel | 0, 0, 2); if (!(S.money >= 0)) S.money = 0;
+  const wins = () => Object.values(S.cup).filter(p => p === 1).length, hasChar = i => !CHARS[i].cost || S.own.includes(i);
+  const openCup = c => c === 0 || [0, 1, 2].some(l => S.cup[l + '-' + (c - 1)] <= 3);
+  if (!hasChar(S.char)) S.char = 0;
+  const dev = { open: false, auto: false, star: false, inf: false, fast: false, used: false };
+  function save() { if (dev.used) return; try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY_BEST, wins()); } catch (e) {} }
+  function devUse() { if (!dev.used) { save(); dev.used = true; $('devTag').hidden = false; } }
+
+  // ===== 音と振動 =====
+  let ac = null, out = null, eng = null, clock = 0;
+  function wake() {
+    try {
+      if (!ac) {
+        ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.connect(ac.destination);
+        const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), v = ac.createGain(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 420; v.gain.value = 0; o.connect(f); o2.connect(f); f.connect(v).connect(out); o.start(); o2.start(); eng = { o, o2, f, v };
+      }
+      if (ac.state !== 'running') ac.resume();
+    } catch (e) { ac = null; }
+  }
+  function tone(f1, f2, len, vol, delay, type, when) {
+    if (!ac || ac.state !== 'running') return;
+    const t = when || ac.currentTime + (delay || 0), o = ac.createOscillator(), v = ac.createGain(); o.type = type || 'triangle';
+    o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + len); v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(vol, t + .008); v.gain.exponentialRampToValueAtTime(.0008, t + len);
+    o.connect(v).connect(out); o.start(t); o.stop(t + len + .02);
+  }
+  const sfx = (...a) => { if (S.snd) tone(...a); };
+  const SE = {
+    count: () => sfx(440, 440, .25, .2), go: () => { sfx(880, 880, .6, .2); sfx(1320, 1320, .5, .1); }, coin: () => { sfx(990, 990, .07, .1); sfx(1480, 1480, .16, .1, .06); },
+    box: () => [0, 1, 2, 3, 4, 5].forEach(i => sfx(600 + i * 90, 700 + i * 90, .05, .08, i * .07)), got: () => { sfx(780, 780, .1, .13); sfx(1170, 1170, .18, .13, .09); }, dash: () => sfx(180, 900, .4, .16, 0, 'sawtooth'),
+    hit: () => { sfx(500, 90, .5, .22, 0, 'square'); }, throw: () => sfx(700, 320, .16, .13), hop: () => sfx(260, 420, .09, .1), lv: n => sfx(500 + n * 260, 700 + n * 300, .12, .12), lap: () => [523, 659, 784].forEach((f, i) => sfx(f, f, .18, .15, i * .1)),
+    win: () => [523, 523, 523, 698, 880, 1047].forEach((f, i) => sfx(f, f, i > 4 ? .6 : .2, .17, i * .13)), bump: () => sfx(150, 80, .12, .16, 0, 'square'), rain: () => sfx(900, 200, .7, .12, 0, 'sawtooth'), pop: () => sfx(1200, 300, .12, .15), no: () => sfx(200, 160, .15, .12)
+  };
+  // 音楽：コースごとに、その場で短い曲を作ってくり返す
+  let song = null, songAt = 0, songI = 0;
+  function compose(ci) {
+    const r = seeded(ci * 331 + 7), t = THEMES[COURSES[ci].theme], sc = t.minor ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9], root = 196 * Math.pow(2, [0, 2, 5, 3, 7, 4, 9, 1, 6, 8, 10, 0][ci] / 12), ch = t.minor ? [0, -4, 3, -2] : any(r, [[0, 7, 9, 5], [0, 5, 7, 5], [0, 9, 5, 7]]), mel = [];
+    const phrase = [0, 1].map(() => { let p = 3 + Math.floor(r() * 4); return Array.from({ length: 16 }, (_, i) => { p = clamp(p + Math.floor(r() * 5) - 2, 0, 10); return i % 4 === 0 || r() < .55 ? p : null; }); });
+    for (let b = 0; b < 8; b++) mel.push(...(b === 7 ? phrase[1] : phrase[b >> 1 & 1]).map((p, i) => p === null || (b % 4 === 3 && i > 11) ? null : p));
+    song = { mel, ch, sc, root, step: 60 / t.bpm / 4 * 1.0 }; songI = 0; songAt = 0;
+  }
+  setInterval(() => {
+    if (!ac || ac.state !== 'running' || !song || !S.mus || (state !== 'race' && state !== 'count' && state !== 'end') || paused) { songAt = 0; return; }
+    if (songAt < ac.currentTime) songAt = ac.currentTime + .05; const fast = me && me.lap >= LAPS && mode !== 'time' && state === 'race' ? .86 : 1;
+    while (songAt < ac.currentTime + .3) {
+      const i = songI % song.mel.length, bar = i >> 4, base = song.root * Math.pow(2, song.ch[bar % 4] / 12), p = song.mel[i], len = song.step * fast;
+      if (i % 4 === 0) tone(base / 2, base / 2, len * 2.6, .07, 0, 'triangle', songAt); if (i % 4 === 2) { tone(base * 1.5, base * 1.5, len, .018, 0, 'square', songAt); tone(base * 2, base * 2, len, .018, 0, 'square', songAt); }
+      if (p !== null) { const f = song.root * 2 * Math.pow(2, (song.sc[p % 5] + 12 * Math.floor(p / 5)) / 12); tone(f, f, len * 1.9, .034, 0, 'square', songAt); }
+      if (i % 8 === 4) tone(2600, 1400, .04, .02, 0, 'square', songAt); songAt += len; songI++;
+    }
+  }, 100);
+  let lastBuzz = -1;
+  function buzz(ms, force) { if (!S.vib || (!force && clock - lastBuzz < .08)) return; lastBuzz = clock; if (navigator.vibrate) navigator.vibrate(ms); else $('iosTap').click(); }   // iPhone は機種や版によって動かない
+
+  // ===== 状態 =====
+  let state = 'menu', mode = 'free', paused = false, karts = [], me = null, objs = [], boxes = [], coins = [], bads = [], parts = [], raceT = 0, countT = 0, lastCount = 0, newsT = 0, endT = 0, cup = null, ghost = null, trace = [], traceT = 0, shake = 0, rain = 0, told = false;   // told＝結果を出したか（1レースに1回だけ）
+  let W = 0, H = 0, cam = { x: 0, y: 5, z: -10, yaw: 0, fov: 1.1, lx: 0, ly: 0, lz: 0 };
+  const inp = { steer: 0, drift: false, brake: false, item: false };
+  const Kart = (ch, s, d, ai) => { const p = at(s, d); return { ch, c: CHARS[ch], ai, x: p.x, y: p.y, z: p.z, yaw: p.yaw, v: 0, s: ((s % N) + N) % N, d, prog: s, lap: 1, air: 0, vy: 0, st: 0, dr: 0, charge: 0, lv: 0, boost: 0, spin: 0, safe: 0, shield: 0, star: 0, slow: 0, coin: 0, item: null, n: 0, roll: 0, use: 0, lane: (Math.random() - .5) * 8, skill: 0, done: 0, rank: 1, tilt: 0, vis: 0, wrong: 0, lapT: 0, laps: [], cool: 0, wait: false, pad: 0 }; };
+
+  function news(t, sec, cls) { const n = $('news'); n.textContent = t; n.className = 'on' + (cls ? ' ' + cls : ''); newsT = sec || 1.4; }
+  function puff(x, y, z, n, col, size, spd, life, up) { if (parts.length > 420) return; const c = rgb(col); for (let i = 0; i < n; i++) parts.push({ x, y, z, vx: (Math.random() - .5) * spd, vy: Math.random() * spd * (up || .6), vz: (Math.random() - .5) * spd, t: 0, life: life * (.6 + Math.random() * .6), size, c }); }
+
+  // ---- レースの準備 ----
+  function begin(m, ci) {
+    build(ci); mode = m; paused = false; objs = []; parts = []; raceT = 0; endT = 0; told = false; countT = 3.99; lastCount = 4; rain = 0; compose(ci);
+    const others = CHARS.map((_, i) => i).filter(i => i !== S.char); for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
+    let order = cup ? cup.cars.map(c => c.ch) : null; if (!order) order = [S.char, ...others.slice(0, 7)];
+    karts = []; const grid = i => [-(3 + i * 4.2) / STEP, i % 2 ? 3.6 : -3.6];
+    if (m === 'time') { me = Kart(S.char, -2, 0, false); karts = [me]; me.item = 'soda'; me.n = 3; }
+    else { order.forEach((ch, i) => { const [s, d] = grid(i === 0 ? 5 : i <= 5 ? i - 1 : i); const k = Kart(ch, s, d, i > 0); k.skill = .98 + (7 - i) * .0075; karts.push(k); }); me = karts[0]; }
+    for (const k of karts) { const u = k === me ? S.up : [0, 0, 0, 0]; k.top = TOP * LEVELS[mode === 'time' ? 1 : S.lv][1] * (1 + k.c.spd * .009 + u[0] * .012) * (k.ai ? LEVELS[S.lv][2] * k.skill : 1); k.acc = .8 * (1 + k.c.acc * .1 + u[1] * .1); k.turn = TURN * (1 + k.c.trn * .035 + u[2] * .03) * (k === me ? [.86, 1, 1.16][S.feel] : 1); k.dash = 1 + u[3] * .07; }
+    boxes = []; coins = []; bads = []; const r = seeded(ci + 5), co = COURSES[ci];
+    if (m !== 'time') for (const f of [.16, .47, .8]) for (let i = 0; i < 4; i++) boxes.push({ s: Math.round(f * N), d: -5.4 + i * 3.6, off: 0 });
+    for (const f of [.06, .25, .38, .57, .66, .9]) { const d = (r() - .5) * 9; for (let i = 0; i < 5; i++) coins.push({ s: Math.round(f * N) + i * 1.3, d: d + Math.sin(i * .8) * 1.2, off: 0 }); }
+    for (const f of [.21, .43, .75]) bads.push({ s: Math.round(f * N), ph: r() * 6, sp: .5 + r() * .5, w: HALF - 1.5, d: 0 });
+    for (const o of [...boxes, ...coins]) Object.assign(o, at(o.s, o.d)); trace = []; traceT = 0; const g = S.rec[ci]; ghost = m === 'time' && g && Array.isArray(g.g) ? g : null;
+    state = 'count'; $('panel').hidden = true; $('head').hidden = true; $('hud').hidden = false; $('news').className = ''; inp.drift = inp.brake = false; cam.snap = true; ranking(); drawMap(true); hud(true); news(COURSES[ci].name, 1.2); resize();
+  }
+
+  // ---- 車1台の動き ----
+  function locate(k) {
+    let b = 1e18, j = 0; const s0 = Math.floor(k.s); for (let o = -4; o <= 5; o++) { const i = (s0 + o + N) % N, t = TR[i], d = (t.x - k.x) ** 2 + (t.z - k.z) ** 2; if (d < b) { b = d; j = i; } }
+    const t = TR[j], f = clamp(((k.x - t.x) * t.tx + (k.z - t.z) * t.tz) / STEP, -.5, .5), s = ((j + f) % N + N) % N, q = at(s, 0), ds = s - k.s;
+    k.prog += ds > N / 2 ? ds - N : ds < -N / 2 ? ds + N : ds; k.s = s; k.d = (k.x - q.x) * -Math.cos(q.yaw) + (k.z - q.z) * Math.sin(q.yaw); return q;
+  }
+  function dash(k, sec, quiet) { k.boost = Math.max(k.boost, sec * k.dash); if (k === me && !quiet) { SE.dash(); buzz(40); } }
+  function hurt(k, by) {                                       // 当たったとき。守りがあれば助かる
+    if (k.star > 0 || k.safe > 0 || k.done && k === me || (k === me && dev.star)) return false;
+    if (k.shield > 0) { k.shield = 0; k.safe = 1; puff(k.x, k.y + 1, k.z, 14, '#b8ecff', .4, 6, .5); if (k === me) { SE.pop(); news('シャボン玉が守りました', 1.2); } return false; }
+    k.spin = 1.1; k.safe = 2.6; k.dr = 0; k.charge = 0; k.lv = 0; k.boost = 0; k.v *= .45; const lose = Math.min(3, k.coin); k.coin -= lose; puff(k.x, k.y + 1, k.z, 10, '#ffe04a', .45, 7, .6);
+    if (k === me) { SE.hit(); buzz([60, 40, 90], true); if (!calm) shake = .5; } else if (by === me) { SE.pop(); news(k.c.name + 'に命中！', 1); } return true;
+  }
+  function drive(k, dt, u) {
+    const q = locate(k), slow = k.slow > 0 ? .72 : 1, off = Math.abs(k.d) > HALF + .4 && k.air < .3 && k.star <= 0 && k.boost <= 0;
+    for (const n of ['boost', 'spin', 'safe', 'star', 'slow', 'cool', 'pad']) if (k[n] > 0) k[n] = Math.max(0, k[n] - dt); if (k.shield > 0) k.shield = Math.max(0, k.shield - dt);
+    let top = k.top * (1 + k.coin * .006) * slow * (off ? .55 : 1) * (k.boost > 0 ? 1.34 : 1) * (k.star > 0 ? 1.12 : 1) * (k === me && dev.fast ? 1.5 : 1); if (k.ai && me && !me.done) top *= 1 + clamp((me.prog - k.prog) * STEP / 900, -.07, .07);
+    if (k.rocket > 0) {                                        // 無敵ロケット：道にそって自動で進む
+      k.rocket -= dt; k.star = Math.max(k.star, .1); const s = k.s + k.top * 1.6 * dt / STEP, d = k.d * (1 - dt * 2), p = at(s, d); k.x = p.x; k.z = p.z; k.yaw += wrap(p.yaw - k.yaw) * Math.min(1, dt * 10); k.v = k.top * 1.3; k.air = Math.max(0, k.air - dt * 4); k.y = p.y + k.air; k.pitch = p.sl; k.vis *= .9; k.st *= .9; if (k.rocket <= 0) dash(k, .5, 1); puff(k.x - Math.sin(k.yaw) * 2, k.y + 1, k.z - Math.cos(k.yaw) * 2, 1, '#ffb02c', .9, 2, .4); return;
+    }
+    if (k.spin > 0) { u = { steer: 0, drift: false, brake: false }; top *= .3; }
+    k.v += u.brake ? (k.v > 0 ? -26 : -7) * dt : (top - k.v) * (k.v > top ? (off ? 2.6 : 1.5) : k.boost > 0 ? 5 : k.acc) * dt; if (u.brake) k.v = Math.max(-6, k.v);
+    // ハンドル（コースから外れにくくする手助けつき）
+    const rel = wrap(q.yaw - k.yaw); let st = u.steer;         // rel：道の向きとの差（右を向いていると＋）
+    if (k === me && S.help && k.spin <= 0 && k.air < .5) { const pr = k.d + k.v * Math.sin(rel) * .55 + k.v * k.v * -q.c * .12, ov = Math.abs(pr) - (HALF - 1.2); if (ov > 0) st = clamp(st - Math.sign(pr) * Math.min(k.dr ? .35 : .6, ov * .16), -1.15, 1.15); }
+    k.st += (st - k.st) * Math.min(1, dt * 14); const grip = clamp(k.v / 9, -1, 1) * (k.v > 20 ? 1 : 1.12);
+    // ドリフト：ボタンを押したまま曲がると始まり、はなすとダッシュ
+    if (u.drift && !k.wait && !k.dr && k.v > 11) { k.wait = true; if (k.air <= 0) { k.vy = 3.1; k.air = .01; if (k === me) SE.hop(); } }
+    if (k.wait && u.drift && !k.dr && Math.abs(u.steer) > .22 && k.v > 11) { k.dr = Math.sign(u.steer); k.charge = 0; k.lv = 0; }
+    if (!u.drift) { if (k.dr && k.lv > 0) dash(k, DASH[k.lv - 1]); k.dr = 0; k.wait = false; k.charge = 0; k.lv = 0; }
+    if (k.dr && (k.v < 8 || off)) { k.dr = 0; k.charge = 0; k.lv = 0; }
+    let rate = k.st * k.turn * grip;
+    if (k.dr) {
+      const into = k.st * k.dr; rate = k.dr * k.turn * (.82 + .56 * into) * grip; k.charge += dt * (1 + .45 * clamp(into, -.6, 1)); const l = CHARGE.filter(c => k.charge > c).length; if (l > k.lv) { k.lv = l; if (k === me) { SE.lv(l); buzz(15 + l * 10); } }
+      if (k.air <= 0) for (const s of [-1, 1]) if (Math.random() < .7) { const c = Math.cos(k.yaw), n = Math.sin(k.yaw); puff(k.x + c * s * .7 - n * 1.1, k.y + .15, k.z - n * s * .7 - c * 1.1, 1, k.lv ? ['#4cc0ff', '#ffb02c', '#ff5cc8'][k.lv - 1] : '#d8dce4', k.lv ? .34 : .5, k.lv ? 5 : 2, .35, 1); }
+    }
+    if (k.air > .4) rate *= .5; k.yaw -= rate * dt; k.vis += ((k.dr ? k.dr * .42 : 0) + k.st * .1 - k.vis) * Math.min(1, dt * 8); k.tilt += (k.st * .1 * grip - k.tilt) * Math.min(1, dt * 8);
+    // 進む。ドリフト中は少し外へすべる
+    const sn = Math.sin(k.yaw), cs = Math.cos(k.yaw), sl = (k.dr ? -k.dr * k.v * .1 : 0) + (k.push || 0) + (TH.slip && Math.abs(k.st) > .6 ? -k.st * k.v * .035 : 0); k.push = (k.push || 0) * Math.max(0, 1 - dt * 6);
+    k.x += (sn * k.v - cs * sl) * dt; k.z += (cs * k.v + sn * sl) * dt; const p = locate(k);
+    const lim = HALF + OFF - 1.1; if (Math.abs(k.d) > lim) {   // かべ：こすると道の向きにもどされる
+      const over = k.d - Math.sign(k.d) * lim, a = wrap(p.yaw - k.yaw), out1 = Math.sin(a) * Math.sign(k.d); k.x -= over * -Math.cos(p.yaw); k.z -= over * Math.sin(p.yaw); k.d -= over; k.yaw += a * Math.min(1, dt * 7); if (out1 > .25 && k.v > 12) { k.v *= .8; if (k === me && k.cool <= 0) { SE.bump(); buzz(30); k.cool = .4; } } if (k.v < 7 && !u.brake) k.v = 7;
+    }
+    // 上下：坂とジャンプ
+    const co = COURSES[course]; let gy = p.y; for (const f of co.ramp) { const e = k.s - Math.round(f * N); if (e >= 0 && e < 1.7 && Math.abs(k.d) < 6) { gy += e / 1.7 * 1.3; if (e > 1.1 && k.vy <= 0 && k.v > 12 && k.air < .6) { k.vy = 8.2; k.air = Math.max(k.air, .05); k.jump = true; if (k === me) { SE.hop(); buzz(25); } } } }
+    if (k.air > 0 || k.vy > 0) { k.air += k.vy * dt; k.vy -= 19 * dt; if (k.air <= 0) { k.air = 0; k.vy = 0; if (k.jump) { k.jump = false; dash(k, .55); puff(k.x, k.y, k.z, 8, '#ffffff', .7, 5, .4); } } }
+    k.y += (gy + k.air - k.y) * (k.air > .02 ? 1 : Math.min(1, dt * 22)); k.pitch = p.sl * Math.cos(rel);
+    for (const f of co.pads) { const e = k.s - Math.round(f * N); if (e > -.6 && e < 2.4 && k.air < .5 && k.pad <= 0 && Math.abs(Math.abs(k.d) - 4) < 3) { k.pad = 1; dash(k, .9); } }
+    if (off && k.v > 6 && Math.random() < .4) puff(k.x - sn, k.y + .2, k.z - cs, 1, TH.side, .8, 2.5, .5); if (k.boost > 0) puff(k.x - sn * 1.6, k.y + .5, k.z - cs * 1.6, 1, Math.random() < .5 ? '#ffb02c' : '#ff6a2c', .7, 1.5, .28);
+    if (k === me) { k.wrong = Math.cos(rel) < -.3 && k.v > 3 ? k.wrong + dt : 0; }
+    // 周回
+    const lap = Math.floor(k.prog / N) + 1; if (lap > k.lap && !k.done) {
+      k.laps.push(raceT - k.lapT); k.lapT = raceT; k.lap = lap;
+      if (lap > LAPS) { k.done = raceT; if (k === me) finish(); } else if (k === me) { SE.lap(); news(lap === LAPS ? '最後の1周！' : lap + '周目', 1.4); }
+    }
+  }
+  // ---- 相手の考え方：少し先の道を見て、内がわを通り、じゃまものをよける ----
+  function think(k, dt) {
+    const L = 3 + k.v * .16, a = at(k.s + L, 0), far = at(k.s + L + 5, 0).c; let d = clamp(k.lane + clamp(far * 110, -4.5, 4.5), -6, 6);
+    for (const o of objs) if (o.type === 'soap') { const e = ((o.s - k.s) % N + N) % N; if (e < 7 && Math.abs(o.d - d) < 2) d += o.d > 0 ? -3 : 3; }
+    for (const o of bads) { const e = ((o.s - k.s) % N + N) % N; if (e < 7 && Math.abs(o.d - d) < 2.4) d += o.d > d ? -3 : 3; }
+    for (const o of karts) if (o !== k) { const e = (o.prog - k.prog) * STEP; if (e > 0 && e < 6 && Math.abs(o.d - k.d) < 1.8) d += o.d > k.d ? -2.2 : 2.2; }
+    if (Math.random() < dt * .25) k.lane = (Math.random() - .5) * 9; const t = at(k.s + L, clamp(d, -6.6, 6.6)), want = Math.atan2(t.x - k.x, t.z - k.z), st = clamp(-wrap(want - k.yaw) * 2.6, -1, 1);
+    const cc = Math.abs(at(k.s + 3, 0).c), drift = k.dr ? cc > .016 && k.charge < 2.2 && k.st * k.dr > -.35 : cc > .027 && Math.abs(st) > .3 && k.skill > .97;
+    if (k.item && (k.use -= dt) <= 0) { const r = k.rank, ahead = karts.find(o => o.rank === r - 1), gap = ahead ? (ahead.prog - k.prog) * STEP : 999, straight = cc < .012; const ok = { soda: straight, soda3: straight, soap: true, ball: gap < 40 && straight, plane: r > 1 && gap < 130, bubble: true, cloud: r > 2, rocket: true }[k.item]; if (ok || k.use < -9) { useItem(k); k.use = 1 + Math.random() * 3; } }
+    return { steer: st, drift, brake: false };
+  }
+
+  // ---- アイテム ----
+  function roll(k) { const f = karts.length > 1 ? (k.rank - 1) / (karts.length - 1) : 0, a = Object.keys(ITEMS), w = a.map(i => ITEMS[i].w(f)); let r = Math.random() * w.reduce((p, q) => p + q, 0); for (let i = 0; i < a.length; i++) if ((r -= w[i]) <= 0) return a[i]; return 'soda'; }
+  function give(k, id) { k.item = id; k.n = ITEMS[id].n || 1; k.use = 1.5 + Math.random() * 5; if (k === me) { SE.got(); slot(); } }
+  function useItem(k) {
+    if (!k.item || k.spin > 0 || k.roll > 0) return; const id = k.item, fwd = karts.find(o => o.rank === k.rank - 1); if (!(k === me && dev.inf) && --k.n <= 0) k.item = null; if (k === me) { slot(); buzz(20); }
+    if (id === 'soda' || id === 'soda3') dash(k, 1.3);
+    else if (id === 'soap') { objs.push({ type: 'soap', s: k.s - 1, d: k.d, own: k, t: 0 }); if (k === me) SE.throw(); }
+    else if (id === 'ball') { const a = Math.sin(wrap(at(k.s, 0).yaw - k.yaw)); objs.push({ type: 'ball', s: k.s + 1, d: k.d, own: k, t: 0, v: 46, vd: a * 46 }); if (k === me) SE.throw(); }
+    else if (id === 'plane') { objs.push({ type: 'plane', s: k.s + 1, d: k.d, own: k, t: 0, v: 44, aim: fwd }); if (k === me) SE.throw(); }
+    else if (id === 'bubble') { k.shield = 12; if (k === me) SE.pop(); }
+    else if (id === 'cloud') { let hit = false; for (const o of karts) if (o !== k && o.prog > k.prog && !o.done) { if (o.star > 0) continue; if (o.shield > 0) { o.shield = 0; continue; } o.slow = 3.6; if (o === me) { hit = true; news(k.c.name + 'の雨雲！', 1.3); } } if (k === me || hit) { SE.rain(); rain = 3.6; } }
+    else if (id === 'rocket') { k.rocket = 4; k.star = 4.4; k.dr = 0; k.spin = 0; if (k === me) { SE.dash(); news('無敵ロケット！', 1.2); } }
+  }
+  const near = (o, k, r) => { let e = Math.abs(o.s - k.s); e = Math.min(e, N - e) * STEP; return e < r && Math.abs(o.d - k.d) < r; };
+  function things(dt) {
+    for (const o of objs) {
+      o.t += dt; if (o.type === 'ball') { o.s += Math.sqrt(Math.max(200, o.v * o.v - o.vd * o.vd)) * dt / STEP; o.d += o.vd * dt; const l = HALF + OFF - 1; if (Math.abs(o.d) > l) { o.d = Math.sign(o.d) * l; o.vd *= -1; } if (o.t > 6) o.gone = true; }
+      if (o.type === 'plane') { o.s += o.v * dt / STEP; if (o.aim) { const e = ((o.aim.s - o.s) % N + N) % N; if (e < 40) o.d += clamp(o.aim.d - o.d, -16 * dt, 16 * dt); if (o.aim === me && !o.told) { o.told = true; news('紙ひこうきが来ます！', 1.3); SE.no(); } } if (o.t > 9) o.gone = true; }
+      if (o.type === 'soap' && o.t > 60) o.gone = true; o.s = (o.s % N + N) % N;
+      for (const k of karts) if (!o.gone && !(o.own === k && o.t < (o.type === 'soap' ? 1 : .7)) && k.air < 1.6 && near(o, k, o.type === 'soap' ? 1.5 : 1.8)) { o.gone = true; if (k.spin <= 0) hurt(k, o.own); }
+      if (o.type !== 'soap') for (const q of objs) if (q.type === 'soap' && !q.gone && !o.gone && near(o, q, 1.4)) o.gone = q.gone = true;
+    }
+    objs = objs.filter(o => !o.gone);
+    for (const o of boxes) { if (o.off > 0) { o.off -= dt; continue; } for (const k of karts) if (near(o, k, 1.7) && k.air < 2.4) { o.off = 1.6; puff(o.x, o.y + 1.2, o.z, 12, any(Math.random, ['#ff6a8a', '#ffd23c', '#5cc8ff']), .5, 8, .5); if (!k.item && !(k.roll > 0) && !k.done) { k.roll = k === me ? 1 : .6; if (k === me) SE.box(); } break; } }
+    for (const o of coins) { if (o.off > 0) { o.off -= dt; continue; } for (const k of karts) if (k.coin < 10 && near(o, k, 1.4) && k.air < 1.6) { o.off = 14; k.coin++; k.boost = Math.max(k.boost, .08); if (k === me) SE.coin(); break; } }
+    for (const o of bads) { o.d = Math.sin(raceT * o.sp + o.ph) * o.w; for (const k of karts) if (near(o, k, 1.7) && k.air < 1.6 && k.spin <= 0) hurt(k, null); }
+    for (const k of karts) if (k.roll > 0) { k.roll -= dt; if (k.roll <= 0) { k.roll = 0; give(k, roll(k)); } }
+  }
+  function bump() {                                            // 車どうしがぶつかると、おし合う
+    for (let i = 0; i < karts.length; i++) for (let j = i + 1; j < karts.length; j++) {
+      const a = karts[i], b = karts[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d > 1.9 || Math.abs(a.y - b.y) > 2 || d < .001) continue;
+      if (a.star > 0 && !(b.star > 0)) { hurt(b, a); continue; } if (b.star > 0 && !(a.star > 0)) { hurt(a, b); continue; } if (a.star > 0) continue;
+      const o = (1.9 - d) / 2, nx = dx / d, nz = dz / d; a.x -= nx * o; a.z -= nz * o; b.x += nx * o; b.z += nz * o; const side = k => nx * -Math.cos(k.yaw) + nz * Math.sin(k.yaw); a.push = clamp((a.push || 0) - side(a) * 2.4, -5, 5); b.push = clamp((b.push || 0) + side(b) * 2.4, -5, 5);
+      if ((a === me || b === me) && me.cool <= 0) { SE.bump(); buzz(20); me.cool = .35; }
+    }
+  }
+  const ranking = () => [...karts].sort((a, b) => (a.done && b.done ? a.done - b.done : a.done ? -1 : b.done ? 1 : b.prog - a.prog)).forEach((k, i) => { k.rank = i + 1; });
+  function finish() { ranking(); state = 'end'; endT = 0; me.endRank = me.rank; me.dr = 0; news(mode === 'time' ? 'ゴール！' : me.rank + '位でゴール！', 2.4); if (mode === 'time' || me.rank <= 3) SE.win(); else SE.lap(); buzz([40, 60, 40], true); }
+
+  // ===== 1コマ分の動き =====
+  function step(dt) {
+    clock += dt; shake = Math.max(0, shake - dt); rain = Math.max(0, rain - dt);
+    for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy -= 3 * dt; } if (parts.length) parts = parts.filter(p => p.t < p.life);
+    if (state === 'count') {
+      const c = Math.ceil(countT -= dt); if (c < lastCount && c > 0 && c < 4) { lastCount = c; news(c, .8, 'count'); SE.count(); }
+      if (inp.drift && !me.hold) me.hold = countT; if (!inp.drift) me.hold = 0;   // 「1」のときからドリフトを押すと、ロケットスタート
+      if (countT <= 0) { state = 'race'; news('スタート！', .9); SE.go(); buzz(50); if (me.hold > .1 && me.hold < 1.05) { dash(me, 1.2); news('ロケットスタート！', 1.1); } for (const k of karts) if (k.ai && Math.random() < .35) k.boost = .7; }
+      return;
+    }
+    if (state !== 'race' && state !== 'end') return;
+    raceT += dt; const auto = dev.auto || me.done;
+    for (const k of karts) drive(k, dt, k.ai || auto ? think(k, dt) : inp); bump(); things(dt); ranking();
+    if (inp.item) { inp.item = false; if (!me.done) useItem(me); }
+    if (mode === 'time' && state === 'race' && (traceT -= dt) <= 0) { traceT += .1; trace.push(Math.round(me.x * 10), Math.round(me.y * 10), Math.round(me.z * 10), Math.round(wrap(me.yaw - me.vis) * 100)); }
+    if (state === 'end' && (endT += dt) > 2.6 && !told) { told = true; results(); }
+  }
+
+  // ===== 画面にかく =====
+  const IDENT = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  function turnM(yaw, pitch, rollA, k) {                       // 向きを表す表（たて並び）
+    const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch), F = [sy * cp, sp, cy * cp], X = [cy, 0, -sy], Y = [F[1] * X[2] - F[2] * X[1], F[2] * X[0] - F[0] * X[2], F[0] * X[1] - F[1] * X[0]], c = Math.cos(rollA) * k, s = Math.sin(rollA) * k;
+    return [X[0] * c + Y[0] * s, X[1] * c + Y[1] * s, X[2] * c + Y[2] * s, Y[0] * c - X[0] * s, Y[1] * c - X[1] * s, Y[2] * c - X[2] * s, F[0] * k, F[1] * k, F[2] * k];
+  }
+  let view = null, eye = [0, 0, 0], drawn = 0;
+  function look(e, t, fov) {
+    const f = [t[0] - e[0], t[1] - e[1], t[2] - e[2]], l = Math.hypot(...f); for (let i = 0; i < 3; i++) f[i] /= l; const h = Math.hypot(f[0], f[2]), r = [-f[2] / h, 0, f[0] / h], u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]], k = 1 / Math.tan(fov / 2), a = W / H, n = .3, z = 900, A = (z + n) / (z - n), B = -2 * z * n / (z - n), d = v => -(v[0] * e[0] + v[1] * e[1] + v[2] * e[2]), kx = k / a;
+    view = new Float32Array([kx * r[0], k * u[0], A * f[0], f[0], kx * r[1], k * u[1], A * f[1], f[1], kx * r[2], k * u[2], A * f[2], f[2], kx * d(r), k * d(u), A * d(f) + B, d(f)]); eye = e; return { r, u, f, k };
+  }
+  let bound = null;
+  function thing(m, x, y, z, rot) { if (bound !== m) { bind(m.buf); bound = m; } gl.uniformMatrix3fv(PO.uR, false, rot || IDENT); gl.uniform3f(PO.uO, x, y, z); gl.drawArrays(gl.TRIANGLES, 0, m.n); drawn++; }
+  const seen = (x, y, z, r) => { const w = view[3] * x + view[7] * y + view[11] * z + view[15]; if (w < -r || w > 330) return false; const q = view[0] * x + view[4] * y + view[8] * z + view[12]; return Math.abs(q) < w + r * 2.5; };
+  function drawKart(k, a) {
+    if (!seen(k.x, k.y, k.z, 4)) return; if (k !== me && state !== 'menu' && Math.hypot(k.x - eye[0], k.z - eye[2]) < 4.2) return;   // カメラのすぐ前の車は、じゃまなのでかかない
+    if (k.rocket > 0) { thing(MESH.rocket, k.x, k.y + .2, k.z, turnM(k.yaw, k.pitch || 0, clock * 5, 1.25)); return; }
+    if (k.safe > 0 && k.spin <= 0 && Math.floor(clock * 14) % 2 && !calm) return;
+    const y = k.yaw - k.vis + (k.spin > 0 ? k.spin * 11.4 : 0), R = turnM(y, k.pitch || 0, k.tilt, 1); if (k.star > 0) { const c = Math.sin(clock * 9) * .5 + .5; gl.uniform4f(PO.uT, 1, c, .4, .35); }
+    if (k.slow > 0) gl.uniform4f(PO.uT, .3, .4, .7, .3); thing(KMESH[k.ch], k.x, k.y, k.z, R); const T = turnM(y - k.st * .4, k.pitch || 0, k.tilt, 1);
+    for (const [wx, wz, f] of [[-.78, .95, 1], [.78, .95, 1], [-.8, -.85, 0], [.8, -.85, 0]]) thing(MESH.wheel, k.x + R[0] * wx + R[3] * .36 + R[6] * wz, k.y + R[1] * wx + R[4] * .36 + R[7] * wz, k.z + R[2] * wx + R[5] * .36 + R[8] * wz, f ? T : R);
+    gl.uniform4f(PO.uT, 0, 0, 0, 0); if (k.slow > 0) thing(MESH.raincloud, k.x, k.y + 3.3, k.z);
+  }
+  function draw(dt) {
+    if (!TH || !W || !H) return; const f = me, tall = H > W; let info; drawn = 0;
+    if (state === 'menu' || !f) {                              // メニュー：車のまわりをゆっくり回る
+      const p = at(2, 0), a = calm ? .6 : clock * .35, off = $('panel').classList.contains('mid') ? 0 : 1, q = tall && off ? clamp(box$.offsetHeight / H, 0, .74) : 0, r = tall ? Math.max(7.5, 3.5 / (1.16 * (1 - q))) : 6.4; const e = [p.x + Math.sin(a) * r, p.y + 2.6, p.z + Math.cos(a) * r], fx = -Math.sin(a), fz = -Math.cos(a), sx = tall ? 0 : off * 3, dy = -q * r * .58;   // 箱にかくれないところに車が来るようにする
+
+      info = look([e[0] - fz * sx, e[1], e[2] + fx * sx], [p.x - fz * sx, p.y + 1 + dy, p.z + fx * sx], tall ? 1.05 : .85);
+    } else {
+      const back = tall ? 7.4 : 6.5, up = tall ? 3.7 : 3, dy = f.yaw - f.vis * .25, k = cam.snap ? 1 : 1 - Math.exp(-dt * 7.5); cam.yaw = cam.snap ? dy : cam.yaw + wrap(dy - cam.yaw) * k; const face = state === 'end' && endT > .8 ? Math.min(1, (endT - .8) / 1.4) * 2.5 : 0, yw = cam.yaw + face, gy = f.y - f.air * .55; cam.y = cam.snap ? gy : cam.y + (gy - cam.y) * (1 - Math.exp(-dt * 10));
+      cam.fov += ((tall ? 1.3 : 1.05) + (calm ? 0 : f.boost > 0 || f.rocket > 0 ? .17 : 0) - cam.fov) * (cam.snap ? 1 : Math.min(1, dt * 5)); cam.snap = false; const j = calm ? 0 : shake * .5, q = () => (Math.random() - .5) * j, pi = (f.pitch || 0) * back * .75;
+      info = look([f.x - Math.sin(yw) * back + q(), cam.y + up - (face ? 0 : pi) + q(), f.z - Math.cos(yw) * back], [f.x + Math.sin(yw) * 5, cam.y + 1.15 + (face ? 0 : (f.pitch || 0) * 5), f.z + Math.cos(yw) * 5], cam.fov);
+    }
+    gl.viewport(0, 0, cv.width, cv.height); const F = rgb(TH.fog); gl.clearColor(F[0], F[1], F[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const { r, u, f: d, k } = info, a = W / H; gl.disable(gl.DEPTH_TEST); gl.useProgram(PB.p); bind(tri2.buf); gl.uniform3f(PB.uX, r[0] * a / k, 0, r[2] * a / k); gl.uniform3f(PB.uY, u[0] / k, u[1] / k, u[2] / k); gl.uniform3f(PB.uZ, ...d); gl.uniform3f(PB.uT, ...rgb(TH.sky)); gl.uniform3f(PB.uF, ...F); gl.uniform3f(PB.uM, ...rgb(TH.hill)); gl.uniform4f(PB.uS, TH.stars || 0, TH.air ? 0 : 1, TH.night ? 0 : 1, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(PO.p); bound = null; gl.uniformMatrix4fv(PO.uV, false, view); gl.uniform3f(PO.uE, ...eye); gl.uniform3f(PO.uF, ...F); gl.uniform4f(PO.uG, TH.night ? 70 : 110, TH.night ? 300 : 340, TH.night || 1, TH.night ? 1 : 0); const hp = f && state !== 'menu' ? [f.x + Math.sin(f.yaw) * 13, f.y + 2, f.z + Math.cos(f.yaw) * 13] : [at(2, 0).x, at(2, 0).y + 3, at(2, 0).z]; gl.uniform3f(PO.uH, ...hp); gl.uniform1f(PO.uA, 1); gl.uniform4f(PO.uT, 0, 0, 0, 0);
+    thing(scene, 0, 0, 0); if (seaMesh) thing(seaMesh, eye[0] - eye[0] % 120, TH.sea[1] + (calm ? 0 : Math.sin(clock) * .12), eye[2] - eye[2] % 120);
+    if (state === 'menu' || !f) { const p = at(2, 0); drawKart({ ...Kart(S.char, 2, 0, false), y: p.y, yaw: p.yaw }, 1); shadows([{ x: p.x, z: p.z, s: 2, d: 0, r: 1.5 }]); weather(); return; }
+    for (const k2 of karts) drawKart(k2);
+    const spin = turnM(clock * 1.6, 0, 0, 1); for (const o of boxes) if (!(o.off > 0) && seen(o.x, o.y, o.z, 2)) thing(MESH.boxx, o.x, o.y + 1.45 + Math.sin(clock * 2.4 + o.d) * .15, o.z, spin);
+    const cs = turnM(clock * 2.6, 0, 0, 1); for (const o of coins) if (!(o.off > 0) && seen(o.x, o.y, o.z, 2)) thing(MESH.coin, o.x, o.y + .95, o.z, cs);
+    const rolls = /roll$|comet/.test(TH.bad); for (const o of bads) { const p = at(o.s, o.d), v = Math.cos(raceT * o.sp + o.ph) * o.sp * o.w; if (seen(p.x, p.y, p.z, 3)) thing(MESH[TH.bad], p.x, p.y + (TH.bad === 'ghost' ? .2 + Math.sin(clock * 3) * .2 : 0), p.z, rolls && !calm ? rollM(p.yaw, o.d / 1.2) : turnM(p.yaw + PI, 0, v * .02, 1)); o.x = p.x; o.z = p.z; }
+    for (const o of objs) { const p = at(o.s, o.d); o.x = p.x; o.z = p.z; if (seen(p.x, p.y, p.z, 2)) thing(MESH[o.type], p.x, p.y + (o.type === 'plane' ? .3 + Math.sin(clock * 8) * .1 : o.type === 'ball' ? Math.abs(Math.sin(o.t * 9)) * .7 : 0), p.z, turnM(p.yaw + (o.type === 'ball' ? o.t * 9 : 0), p.sl, 0, 1)); }
+    gl.enable(gl.BLEND);
+    if (ghost && state !== 'count') { const g = ghost.g, t = Math.min(raceT * 10, g.length / 4 - 1.01), i = Math.floor(t) * 4, w = t - Math.floor(t), m = o => mix(g[i + o], g[i + 4 + o], w) / 10; if (i >= 0 && g.length > i + 7) { gl.uniform1f(PO.uA, .42); thing(KMESH[ghost.ch] || KMESH[0], m(0), m(1), m(2), turnM(g[i + 3] / 100 + wrap((g[i + 7] - g[i + 3]) / 100) * w, 0, 0, 1)); gl.uniform1f(PO.uA, 1); } }
+    shadows([...karts.map(q => ({ x: q.x, z: q.z, s: q.s, d: q.d, r: 1.5 })), ...bads.map(o => ({ s: o.s, d: o.d, r: 1.2 }))]);
+    gl.uniform1f(PO.uA, .3); gl.depthMask(false); for (const q of karts) if (q.shield > 0) thing(MESH.bubble, q.x, q.y, q.z, turnM(clock, 0, 0, 1)); gl.depthMask(true); gl.uniform1f(PO.uA, 1); gl.disable(gl.BLEND); weather();
+  }
+  function rollM(yaw, a) { const s = Math.sin(a), c = Math.cos(a), X = [Math.cos(yaw), 0, -Math.sin(yaw)], F = [Math.sin(yaw), 0, Math.cos(yaw)]; return [X[0] * c, -s, X[2] * c, X[0] * s, c, X[2] * s, F[0], 0, F[2]]; }   // 横へ転がる向き（下の点を中心にしないよう、かく高さは変えない）
+  function shadows(list) { gl.enable(gl.BLEND); gl.depthMask(false); gl.uniform1f(PO.uA, .3); for (const q of list) { const p = at(q.s, q.d); if (seen(p.x, p.y, p.z, 2)) thing(MESH.shadow, p.x, p.y + .07, p.z, turnM(p.yaw, p.sl, 0, q.r)); } gl.uniform1f(PO.uA, 1); gl.depthMask(true); gl.disable(gl.BLEND); }
+  const FALL = { snow: ['#ffffff', .28, -5, .9], ember: ['#ffa03c', .22, 3, .9], dust: ['#ffffff', .12, 0, .7], rain: ['#8fc8ff', .2, -26, .7] }, flakes = Array.from({ length: 170 }, () => [Math.random(), Math.random(), Math.random()]);
+  function weather() {                                         // 小さな点（火花・けむり・雪など）を、まとめてかく
+    const A = []; for (const p of parts) A.push(p.x, p.y, p.z, p.size * (1 + p.t), 0, 0, p.c[0], p.c[1], p.c[2], (1 - p.t / p.life) * .85);
+    const w = rain > 0 && me && me.slow > 0 ? FALL.rain : FALL[TH.fall]; if (w) { const c = rgb(w[0]), t = calm ? 0 : clock, m = (v, s) => { v = (v % s + s) % s; return v; }; for (const [a, b, d] of flakes) A.push(eye[0] + m(a * 50 - eye[0] + Math.sin(t + a * 9) * 1.2, 50) - 25, eye[1] + m(b * 24 + t * w[2] * (.7 + a * .5) - eye[1], 24) - 10, eye[2] + m(d * 50 - eye[2], 50) - 25, w[1], 0, 0, c[0], c[1], c[2], w[3]); }
+    if (!A.length) return; gl.enable(gl.BLEND); gl.depthMask(false); gl.useProgram(PP.p); gl.bindBuffer(gl.ARRAY_BUFFER, dots); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(A), gl.DYNAMIC_DRAW); bind(dots); gl.uniformMatrix4fv(PP.uV, false, view); gl.uniform1f(PP.uK, cv.height / Math.tan(cam.fov / 2) * .5); gl.drawArrays(gl.POINTS, 0, A.length / 10); gl.depthMask(true); gl.disable(gl.BLEND);
+  }
+
+  // ===== レース中の文字と地図 =====
+  const tm = t => { t = Math.max(0, t); const c = Math.floor(t * 100 + 1e-6); return Math.floor(c / 6000) + ':' + String(Math.floor(c / 100) % 60).padStart(2, '0') + '.' + String(c % 100).padStart(2, '0'); };
+  const put2 = (id, t) => { const e = $(id); if (e.dataset.t !== String(t)) { e.dataset.t = t; e.innerHTML = t; } };
+  let mapBack = null, spinI = 0;
+  function slot() { const id = me && me.item, h = id ? ITEMS[id].svg + (me.n > 1 ? '<b>' + me.n + '</b>' : '') : ''; put2('slot', h); put2('itemB', h || 'アイテム'); }
+  function hud() {
+    if (!me) return; put2('rank', mode === 'time' ? '' : me.rank + '<small>位</small>'); put2('lap', Math.min(LAPS, me.lap) + ' / ' + LAPS + ' 周'); put2('time', tm(me.done || raceT)); put2('coin', me.coin); $('warn').hidden = !(me.wrong > 1.2);
+    if (me.roll > 0) { const a = Object.keys(ITEMS), h = ITEMS[a[Math.floor(clock * 12) % a.length]].svg; put2('slot', h); put2('itemB', h); } else slot(); $('driftB').classList.toggle('on', inp.drift); drawMap();
+  }
+  function drawMap(fresh) {
+    const c = $('map'), g = c.getContext('2d'), P = (x, z) => [mapK.x - x * mapK.k, mapK.y - z * mapK.k];
+    if (fresh) { mapBack = document.createElement('canvas'); mapBack.width = mapBack.height = 208; const b = mapBack.getContext('2d'); b.lineJoin = 'round'; for (const [w, s] of [[17, 'rgba(12,18,40,.75)'], [10, '#ffffff']]) { b.lineWidth = w; b.strokeStyle = s; b.beginPath(); TR.forEach((t, i) => { const p = P(t.x, t.z); i ? b.lineTo(...p) : b.moveTo(...p); }); b.closePath(); b.stroke(); } const p = P(TR[0].x, TR[0].z); b.fillStyle = '#e8443a'; b.fillRect(p[0] - 9, p[1] - 3, 18, 6); }
+    g.clearRect(0, 0, 208, 208); g.drawImage(mapBack, 0, 0); for (const k of [...karts].sort((a, b) => (a === me) - (b === me))) { const p = P(k.x, k.z), m = k === me; g.fillStyle = k.c.kart; g.strokeStyle = m ? '#ffe04a' : '#1c2030'; g.lineWidth = m ? 5 : 2; g.beginPath(); g.arc(p[0], p[1], m ? 11 : 7, 0, 7); g.fill(); g.stroke(); }
+  }
+
+  // ===== 操作：スマホ・キーボード・コントローラーを、1つの inp にまとめる =====
+  const keys = {}, touch = { id: null, x0: 0, y0: 0, x: 0, y: 0, on: false, drift: false }, padB = {}; let kst = 0;
+  const playing = () => (state === 'race' || state === 'count' || state === 'end') && !paused && !dev.open && $('panel').hidden;
+  function touchUI(on) { touch.on = on; for (const i of ['driftB', 'itemB']) $(i).hidden = !on; $('stickHint').hidden = !on; $('slot').hidden = on; }
+  touchUI(matchMedia('(pointer:coarse)').matches);
+  function controls(dt) {
+    const l = keys.ArrowLeft || keys.KeyA, r = keys.ArrowRight || keys.KeyD, want = (r ? 1 : 0) - (l ? 1 : 0); let st, br = keys.ArrowDown || keys.KeyS, dr = keys.Space;
+    kst += clamp(want - kst, -dt * (want && want * kst >= 0 ? 6.5 : 13), dt * (want && want * kst >= 0 ? 6.5 : 13)); st = kst;   // キーは、押した長さで少しずつ大きく曲がる
+    if (touch.id !== null) { const x = clamp((touch.x - touch.x0) / 46, -1, 1); st = Math.abs(x) < .1 ? 0 : Math.sign(x) * Math.pow((Math.abs(x) - .1) / .9, 1.15); br = br || touch.y - touch.y0 > 58; }
+    const g = navigator.getGamepads ? [...navigator.getGamepads()].find(q => q && q.connected) : null;
+    if (g) { const b = i => !!(g.buttons[i] && g.buttons[i].pressed), x = (g.axes[0] || 0) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0); if (Math.abs(x) > .14) st = clamp(x, -1, 1); dr = dr || b(0) || b(5) || b(7); br = br || b(1); const it = b(2) || b(3) || b(4) || b(6), ps = b(9); if (it && !padB.i && playing()) inp.item = true; if (ps && !padB.p) pause(); padB.i = it; padB.p = ps; }
+    inp.steer = st; inp.brake = !!br; inp.drift = !!(dr || touch.drift);
+  }
+  addEventListener('keydown', e => {
+    if (dev.open || e.metaKey || e.ctrlKey) return; if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'race' || state === 'count') { e.preventDefault(); pause(); } return; }
+    if (!playing()) return; if (/^(Arrow|Space|Shift|Enter|Key[ADSXZ])/.test(e.code)) e.preventDefault(); if (!e.repeat && /^(Shift|KeyX|KeyZ|Enter|ArrowUp)/.test(e.code)) inp.item = true; keys[e.code] = true; if (touch.on && !e.repeat) touchUI(false); wake();
+  });
+  addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+  const fld = $('field');
+  fld.addEventListener('pointerdown', e => {
+    wake(); if (!playing() || e.target.closest('button')) return; if (e.pointerType !== 'mouse') { if (!touch.on) touchUI(true); } else return; const b = fld.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (touch.id !== null || x > b.width * .62) return;
+    touch.id = e.pointerId; touch.x0 = touch.x = x; touch.y0 = touch.y = y; try { fld.setPointerCapture(e.pointerId); } catch (err) {} const s = $('stick'); s.hidden = false; $('stickHint').hidden = true; stickAt();
+  });
+  function stickAt() { const s = $('stick'), dx = clamp(touch.x - touch.x0, -46, 46), dy = clamp(touch.y - touch.y0, 0, 46); s.style.left = touch.x0 + 'px'; s.style.top = touch.y0 + 'px'; s.firstElementChild.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; }
+  fld.addEventListener('pointermove', e => { if (e.pointerId !== touch.id) return; const b = fld.getBoundingClientRect(); touch.x = e.clientX - b.left; touch.y = e.clientY - b.top; const o = touch.x - touch.x0; if (Math.abs(o) > 58) touch.x0 = touch.x - Math.sign(o) * 58; stickAt(); });   // 指が遠くへ行ったら、まん中もついてくる（反対へすぐ切りかえせる）
+  const lift = e => { if (e.pointerId === touch.id) { touch.id = null; $('stick').hidden = true; } }; for (const n of ['pointerup', 'pointercancel']) addEventListener(n, lift);
+  for (const n of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture']) $('driftB').addEventListener(n, e => { touch.drift = n === 'pointerdown'; if (touch.drift) { wake(); try { e.target.setPointerCapture(e.pointerId); } catch (err) {} } });
+  $('itemB').addEventListener('pointerdown', () => { wake(); if (playing()) inp.item = true; });
+  function letGo() { for (const k in keys) keys[k] = false; touch.id = null; touch.drift = false; $('stick').hidden = true; kst = 0; inp.item = false; }
+
+  // ===== メニュー =====
+  const box$ = $('box'), panel = $('panel');
+  function show(html, mid) { panel.className = mid ? 'mid' : ''; box$.innerHTML = html; panel.hidden = false; box$.scrollTop = 0; letGo(); $('money').textContent = S.money.toLocaleString('ja-JP'); }
+  const on = (sel, f) => box$.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => { wake(); f(b); }));
+  const seg = (name, list, now) => '<div class="seg" role="group">' + list.map((t, i) => '<button data-' + name + '="' + i + '" aria-pressed="' + (i === now) + '">' + t + '</button>').join('') + '</div>';
+  function toMenu() { state = 'menu'; paused = false; cup = null; me = null; karts = []; objs = []; parts = []; $('hud').hidden = true; $('head').hidden = false; resize(); }
+  function home() {
+    toMenu(); build(laid < 0 ? 0 : laid);
+    show('<h1>どたばたカート</h1><p>ドリフトとアイテムで、1位をねらいましょう。</p><button class="go" data-a="cup">カップ戦<small>4つのコースの合計点で競います</small></button><div class="two"><button class="go sub" data-a="free">1レース</button><button class="go sub" data-a="time">タイムアタック</button><button class="go plain" data-a="gar">キャラと車</button><button class="go plain" data-a="set">操作と設定</button></div>');
+    on('[data-a]', b => ({ cup: cups, free: () => courses('free'), time: () => courses('time'), gar: garage, set: settings })[b.dataset.a]());
+  }
+  const lvSeg = () => '<span class="lab">むずかしさ</span>' + seg('lv', LEVELS.map(l => l[0]), S.lv);
+  const medal = p => p === undefined ? 'まだ' : p === 1 ? '優勝' : p + '位';
+  function cups() {
+    show('<h2>カップ戦</h2>' + lvSeg() + CUPS.map((n, i) => '<button class="go' + (openCup(i) ? '' : ' plain') + '" data-c="' + i + '"' + (openCup(i) ? '' : ' disabled') + '>' + n + '<small>' + (openCup(i) ? '最高：' + medal(S.cup[S.lv + '-' + i]) : CUPS[i - 1] + 'で3位までに入ると開きます') + '</small></button>').join('') + '<button class="go plain" data-b>もどる</button>');
+    on('[data-lv]', b => { S.lv = +b.dataset.lv; save(); cups(); }); on('[data-b]', home);
+    on('[data-c]', b => { const o = CHARS.map((_, i) => i).filter(i => i !== S.char); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } cup = { c: +b.dataset.c, r: 0, cars: [S.char, ...o.slice(0, 7)].map(ch => ({ ch, pt: 0 })) }; begin('cup', cup.c * 4); });
+  }
+  function courses(m) {
+    show('<h2>' + (m === 'time' ? 'タイムアタック' : '1レース') + '</h2>' + (m === 'time' ? '<p>1人で3周の速さをはかります。自分の最高記録が、すけた車で一緒に走ります。</p>' : lvSeg()) + '<div class="grid">' + COURSES.map((c, i) => { const o = openCup(i >> 2), r = S.rec[i]; return '<button class="pick" data-c="' + i + '"' + (o ? '' : ' disabled') + '>' + (o ? c.name : '？？？') + '<small>' + (!o ? CUPS[i >> 2] : m === 'time' ? (r ? tm(r.t) : '記録なし') : CUPS[i >> 2]) + '</small></button>'; }).join('') + '</div><button class="go plain" data-b>もどる</button>');
+    on('[data-lv]', b => { S.lv = +b.dataset.lv; save(); courses(m); }); on('[data-b]', home); on('[data-c]', b => begin(m, +b.dataset.c));
+  }
+  function garage() {
+    const c = CHARS[S.char], top = box$.scrollTop, stat = ['最高速度', '加速', '曲がりやすさ', 'ダッシュ'], base = [c.spd, c.acc, c.trn, 0];
+    show('<h2>' + c.name + '（' + c.kind + '）</h2><div class="grid chars">' + CHARS.map((q, i) => '<button class="pick" data-c="' + i + '" aria-pressed="' + (i === S.char) + '">' + q.name + '<small>' + (hasChar(i) ? q.kind : q.cost + '枚') + '</small></button>').join('') + '</div><p id="say" role="status"></p>' + stat.map((t, i) => '<div class="bar"><span>' + t + '</span><i style="--v:' + (38 + base[i] * 7 + S.up[i] * 9) + '"></i><button data-u="' + i + '"' + (S.up[i] > 4 ? ' disabled' : '') + '>' + (S.up[i] > 4 ? '最大' : '強化 ' + COST[S.up[i]] + '枚') + '</button></div>').join('') + '<p>車の強化は、どのキャラにも効きます。コインはレースでもらえます。</p><button class="go plain" data-b>もどる</button>');
+    box$.scrollTop = top; const say = t => { $('say').textContent = t; };
+    on('[data-b]', home); on('[data-u]', b => { const i = +b.dataset.u, p = COST[S.up[i]]; if (S.money < p) { say('コインがあと' + (p - S.money) + '枚必要です'); SE.no(); return; } S.money -= p; S.up[i]++; save(); SE.got(); garage(); say(stat[i] + 'が上がりました！'); });
+    on('[data-c]', b => { const i = +b.dataset.c, q = CHARS[i]; if (!hasChar(i)) { if (S.money < q.cost) { say(q.name + 'まで、コインがあと' + (q.cost - S.money) + '枚必要です'); SE.no(); return; } S.money -= q.cost; S.own.push(i); SE.win(); } S.char = i; save(); garage(); });
+  }
+  function settings(back) {
+    const again = () => settings(back);
+    show('<h2>操作と設定</h2><table class="keys"><tr><td></td><td>スマホ</td><td>パソコン</td></tr><tr><td>曲がる</td><td>左の親指を左右に</td><td>← →／A D</td></tr><tr><td>ドリフト</td><td>右下の大ボタン</td><td>スペース</td></tr><tr><td>アイテム</td><td>その左上のボタン</td><td>Shift／X</td></tr><tr><td>ブレーキ</td><td>左の親指を下へ</td><td>↓／S</td></tr></table><p>アクセルは自動です。ドリフトを押したまま曲がり、火花の色が変わってからはなすと、ダッシュします（青→オレンジ→ピンク）。カウントの「1」でドリフトを押すと、ロケットスタートです。</p><span class="lab">曲がりやすさ</span>' + seg('f', ['ゆるやか', 'ふつう', 'きびきび'], S.feel) + '<span class="lab">コースから外れにくくする手助け</span>' + seg('h', ['あり', 'なし'], S.help ? 0 : 1) + '<h2>アイテム</h2><table>' + Object.values(ITEMS).map(i => '<tr><td style="width:46px"><span style="display:block;width:38px;background:#33415f;border-radius:10px">' + i.svg + '</span></td><td style="text-align:left;white-space:normal"><b>' + i.name + '</b><br>' + i.memo + '</td></tr>').join('') + '</table><button class="go plain" data-b>もどる</button>', !!back);
+    const keep = f => b => { const t = box$.scrollTop; f(b); save(); again(); box$.scrollTop = t; }; on('[data-f]', keep(b => { S.feel = +b.dataset.f; if (me) me.turn = TURN * (1 + me.c.trn * .035 + S.up[2] * .03) * [.86, 1, 1.16][S.feel]; })); on('[data-h]', keep(b => { S.help = b.dataset.h === '0'; })); on('[data-b]', back || home);
+  }
+  function pause() {
+    if (paused) { resume(); return; } if (state !== 'race' && state !== 'count') return; paused = true;
+    show('<h2>一時停止</h2><button class="go" data-a="go">続ける</button>' + (cup ? '' : '<button class="go sub" data-a="re">最初からやり直す</button>') + '<button class="go plain" data-a="set">操作と設定</button><button class="go plain" data-a="end">やめる' + (cup ? '<small>カップ戦の成績は残りません</small>' : '') + '</button>', true);
+    on('[data-a]', b => ({ go: resume, re: () => begin(mode, course), set: () => settings(() => { paused = false; pause(); }), end: home })[b.dataset.a]());
+  }
+  function resume() { paused = false; panel.hidden = true; }
+  $('pauseB').addEventListener('click', pause);
+  function results() {
+    if (mode === 'time') {
+      const old = S.rec[course], t = me.done, best = !old || t < old.t; if (best && !dev.used) S.rec[course] = { t, l: Math.min(...me.laps), ch: S.char, g: trace.length < 9000 ? trace : [] }; S.money += dev.used ? 0 : 15; save();
+      show('<h2>' + COURSES[course].name + '</h2><p class="go plain" style="padding-top:10px"><span style="font-size:30px">' + tm(t) + '</span><small>' + (best ? old ? '新記録！ 前より ' + (old.t - t).toFixed(2) + '秒速くなりました' : '初めての記録です' : '最高記録は ' + tm(old.t)) + '</small></p><table>' + me.laps.map((l, i) => '<tr><td>' + (i + 1) + '周目</td><td>' + tm(l) + '</td></tr>').join('') + '</table><button class="go" data-a="re">もう一度</button><button class="go plain" data-a="b">コースを選ぶ</button><button class="go plain" data-a="h">最初の画面へ</button>', true);
+      on('[data-a]', b => ({ re: () => begin('time', course), b: () => { toMenu(); courses('time'); }, h: home })[b.dataset.a]()); return;
+    }
+    ranking(); const list = [...karts].sort((a, b) => a.rank - b.rank), pay = Math.round(PRIZE[me.rank - 1] * [.8, 1, 1.3][S.lv]) + me.coin; if (!dev.used) S.money += pay; const row = (p, k, v) => '<tr' + (k === S.char ? ' class="me"' : '') + '><td>' + p + '位</td><td>' + CHARS[k].name + '</td><td>' + v + '</td></tr>';
+    if (cup) for (const k of karts) cup.cars.find(c => c.ch === k.ch).pt += POINTS[k.rank - 1]; save(); let h = '<h2>' + COURSES[course].name + '</h2><table>' + list.map(k => row(k.rank, k.ch, cup ? '+' + POINTS[k.rank - 1] + '点' : k.done ? tm(k.done) : '走行中')).join('') + '</table><p>コインを<b>' + pay + '枚</b>もらいました。</p>';
+    if (!cup) { show(h + '<button class="go" data-a="re">もう一度</button><button class="go plain" data-a="b">コースを選ぶ</button><button class="go plain" data-a="h">最初の画面へ</button>', true); on('[data-a]', b => ({ re: () => begin('free', course), b: () => { toMenu(); courses('free'); }, h: home })[b.dataset.a]()); return; }
+    show(h + '<button class="go" data-n>合計点を見る</button>', true); on('[data-n]', total);
+  }
+  function total() {
+    cup.r++; const last = cup.r > 3, list = [...cup.cars].sort((a, b) => b.pt - a.pt || (b.ch === S.char) - (a.ch === S.char)), p = list.findIndex(c => c.ch === S.char) + 1; let more = '';
+    if (last) { const key = S.lv + '-' + cup.c, was = openCup(cup.c + 1), bonus = [150, 100, 70][p - 1] || 30; if (!dev.used) { S.cup[key] = Math.min(S.cup[key] || 9, p); S.money += bonus; } save(); if (p <= 3) SE.win(); more = '<p><b>' + (p === 1 ? '優勝です！おめでとうございます！' : '合計' + p + '位でした。') + '</b><br>ごほうびのコイン ' + bonus + '枚' + (cup.c < 2 && !was && openCup(cup.c + 1) ? '<br>「' + CUPS[cup.c + 1] + '」が開きました！' : '') + '</p>'; }
+    show('<h2>' + CUPS[cup.c] + (last ? ' 結果発表' : '（' + cup.r + ' / 4）') + '</h2><table>' + list.map((c, i) => '<tr' + (c.ch === S.char ? ' class="me"' : '') + '><td>' + (i + 1) + '位</td><td>' + CHARS[c.ch].name + '</td><td>' + c.pt + '点</td></tr>').join('') + '</table>' + more + (last ? '<button class="go" data-a="h">最初の画面へ</button>' : '<button class="go" data-a="n">次は「' + COURSES[cup.c * 4 + cup.r].name + '」</button><button class="go plain" data-a="h">やめる<small>カップ戦の成績は残りません</small></button>'), true);
+    on('[data-a]', b => b.dataset.a === 'n' ? begin('cup', cup.c * 4 + cup.r) : home());
+  }
+
+  // ===== 画面の大きさと、毎コマのくり返し =====
+  let sharp = Math.min(2, devicePixelRatio || 1), slowN = 0;
+  function resize() { const r = fld.getBoundingClientRect(); W = r.width; H = r.height; const w = Math.max(1, Math.round(W * sharp)), h = Math.max(1, Math.round(H * sharp)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
+  new ResizeObserver(resize).observe(fld);
+  let last = 0, left = 0;
+  function tick(dt) {                                          // 動きは、いつも1/60秒ずつ進める（画面の速さがちがっても同じ走りになる）
+    const run = !paused && !dev.open; controls(dt); if (run) { left = Math.min(left + dt, .1); while (left >= 1 / 60) { step(1 / 60); left -= 1 / 60; } if (newsT > 0 && (newsT -= dt) <= 0) $('news').className = ''; }
+    if (eng && ac) { const go = run && me && (state === 'race' || state === 'count') && S.snd, v = me ? Math.abs(me.v) : 0, f = 48 + v * 3.6 + (me && me.boost > 0 ? 22 : 0); eng.v.gain.setTargetAtTime(go ? .03 : 0, ac.currentTime, .06); eng.o.frequency.setTargetAtTime(f, ac.currentTime, .05); eng.o2.frequency.setTargetAtTime(f * .5, ac.currentTime, .05); eng.f.frequency.setTargetAtTime(260 + v * 14, ac.currentTime, .05); }
+    if (state === 'menu') clock += 0; draw(run ? dt : 0); if (state !== 'menu') hud();
+  }
+  function frame(now) {
+    const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; tick(dt);
+    if (state === 'race' && !paused) { slowN = dt > .026 ? slowN + 1 : Math.max(0, slowN - .5); if (slowN > 45 && sharp > 1) { sharp = Math.max(1, sharp - .35); slowN = 0; resize(); } }   // 動きが重い機種では、絵の細かさを下げて軽くする
+    requestAnimationFrame(frame);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); letGo(); if (!paused) pause(); if (ac) ac.suspend(); } else if (ac) ac.resume(); });
+  addEventListener('pagehide', save); cv.addEventListener('webglcontextlost', () => location.reload());
+  for (const k of ['snd', 'vib', 'mus']) { const sh = () => $(k).setAttribute('aria-pressed', String(S[k])); $(k).addEventListener('click', () => { S[k] = !S[k]; save(); sh(); wake(); if (k === 'vib') buzz(30, true); }); sh(); }
+
+  // スマホで画面がズームしないようにする（2本指で広げる動き、2回たたき、長押しの虫めがね）
+  for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+  for (const el of [cv]) el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+
+  // ---- ひみつのメニュー（タイトル、またはレース中の順位・時間をすばやく7回押すと出る） ----
+  const WORD = '9eba7ddb411e63b259165d5b62ff43049735c81d48afd15cc2bfa5a86ebb5738';   // 合言葉そのものは書かず、読めない形にしたものとくらべる（全部のゲームで同じ合言葉）
+  let taps = [], unlocked = false;
+  function devShow() {
+    $('devLock').hidden = unlocked; $('devMenu').hidden = !unlocked;
+    if (!dev.open) { dev.open = true; $('dev').showModal(); }
+    (unlocked ? $('devClose') : $('devWord')).focus();
+  }
+  document.addEventListener('click', e => {
+    if (dev.open || !e.target.closest('h1, #rank, #info')) return;
+    const now = Date.now();
+    taps = taps.filter(t => now - t < 3000).concat(now);
+    if (taps.length >= 7) { taps = []; devShow(); }
+  });
+  $('devLock').addEventListener('submit', async e => {
+    e.preventDefault();
+    let hash = '';
+    try {
+      const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sora:' + $('devWord').value.trim().toLowerCase()));
+      hash = Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('');
+    } catch (err) {}
+    $('devWord').value = '';
+    if (hash === WORD) { unlocked = true; $('devMsg').textContent = ''; devShow(); }
+    else $('devMsg').textContent = '合言葉がちがいます。';
+  });
+  $('dev').addEventListener('close', () => { dev.open = false; $('devMsg').textContent = ''; });
+  $('devClose').addEventListener('click', () => $('dev').close());
+  function devButton(row, name, act) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+    b.addEventListener('click', act); $(row).append(b); return b;
+  }
+  COURSES.forEach((c, i) => devButton('devWarp', c.name, () => { devUse(); cup = null; $('dev').close(); begin('free', i); }));
+  for (const k in ITEMS) devButton('devItem', ITEMS[k].name, () => { devUse(); if (me && state === 'race') give(me, k); $('dev').close(); });
+  devButton('devGive', 'コイン+1000', () => { devUse(); S.money += 1000; $('money').textContent = S.money.toLocaleString('ja-JP'); });
+  devButton('devGive', '全部開く', () => { devUse(); for (let i = 0; i < 3; i++) S.cup['1-' + i] = 1; S.own = CHARS.map((_, i) => i); if (state === 'menu') home(); });
+  devButton('devGive', '次の周へ', () => { devUse(); if (me && state === 'race') me.prog += N; $('dev').close(); });
+  for (const [id, key] of [['devAuto', 'auto'], ['devStar', 'star'], ['devInf', 'inf'], ['devFast', 'fast']]) $(id).addEventListener('change', e => { devUse(); dev[key] = e.target.checked; });
+  $('devBack').addEventListener('click', () => location.reload());
+
+  resize();
+  let ok = false; if (gl) { try { setup(); ok = true; } catch (e) { console.error(e); } }
+  if (ok) { home(); requestAnimationFrame(frame); } else show('<h2>この端末では動きません</h2><p>立体の絵を出す機能（WebGL）が使えないようです。別のブラウザで開いてみてください。</p>', true);
+}
+</script>
+</body>
+</html>

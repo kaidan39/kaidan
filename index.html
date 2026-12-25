@@ -152,6 +152,19 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
       <span class="best">クリア <b id="bestDoko">0</b> / 100 面</span>
     </div>
   </a>
+  <a class="game" href="kart/">
+    <svg class="icon" viewBox="0 0 88 88" aria-hidden="true">
+      <defs><clipPath id="kart"><rect width="88" height="88" rx="18"/></clipPath></defs>
+      <g clip-path="url(#kart)"><rect width="88" height="88" fill="#58b8f0"/><path d="M0 46h88v42H0z" fill="#f3dfa6"/><path d="M36 46h16l30 42H6z" fill="#6b7280"/><path d="M42.500 48h3l1 8h-5zM41 62h6l2 12H39z" fill="#fff"/>
+      <rect x="16" y="50" width="14" height="22" rx="5" fill="#22252e"/><rect x="58" y="50" width="14" height="22" rx="5" fill="#22252e"/><path d="M28 48h32l5 20H23z" fill="#e8443a"/><rect x="21" y="64" width="46" height="8" rx="4" fill="#ff7a6a"/>
+      <path d="M31 24l2-13 9 8zM57 24l-2-13-9 8z" fill="#f0923a"/><circle cx="44" cy="31" r="15" fill="#fff4e2"/><circle cx="38" cy="30" r="2.500" fill="#1c2030"/><circle cx="50" cy="30" r="2.500" fill="#1c2030"/><ellipse cx="44" cy="37" rx="2.500" ry="1.800" fill="#2a2430"/><circle cx="32" cy="58" r="3.500" fill="#fffbd0"/><circle cx="56" cy="58" r="3.500" fill="#fffbd0"/></g>
+    </svg>
+    <div>
+      <h2>どたばたカート</h2>
+      <p class="desc">ドリフトとアイテムで競う、立体のレースです。12のコースを、8台で走ります。</p>
+      <span class="best">優勝 <b id="bestKart">0</b> / 9</span>
+    </div>
+  </a>
 </main>
 <script>
   // それぞれのゲームのさいこう記録（このブラウザに残っているもの）を表示する
@@ -165,11 +178,12 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
   show('bestHana', 'hana-stage');
   show('bestYoru', 'yoru-night');
   show('bestDoko', 'doko-stage');
+  show('bestKart', 'kart-win');
   // ころころ大宇宙の記録は「19.5万km」のような文字なので、そのまま表示する
   const showText = (id, key) => { try { document.getElementById(id).textContent = localStorage.getItem(key) || 'まだありません'; } catch (e) {} };
   showText('bestKoro', 'korokoro-best');
   // ゲームからもどったとき（ブラウザの「戻る」も）に記録を新しくする
-  addEventListener('pageshow', () => { show('bestSora', 'sora-kaidan-best'); show('bestIro', 'iro-wake-best'); show('bestKari', 'zakuzaku-count'); show('bestUmi', 'shinkai-kinds'); show('bestHana', 'hana-stage'); show('bestYoru', 'yoru-night'); show('bestDoko', 'doko-stage'); showText('bestKoro', 'korokoro-best'); });
+  addEventListener('pageshow', () => { show('bestSora', 'sora-kaidan-best'); show('bestIro', 'iro-wake-best'); show('bestKari', 'zakuzaku-count'); show('bestUmi', 'shinkai-kinds'); show('bestHana', 'hana-stage'); show('bestYoru', 'yoru-night'); show('bestDoko', 'doko-stage'); show('bestKart', 'kart-win'); showText('bestKoro', 'korokoro-best'); });
 </script>
 </body>
 </html>
