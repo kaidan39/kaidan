@@ -168,6 +168,7 @@ body{touch-action:pan-y}
     bait: { name: 'よいえさ', cost: [40, 130, 400, 1200, 3500, 9000, 20000, 40000, 70000], note: n => n ? '寄ってくる力 ' + n : '魚が寄ってくる' }
   };
   const ZONES = [[0, '浅い海'], [45, 'サンゴ礁'], [130, '暗い海'], [250, '深海'], [430, '海の底の遺跡'], [600, '光る海溝']];
+  const SINK = 4;            // 落とすときに長押しすると、何倍の速さでしずむか
   const RUSH = 12;           // もうつれないとき（針がいっぱい・上に何もいない）に、上がる速さを何倍にするか
   // 1回つりに行くごとに、特別なものが1つまぎれこむ確率（5＝激レア、6＝伝説、7＝幻）
   const CHANCE = { 5: 1 / 100, 6: 1 / 300, 7: 1 / 1000 };
@@ -465,6 +466,7 @@ body{touch-action:pan-y}
   }
   function drop() {
     if (state !== 'dock') return;
+    hold = keyDown = false; sink = 1;
     wake(); splash(); buzz(20);
     stock(); caught = []; pops = []; fx = []; hook.d = 0; rush = 1; hook.x = hook.aim = W / 2; zoneShown = ''; zoneT = 9;
     state = 'down'; showUI();
@@ -540,15 +542,18 @@ body{touch-action:pan-y}
 
   // ===== 指・キー =====
   const aim = e => { hook.aim = Math.max(14, Math.min(W - 14, e.clientX - cv.getBoundingClientRect().left)); };
-  cv.addEventListener('pointerdown', e => { if (state !== 'dock') { wake(); aim(e); try { cv.setPointerCapture(e.pointerId); } catch (err) {} } });
+  cv.addEventListener('pointerdown', e => { if (state !== 'dock') { wake(); aim(e); hold = true; holdT = 0; try { cv.setPointerCapture(e.pointerId); } catch (err) {} } });
   cv.addEventListener('pointermove', e => { if (state !== 'dock' && (e.pointerType === 'mouse' || e.buttons || e.pressure)) aim(e); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, () => { hold = false; });
+  addEventListener('blur', () => { hold = keyDown = false; });
   document.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => {
     if ($('book').open || dev.open) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { keyDir = e.key === 'ArrowLeft' ? -1 : 1; e.preventDefault(); }
+    else if (e.key === 'ArrowDown') { keyDown = true; e.preventDefault(); }
     else if (e.key === ' ' && !e.repeat && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); if (state === 'dock') drop(); else turn(); }
   });
-  addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') keyDir = 0; });
+  addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') keyDir = 0; if (e.key === 'ArrowDown') keyDown = false; });
 
   // ===== 絵：生き物（右向き。s＝体の長さの半分） =====
   const T = Math.PI * 2;
@@ -846,7 +851,10 @@ body{touch-action:pan-y}
     if (state !== 'dock') {
       if (keyDir) hook.aim = Math.max(14, Math.min(W - 14, hook.aim + keyDir * 420 * dt));
       hook.x += (hook.aim - hook.x) * Math.min(1, dt * 11);
-      if (state === 'down') { hook.d += Math.min(42, 16 + hook.d * .1) * dt; if (hook.d >= max()) { hook.d = max(); turn(); } }
+      if (hold) holdT += dt;
+      const fast = state === 'down' && (keyDown || hold && holdT > .18);   // ちょっとさわっただけでは速くしない
+      sink += ((fast ? SINK : 1) - sink) * Math.min(1, dt * (fast ? 6 : 14));
+      if (state === 'down') { hook.d += Math.min(42, 16 + hook.d * .1) * sink * dt; if (hook.d >= max()) { hook.d = max(); turn(); } }
       else {
         const full = caught.length >= HOOK[S.hook], ahead = f => !f.gone && f.d < hook.d + 3;   // ahead＝これから通るところにいる
         const none = full ? !fish.some(f => f.f.rare && ahead(f) && f.d > hook.d - 30) : !fish.some(ahead);   // 激レアから上は、いっぱいでもつれるので、近くにいるときは速くしない
@@ -874,9 +882,10 @@ body{touch-action:pan-y}
     for (const e of fx) e.t += dt; fx = fx.filter(e => e.t < FX_LEN[e.tier]);
     const goal = state === 'dock' ? -H * .5 : Math.max(-H * .5, hook.d * PX - H * (state === 'down' ? .36 : .6));
     cam += (goal - cam) * Math.min(1, dt * 5);
+    if (state === 'down') cam = Math.max(cam, goal - H * .3);  // 速くしずんでも、針が画面から出ないように
     if (state === 'up') cam = Math.min(cam, goal + H * .3);   // 速く上がっても、針が画面から出ないように
   }
-  let last = 0, rush = 1;
+  let last = 0, rush = 1, sink = 1, hold = false, holdT = 0, keyDown = false;
   function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (W) { if (!$('book').open && !dev.open) update(dt); draw(); } requestAnimationFrame(frame); }
 
   // ===== 図鑑 =====
@@ -951,7 +960,7 @@ body{touch-action:pan-y}
   for (const [id, key] of [['devRare', 'rare'], ['devLegend', 'legend'], ['devMyth', 'myth'], ['devAuto', 'auto']]) $(id).addEventListener('change', e => { devUse(); dev[key] = e.target.checked; });
   $('devBack').addEventListener('click', () => location.reload());
 
-  $('box').innerHTML = '<h1>深海つり</h1><p>針をおろして、引き上げるときに指を左右に動かすと、当たった魚がつれます。<br>糸を長くして、海の底をめざしましょう。</p>'; addGo('針をおろす');
+  $('box').innerHTML = '<h1>深海つり</h1><p>針をおろして、引き上げるときに指を左右に動かすと、当たった魚がつれます。<br>落とす間は、長押しで速くなります。<br>糸を長くして、海の底をめざしましょう。</p>'; addGo('針をおろす');
   resize(); showUI(); requestAnimationFrame(frame);
 }
 </script>
