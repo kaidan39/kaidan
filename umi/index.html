@@ -168,6 +168,7 @@ body{touch-action:pan-y}
     bait: { name: 'よいえさ', cost: [40, 130, 400, 1200, 3500, 9000, 20000, 40000, 70000], note: n => n ? '寄ってくる力 ' + n : '魚が寄ってくる' }
   };
   const ZONES = [[0, '浅い海'], [45, 'サンゴ礁'], [130, '暗い海'], [250, '深海'], [430, '海の底の遺跡'], [600, '光る海溝']];
+  const RUSH = 12;           // もうつれないとき（針がいっぱい・上に何もいない）に、上がる速さを何倍にするか
   // 1回つりに行くごとに、特別なものが1つまぎれこむ確率（5＝激レア、6＝伝説、7＝幻）
   const CHANCE = { 5: 1 / 100, 6: 1 / 300, 7: 1 / 1000 };
   // 生き物：[名前, 浅いほう(m), 深いほう(m), ねだん, 大きさ, 出やすさ, 絵, 色など]
@@ -465,7 +466,7 @@ body{touch-action:pan-y}
   function drop() {
     if (state !== 'dock') return;
     wake(); splash(); buzz(20);
-    stock(); caught = []; pops = []; fx = []; hook.d = 0; hook.x = hook.aim = W / 2; zoneShown = ''; zoneT = 9;
+    stock(); caught = []; pops = []; fx = []; hook.d = 0; rush = 1; hook.x = hook.aim = W / 2; zoneShown = ''; zoneT = 9;
     state = 'down'; showUI();
   }
   function turn() {
@@ -846,7 +847,12 @@ body{touch-action:pan-y}
       if (keyDir) hook.aim = Math.max(14, Math.min(W - 14, hook.aim + keyDir * 420 * dt));
       hook.x += (hook.aim - hook.x) * Math.min(1, dt * 11);
       if (state === 'down') { hook.d += Math.min(42, 16 + hook.d * .1) * dt; if (hook.d >= max()) { hook.d = max(); turn(); } }
-      else hook.d -= (10 + hook.d / 40) * (caught.length >= HOOK[S.hook] ? 3.5 : 1) * dt;
+      else {
+        const full = caught.length >= HOOK[S.hook], ahead = f => !f.gone && f.d < hook.d + 3;   // ahead＝これから通るところにいる
+        const none = full ? !fish.some(f => f.f.rare && ahead(f) && f.d > hook.d - 30) : !fish.some(ahead);   // 激レアから上は、いっぱいでもつれるので、近くにいるときは速くしない
+        rush += ((none ? RUSH : 1) - rush) * Math.min(1, dt * (none ? 4 : 14));   // 急に変わらないよう、なめらかに
+        hook.d -= (10 + hook.d / 40) * rush * dt;
+      }
       const z = ZONES.filter(q => hook.d >= q[0]).pop() || ZONES[0];
       if (state === 'down' && z[1] !== zoneShown) { zoneShown = z[1]; zoneT = 0; }
       $('depth').innerHTML = Math.max(0, Math.round(hook.d)) + 'm<small>' + z[1] + '</small>';
@@ -868,8 +874,9 @@ body{touch-action:pan-y}
     for (const e of fx) e.t += dt; fx = fx.filter(e => e.t < FX_LEN[e.tier]);
     const goal = state === 'dock' ? -H * .5 : Math.max(-H * .5, hook.d * PX - H * (state === 'down' ? .36 : .6));
     cam += (goal - cam) * Math.min(1, dt * 5);
+    if (state === 'up') cam = Math.min(cam, goal + H * .3);   // 速く上がっても、針が画面から出ないように
   }
-  let last = 0;
+  let last = 0, rush = 1;
   function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (W) { if (!$('book').open && !dev.open) update(dt); draw(); } requestAnimationFrame(frame); }
 
   // ===== 図鑑 =====
