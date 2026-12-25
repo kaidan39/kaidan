@@ -92,6 +92,23 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
       <span class="best">見つけた種類 <b id="bestUmi">0</b> / 100</span>
     </div>
   </a>
+
+  <a class="game" href="koro/">
+    <svg class="icon" viewBox="0 0 88 88" aria-hidden="true">
+      <defs><clipPath id="ball"><circle cx="42" cy="50" r="24"/></clipPath></defs>
+      <rect width="88" height="88" rx="18" fill="#1a2148"/>
+      <g fill="#fff"><circle cx="14" cy="16" r="1.500"/><circle cx="34" cy="10" r="1.200"/><circle cx="76" cy="42" r="1.500"/><circle cx="12" cy="40" r="1.200"/></g>
+      <circle cx="68" cy="20" r="9" fill="#ecd49c"/><ellipse cx="68" cy="20" rx="15" ry="4" fill="none" stroke="#cdb48a" stroke-width="2.500"/>
+      <rect x="56" y="28" width="16" height="11" rx="2" fill="#2f62c4" transform="rotate(35 64 33)"/><path d="M14 66l12-14 6 12z" fill="#e8542c"/>
+      <g clip-path="url(#ball)"><rect x="18" y="26" width="48" height="48" fill="#ff7a4c"/><path d="M18 26h16v16H18zM50 42h16v16H50z" fill="#ffd23e"/><path d="M34 26h16v16H34zM18 58h16v16H18z" fill="#4cc4b4"/><path d="M18 42h16v16H18zM50 58h16v16H50z" fill="#5c8cf0"/><path d="M34 42h16v16H34z" fill="#f07ab4"/></g>
+      <circle cx="28" cy="72" r="6" fill="#2f7fd8"/><path d="M24 70q4-4 6 0t-3 5z" fill="#5fae52"/>
+    </svg>
+    <div>
+      <h2>ころころ大宇宙</h2>
+      <p class="desc">玉を転がして、小さい物をくっつけます。2cmの玉を、町や地球、宇宙よりも大きくできます。</p>
+      <span class="best">3分の記録 <b id="bestKoro">まだありません</b></span>
+    </div>
+  </a>
 </main>
 <script>
   // それぞれのゲームのさいこう記録（このブラウザに残っているもの）を表示する
@@ -102,8 +119,11 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
   show('bestIro', 'iro-wake-best');
   show('bestKari', 'zakuzaku-count');
   show('bestUmi', 'shinkai-kinds');
+  // ころころ大宇宙の記録は「19.5万km」のような文字なので、そのまま表示する
+  const showText = (id, key) => { try { document.getElementById(id).textContent = localStorage.getItem(key) || 'まだありません'; } catch (e) {} };
+  showText('bestKoro', 'korokoro-best');
   // ゲームからもどったとき（ブラウザの「戻る」も）に記録を新しくする
-  addEventListener('pageshow', () => { show('bestSora', 'sora-kaidan-best'); show('bestIro', 'iro-wake-best'); show('bestKari', 'zakuzaku-count'); show('bestUmi', 'shinkai-kinds'); });
+  addEventListener('pageshow', () => { show('bestSora', 'sora-kaidan-best'); show('bestIro', 'iro-wake-best'); show('bestKari', 'zakuzaku-count'); show('bestUmi', 'shinkai-kinds'); showText('bestKoro', 'korokoro-best'); });
 </script>
 </body>
 </html>
