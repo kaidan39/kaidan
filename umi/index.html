@@ -811,7 +811,7 @@ body{touch-action:pan-y}
     for (const f of show) aura(f.f, f.x, f.d * PX - cam, f.p);
     for (const f of show) creature(f.f, f.x, f.d * PX - cam, f.dir, 0, time + f.p);
     // 深いところは暗く、針のまわりだけ明るい
-    const dark = Math.max(0, Math.min(.8, (mid / PX - 170) / 260));
+    const dark = Math.max(0, Math.min(.34, (mid / PX - 170) / 620));
     if (dark > 0) {
       const hy = tip, r = Math.max(150, Math.min(W, H) * .5), k = g.createRadialGradient(hook.x, hy, r * .25, hook.x, hy, r * 1.25);
       k.addColorStop(0, 'rgba(2,8,20,0)'); k.addColorStop(1, 'rgba(2,8,20,' + dark.toFixed(2) + ')'); g.fillStyle = k; g.fillRect(0, 0, W, H);
