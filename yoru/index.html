@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>消灯後の校舎</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#05070b}
+body{color:#dfe3e0;font:16px/1.7 "Zen Old Mincho","Hiragino Mincho ProN","Yu Mincho",serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;font-weight:900;color:inherit;cursor:pointer;touch-action:manipulation}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom))}
+#hud button{pointer-events:auto}
+#info{display:flex;flex-direction:column;gap:7px;width:158px;font-size:14px;line-height:1.3;text-shadow:0 0 6px #000,0 0 3px #000}
+#info b{font-size:17px}
+.meter{display:grid;grid-template-columns:36px 1fr;gap:6px;align-items:center;font-size:13px}
+.meter div{height:9px;border-radius:5px;background:rgba(120,135,145,.3);overflow:hidden}
+.meter i{display:block;height:100%;width:0;border-radius:5px;background:#e8d9a0}
+#mNoise i{background:#7fc4b0}
+#mNoise.loud i{background:#e2794f}
+#mRun i{background:#8fb0d8}
+#map{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top));width:112px;height:112px;padding:0;border:1px solid #44535e;border-radius:10px;background:rgba(6,10,15,.82);overflow:hidden}
+#map canvas{width:100%;height:100%;display:block}
+#map.big{width:min(92vw,62vh);height:min(92vw,62vh);z-index:2;background:rgba(6,10,15,.95)}
+#pause{position:absolute;right:12px;top:calc(130px + env(safe-area-inset-top));min-width:52px;height:44px;border:1px solid #44535e;border-radius:10px;background:rgba(6,10,15,.7);font-size:14px}
+#acts{position:absolute;right:14px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;align-items:flex-end}
+#acts button{width:84px;height:84px;border:2px solid #63747f;border-radius:50%;background:rgba(16,24,32,.8);font-size:16px;line-height:1.25;touch-action:none}
+#bLight[aria-pressed=true]{background:#e8d9a0;border-color:#e8d9a0;color:#1a1a12}
+#bHide:disabled{opacity:.28}
+#bHide.on{background:#8c2f2a;border-color:#d0685c}
+#say{position:absolute;left:0;right:0;bottom:calc(230px + env(safe-area-inset-bottom));text-align:center;padding:0 20px;font-size:17px;text-wrap:balance;word-break:auto-phrase;text-shadow:0 0 8px #000,0 0 4px #000;transition:opacity .5s;opacity:0}
+#devTag{position:absolute;left:12px;bottom:calc(8px + env(safe-area-inset-bottom));font-size:12px;color:#c8b96a}
+#cover{position:fixed;inset:0;overflow:auto;display:flex;padding:calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));background:rgba(4,6,10,.9);z-index:3}
+#cover.home{background:linear-gradient(#070b14 0%,#0d1520 55%,#05070b 100%)}
+#box{width:100%;max-width:400px;margin:auto;text-align:center;position:relative}
+#box h1{margin:0;font-size:clamp(36px,11vw,50px);line-height:1.2;font-weight:900;letter-spacing:.06em}
+#box h2{margin:0 0 10px;font-size:27px;line-height:1.35;font-weight:900}
+#box p{margin:0 0 16px;text-wrap:pretty;word-break:auto-phrase}
+#box .note{padding:18px 16px;background:#d9d2bd;color:#25231d;text-align:left;font-size:17px;line-height:1.9;border-radius:3px;transform:rotate(-1deg)}
+#box .rule{padding:12px 14px;border-left:3px solid #8c2f2a;background:rgba(140,47,42,.16);text-align:left}
+#box ul{margin:0 0 16px;padding:0;list-style:none;text-align:left}
+#box li{padding:7px 0;border-bottom:1px solid #26323b}
+.go{display:block;width:100%;min-height:56px;margin:10px 0 0;padding:8px 14px;border:1px solid #d9d2bd;border-radius:8px;background:#d9d2bd;color:#14161a;font-size:18px}
+.go.sub{background:transparent;color:#dfe3e0;border-color:#4a5963;min-height:50px;font-size:16px}
+.nights{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 0}
+.nights button,.togs button{min-height:48px;border:1px solid #4a5963;border-radius:8px;background:rgba(20,30,38,.8);font-size:15px;padding:2px}
+.nights button:disabled{color:#6d7a82;border-color:#222d35;cursor:default}
+.togs{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px;margin-top:16px}
+.togs button[aria-pressed=false]{color:#8c989f;text-decoration:line-through}
+.small{font-size:14px;color:#a9b4b8}
+.back{display:inline-block;margin-top:14px;padding:10px;color:#a9b4b8}
+#school{display:block;width:100%;height:150px;margin:4px 0 6px}
+button:focus-visible,a:focus-visible{outline:3px solid #7fc4b0;outline-offset:2px}
+.haptic{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+#dev{width:min(92vw,360px);max-height:92dvh;overflow:auto;border:1px solid #4a5963;border-radius:14px;padding:18px;background:#111a22;color:#dfe3e0;font:inherit}
+#dev h2{margin:0 0 8px;font-size:20px}
+#dev p{margin:8px 0;font-size:14px}
+#dev input[type=text],#dev input[type=number]{width:100%;min-height:46px;padding:6px 12px;border:1px solid #4a5963;border-radius:8px;background:#05070b;color:inherit;font:inherit;font-size:16px;-webkit-user-select:text;user-select:text}
+#dev .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+#dev button{min-height:46px;border:1px solid #4a5963;border-radius:8px;background:#1b2832;font-size:15px}
+#dev button.main{width:100%;background:#d9d2bd;color:#14161a}
+#dev button[aria-pressed=true]{background:#7fc4b0;color:#0a1512}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="夜の校舎。画面をなぞると歩きます"></canvas>
+<div id="hud" hidden>
+  <div id="info"><b id="iNight"></b><span id="iKeys"></span>
+    <div class="meter" id="mBat">電池<div><i></i></div></div><div class="meter" id="mRun">体力<div><i></i></div></div><div class="meter" id="mNoise">音<div><i></i></div></div><span id="iWalk"></span></div>
+  <button id="map" aria-label="地図を大きくする"><canvas></canvas></button><button id="pause">休む</button>
+  <div id="say" role="status"></div>
+  <div id="acts"><button id="bLight" aria-pressed="true">ライト</button><button id="bHide" disabled>かくれる</button></div>
+  <div id="devTag" hidden>記録は残りません</div>
+</div>
+<div id="cover" class="home"><div id="box"></div></div>
+<dialog id="dev">
+  <form id="devLock"><h2>ひみつのメニュー</h2><p>合言葉を入れてください。</p><input type="text" id="devWord" autocomplete="off" autocapitalize="off" aria-label="合言葉"><p id="devMsg" role="status"></p><button class="main">ひらく</button></form>
+  <div id="devMenu" hidden><h2>開発者ツール</h2><p>好きな夜へ行く（8からは終わらない夜）</p><input type="number" id="devNo" min="1" max="99" value="1" aria-label="夜の番号"><div class="row" id="devRow"></div><p>使いはじめると、ページを開きなおすまで記録は保存されません。</p><button class="main" id="devClose">とじる</button></div>
+</dialog>
+<label class="haptic" id="iosTap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+<script>
+{
+  // ===== 調整しやすい数字（速さは1秒に進むマス） =====
+  const LAST = 7, KEY = 'yoru-save', KEY_BEST = 'yoru-night';
+  const CREEP = 1.25, WALK = 2.35, RUN = 4, STAMINA = 4.2, BATTERY = 150;     // しのび足・歩く・走る／走れる秒数／電池の秒数
+  const NOISE = { creep: .9, walk: 3.4, run: 8.5 };                            // 音が届く広さ（マス）
+  // 夜ごとの、カギの数と相手（0＝かげ、1＝うつむく子、2＝きく者）
+  const NIGHTS = [[3, [0]], [3, [0, 0]], [4, [0, 1]], [4, [0, 0, 1]], [5, [0, 2]], [5, [0, 1, 2]], [6, [0, 0, 1, 2]]];
+  const MEMO = [
+    '4月8日。出席をとる。<br>1番から40番まで、全員いる。<br>空いている席はない。', '4月22日。見回りの先生が、夜の教室で出席をとる声を聞いた。<br>名前は40人分。<br>そのあと、もう1回「はい」と返事があったそうだ。',
+    '5月13日。だれのものでもない机が、1つ増えている。<br>運び出しても、朝にはもどっている。', '6月3日。あの机の中に、名札が入っていた。<br>名前のところは空白で、番号だけが書いてある。<br>41番。',
+    '6月24日。あれは、さがしているのだと思う。<br>41番の席にすわる人を。', '7月15日。夜の校舎で名前を呼ばれても、<br>返事をしてはいけない。<br>ふり返ってもいけない。', '最後のページ。<br>出席、41名。<br>……この字は、あなたの字だ。'];
+  const RULE = [['かげの先生', '目で見て追ってきます。ライトをつけていると、遠くからでも見つかります。見えない所まで逃げて、ロッカーにかくれましょう。'], ['うつむく子', 'ライトで照らしている間は動けません。じっと照らし続けると消えます。背中を向けると近づいてきます。'], ['きく者', '目は見えませんが、音のした場所へ突進します。近くにいるときは、しのび足で歩くか、止まりましょう。']];
+
+  // ===== 校舎づくり =====
+  const seeded = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  function school(n, seed) {                                   // t：0＝廊下、1＝壁、2＝戸、3＝教室の床／o：置いてある物
+    const r = seeded(seed), int = (a, b) => a + Math.floor(r() * (b - a + 1)), mix = a => { for (let k = a.length - 1; k > 0; k--) { const j = int(0, k), v = a[k]; a[k] = a[j]; a[j] = v; } return a; };
+    const C = n < 4 ? 3 : n < 6 ? 4 : 5, R = n < 3 ? 2 : 3, cols = [], mid = C >= 4 ? C >> 1 : -1; let x = 4, midX = 0;
+    for (let c = 0; c < C; c++) { if (c === mid) { midX = x; x += 3; } const w = int(6, 8); cols.push([x, w]); x += w + 1; }
+    const W = x + 3, H = R * 9 + 4, N = W * H, m = { W, H, C, R, t: new Uint8Array(N).fill(1), o: Array(N).fill(''), door: {}, rooms: [], items: [], lockers: [], id: (a, b) => b * W + a };
+    const dig = (x0, y0, w, h, v) => { for (let b = y0; b < y0 + h; b++) for (let a = x0; a < x0 + w; a++) m.t[b * W + a] = v; };
+    for (let q = 0; q <= R; q++) dig(1, 1 + q * 9, W - 2, 2, 0);
+    dig(1, 1, 2, H - 2, 0); dig(W - 3, 1, 2, H - 2, 0); if (midX) dig(midX, 1, 2, H - 2, 0);
+    const door = (a, b) => { m.t[b * W + a] = 2; m.door[b * W + a] = 0; };
+    const names = mix(['理科室', '図書室', '音楽室', '保健室', '職員室', '美術室']); let kumi = 1;
+    for (let q = 0; q < R; q++) cols.forEach(([x0, w], c) => {
+      const y0 = 4 + q * 9, name = r() < .42 && names.length ? names.pop() : (q + 1) + '年' + (kumi++ % C + 1) + '組', room = { x: x0, y: y0, w, h: 5, name }; m.rooms.push(room); dig(x0, y0, w, 5, 3);
+      const a = r() < .75, b = !a || r() < .7; if (a) door(int(x0 + 1, x0 + w - 2), y0 - 1); if (b) door(int(x0 + 1, x0 + w - 2), y0 + 5);
+      if (c && c !== mid && r() < .4) door(x0 - 1, y0 + 2);
+      const put = (a, b, k) => { m.o[(y0 + b) * W + x0 + a] = k; };
+      if (name === '図書室') { for (const b of [1, 3]) for (let a = 1; a < w - 1; a++) if (a !== w >> 1) put(a, b, 'shelf'); }
+      else if (name === '理科室' || name === '美術室') { for (const b of [1, 3]) for (let a = 1; a < w - 1; a++) if (a % 3) put(a, b, 'table'); }
+      else if (name === '職員室') { for (const b of [1, 3]) for (let a = 1; a < w - 1; a++) if (a !== 3) put(a, b, 'staff'); }
+      else if (name === '保健室') { for (const b of [1, 3]) for (let a = 1; a < w - 1; a += 2) put(a, b, 'bed'); }
+      else if (name === '音楽室') { put(1, 1, 'piano'); put(2, 1, 'piano'); for (let a = 1; a < w - 1; a += 2) put(a, 3, 'desk'); }
+      else for (const b of [1, 3]) for (let a = 1; a < w - 1; a += 2) put(a, b, 'desk');
+      if (r() < .8) { const a = r() < .5 ? 0 : w - 1, b = r() < .5 ? 0 : 4; put(a, b, 'locker'); }
+      if (c === 0 && r() < .55) m.o[(y0 + int(1, 3)) * W + 1] = 'locker'; if (c === C - 1 && r() < .55) m.o[(y0 + int(1, 3)) * W + W - 2] = 'locker';
+    });
+    m.o.forEach((k, i) => { if (k === 'locker') m.lockers.push(i); });
+    const ex = midX || cols[1][0] + 2; m.exit = (H - 1) * W + ex; m.o[m.exit] = 'exit'; m.start = { x: ex + .5, y: H - 2 + .5 };
+    const f = field(m, m.id(ex, H - 2)), rooms = mix(m.rooms.slice()), keys = n <= LAST ? NIGHTS[n - 1][0] : 6;
+    const spot = room => { const l = []; for (let b = room.y; b < room.y + 5; b++) for (let a = room.x; a < room.x + room.w; a++) { const i = b * W + a; if (!m.o[i] && f[i] >= 0 && !m.items.some(q => q.i === i)) l.push(i); } return l[int(0, l.length - 1)]; };
+    const drop = (k, room) => { const i = spot(room); m.items.push({ k, i, x: i % W + .5, y: Math.floor(i / W) + .5 }); };
+    for (let k = 0; k < keys; k++) drop('key', rooms[k % rooms.length]);
+    if (n <= LAST) drop('memo', rooms[keys % rooms.length]);
+    for (let k = 0; k < 2 + (keys >> 1); k++) drop('bat', m.rooms[int(0, m.rooms.length - 1)]);
+    m.far = []; f.forEach((v, i) => { if (v > Math.min(20, W * .6) && m.t[i] === 0) m.far.push(i); }); m.free = []; f.forEach((v, i) => { if (v >= 0) m.free.push(i); });
+    m.ok = m.items.every(q => f[q.i] >= 0) && m.far.length > 10 && m.lockers.length > 2; return m;
+  }
+  const solid = (m, x, y) => { const i = Math.floor(y) * m.W + Math.floor(x); return m.t[i] === 1 || !!m.o[i]; };
+  const opaque = (m, i) => m.t[i] === 1 || m.t[i] === 2 && !m.door[i] || m.o[i] === 'shelf' || m.o[i] === 'locker';
+  function field(m, to, ban) {                                 // to からの道のり（行けない所は -1）
+    const d = new Int16Array(m.t.length).fill(-1), q = [to]; d[to] = 0;
+    for (let k = 0; k < q.length; k++) { const i = q[k]; for (const s of [1, -1, m.W, -m.W]) { const j = i + s; if (j < 0 || j >= d.length || d[j] >= 0 || m.t[j] === 1 || m.o[j] || ban && ban.has(j)) continue; d[j] = d[i] + 1; q.push(j); } }
+    return d;
+  }
+  function ray(m, x, y, a, max) {                              // その向きに、どこまで見えるか
+    const dx = Math.cos(a), dy = Math.sin(a); let i = Math.floor(x), j = Math.floor(y), t = 0; const sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1, ax = Math.abs(1 / dx), ay = Math.abs(1 / dy); let tx = (dx < 0 ? x - i : i + 1 - x) * ax, ty = (dy < 0 ? y - j : j + 1 - y) * ay;
+    while (t < max) { if (tx < ty) { i += sx; t = tx; tx += ax; } else { j += sy; t = ty; ty += ay; } if (i < 0 || j < 0 || i >= m.W || j >= m.H) return Math.min(t, max); if (opaque(m, j * m.W + i)) return Math.min(max, t); }
+    return max;
+  }
+  const see = (m, a, b) => { const d = Math.hypot(b.x - a.x, b.y - a.y); return ray(m, a.x, a.y, Math.atan2(b.y - a.y, b.x - a.x), d) >= d - .02; };
+  const turn = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+  function slide(m, e, dx, dy, r) { const ok = (x, y) => !solid(m, x - r, y - r) && !solid(m, x + r, y - r) && !solid(m, x - r, y + r) && !solid(m, x + r, y + r); if (ok(e.x + dx, e.y)) e.x += dx; else if (!dy && dx) nudge(m, e, 0, Math.abs(dx), ok, dx); if (ok(e.x, e.y + dy)) e.y += dy; else if (Math.abs(dx) < .002 && dy) nudge(m, e, 1, Math.abs(dy), ok, dy); }
+  function nudge(m, e, v, s, ok, d) { for (const k of [.18, -.18, .36, -.36]) { if (v ? ok(e.x + k, e.y + d) && ok(e.x + k, e.y) : ok(e.x + d, e.y + k) && ok(e.x, e.y + k)) { v ? e.x += Math.sign(k) * Math.min(s, Math.abs(k)) : e.y += Math.sign(k) * Math.min(s, Math.abs(k)); return; } } }   // 戸口の角に引っかからないように、少しずらす
+
+  // ===== 記録 =====
+  const $ = id => document.getElementById(id), T = Math.PI * 2, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const S = { top: 1, snd: true, vib: true, scare: true, seen: false, memo: '', best: 0 };   // top＝行ける夜、memo＝見つけた日誌の番号
+  try { const o = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in S) if (typeof o[k] === typeof S[k]) S[k] = o[k]; } catch (e) {}
+  S.top = Math.max(1, Math.min(LAST + 1, Math.floor(S.top) || 1));
+  const dev = { open: false, used: false, god: false, bright: false, show: false, stop: false, auto: false };
+  function save() { if (dev.used) return; try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY_BEST, String(Math.min(LAST, S.top - 1))); } catch (e) {} }
+  function devUse() { dev.used = true; $('devTag').hidden = false; }
+
+  // ===== 音・振動 =====
+  let ac = null, out = null, hum = null, tense = null, white = null;
+  function wake() {
+    try {
+      if (!ac) {
+        ac = new (window.AudioContext || window.webkitAudioContext)(); const c = ac.createDynamicsCompressor(); c.connect(ac.destination); out = ac.createGain(); out.connect(c); out.gain.value = S.snd ? 1 : 0;
+        white = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = white.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        hum = ac.createGain(); hum.gain.value = 0; hum.connect(out); for (const [f, v] of [[48, .5], [50.7, .5], [72.4, .16]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.value = v; o.connect(g).connect(hum); o.start(); }
+        const n = ac.createBufferSource(), q = ac.createBiquadFilter(), ng = ac.createGain(); n.buffer = white; n.loop = true; q.type = 'bandpass'; q.frequency.value = 260; q.Q.value = 2; ng.gain.value = .12; n.connect(q).connect(ng).connect(hum); n.start();
+        tense = ac.createGain(); tense.gain.value = 0; tense.connect(out); for (const f of [311, 329.6, 466, 493]) { const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.value = .12; l.frequency.value = 3 + f % 3; lg.gain.value = 5; l.connect(lg).connect(o.frequency); o.connect(g).connect(tense); o.start(); l.start(); }
+      }
+      if (ac.state !== 'running') ac.resume();
+    } catch (e) { ac = null; }
+  }
+  const pan = p => { const n = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); if (n.pan) n.pan.value = Math.max(-1, Math.min(1, p || 0)); n.connect(out); return n; };
+  function tone(f, len, vol, p, type, to, delay) { if (!ac || !S.snd || vol < .002) return; const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.03, len / 4)); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(pan(p)); o.start(t); o.stop(t + len + .05); }
+  function hiss(f, len, vol, p, q, to, delay) { if (!ac || !S.snd || vol < .002) return; const t = ac.currentTime + (delay || 0), n = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = white; n.loop = true; b.type = 'bandpass'; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + len); b.Q.value = q || 1; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.02, len / 5)); g.gain.exponentialRampToValueAtTime(.0001, t + len); n.connect(b).connect(g).connect(pan(p)); n.start(t, Math.random()); n.stop(t + len + .05); }
+  function buzz(p) { if (!S.vib) return; if (navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } else $('iosTap').click(); }
+  const sfx = {
+    step(vol, p, heavy) { hiss(heavy ? 130 : 320, heavy ? .17 : .07, vol, p, 1.2); if (heavy) tone(58, .15, vol * .8, p, 'sine', 38); },
+    door(vol, p) { hiss(700, .28, vol * .5, p, 3, 380); tone(95, .1, vol * .5, p, 'square', 70, .25); },
+    key() { [1318, 1760, 2093].forEach((f, i) => tone(f, .35, .11, 0, 'sine', 0, i * .07)); }, pick() { tone(520, .12, .12, 0, 'triangle', 760); }, paper() { hiss(2600, .22, .15, 0, .8, 1500); },
+    bang(p) { hiss(210, .35, .7, p, .8, 90); tone(82, .3, .5, p, 'square', 40); hiss(1700, .12, .22, p, 4, 900, .03); },
+    whisper(p) { for (let k = 0; k < 5; k++) hiss(1500 + Math.random() * 1700, .16 + Math.random() * .12, .1, p, 3, 1100 + Math.random() * 1500, k * .17); },
+    chime() { [392, 311, 349, 233].forEach((f, i) => { tone(f, 1.9, .1, -.3, 'sine', f * .965, i * .85); tone(f * 2.01, 1.5, .03, .3, 'sine', f * 1.9, i * .85); }); },
+    sting(v) { for (const f of [523, 554, 740, 784]) tone(f, .9, .11 * v, 0, 'sawtooth', f * 1.06); hiss(3000, .4, .16 * v, 0, .7, 700); }, notice(p) { tone(155, .8, .3, p, 'sawtooth', 110); tone(164, .8, .3, p, 'sawtooth', 104); hiss(900, .5, .2, p, 1, 300); },
+    laugh(p) { for (let k = 0; k < 5; k++) tone(880 - k * 40, .11, .06, p, 'triangle', 660 - k * 30, k * .14); }, breath(p) { hiss(480, .9, .15, p, 1.4, 260); hiss(330, 1.1, .12, p, 1.4, 200, 1); },
+    scrape(p) { hiss(420, .7, .3, p, 7, 620); hiss(1200, .5, .1, p, 9, 1500, .1); }, scream() { hiss(1900, 1.1, .75, 0, .5, 500); for (const f of [620, 661, 933, 1244]) tone(f, 1, .24, 0, 'sawtooth', f * .55); tone(60, 1, .6, 0, 'square', 34); }, heart(v) { tone(62, .13, v, 0, 'sine', 40); tone(54, .15, v * .7, 0, 'sine', 36, .16); }
+  };
+
+  // ===== ゲームの状態 =====
+  let M = null, P = null, E = [], night = 1, mode = 'home', time = 0, keysLeft = 0, seenMap = null, waves = [], texts = [], ghost = null, director = 0, heart = 0, threat = 0, dim = 0, shake = 0, jump = null, mapBig = false, memoGot = false, tries = 0;
+  const IN = { x: 0, y: 0, m: 0 };                              // 入力の向きと強さ（0〜1）
+  function start(n, seed) {
+    if (n !== night) tries = 0; night = n; let q = seed || Math.floor(Math.random() * 1e9); do M = school(n, q++); while (!M.ok);
+    P = { x: M.start.x, y: M.start.y, a: -Math.PI / 2, st: 1, bat: 1, light: true, hid: -1, hidSeen: false, noise: 0, step: 0, walk: 'still', tired: false };
+    const kinds = n <= LAST ? NIGHTS[n - 1][1] : [0, 0, 1, 2, n % 2 ? 0 : 2], up = Math.min(.35, n * .035 + Math.max(0, n - LAST) * .02) - Math.min(.6, tries * .12);   // つかまるたびに、相手が少しおそくなる
+    E = kinds.map(k => { const i = M.far[Math.floor(Math.random() * M.far.length)]; return { k, x: i % M.W + .5, y: Math.floor(i / M.W) + .5, a: 0, s: 'walk', up, goal: -1, f: null, ft: -1, seen: -9, notice: 0, wait: 0, step: 0, lit: 0, met: false, tries: 0 }; });
+    keysLeft = M.items.filter(i => i.k === 'key').length; seenMap = new Uint8Array(M.t.length); waves = []; texts = []; ghost = null; director = 16; heart = 1; threat = 0; dim = 0; shake = 0; jump = null; memoGot = false; time = 0; mode = 'play'; mapBig = false; $('map').classList.remove('big');
+    $('cover').hidden = true; $('hud').hidden = false; $('bLight').setAttribute('aria-pressed', 'true'); resize(); say(keysLeft + '本のカギを見つけて、ここにもどってきてください。', 5);
+  }
+  let sayT = 0; function say(t, s) { $('say').textContent = t; $('say').style.opacity = 1; sayT = s || 3; }
+  const side = e => Math.max(-1, Math.min(1, (e.x - P.x) / 7)), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), cell = e => Math.floor(e.y) * M.W + Math.floor(e.x);
+  function noise(x, y, r) {                                    // 音を出す。届いた相手が反応する
+    waves.push({ x, y, r, t: 0 });
+    for (const e of E) { const d = Math.hypot(e.x - x, e.y - y); if (e.k === 1 || d > r * (e.k === 2 ? 1.25 : .8)) continue;
+      if (e.k === 2) { if (e.s !== 'rush') { sfx.notice(side(e)); buzz(60); if (!e.met) { e.met = true; say('音に気づかれました。止まって、静かにしてください。'); } } e.s = 'rush'; e.goal = near(x, y); e.wait = 0; }
+      else if (e.s !== 'chase') { e.s = 'look'; e.goal = near(x, y); e.tries = 2; e.wait = 0; } }
+  }
+  const near = (x, y) => { const i = Math.floor(y) * M.W + Math.floor(x); if (M.t[i] !== 1 && !M.o[i]) return i; let b = i, bd = 99; for (const j of M.free) { const d = Math.hypot(j % M.W + .5 - x, Math.floor(j / M.W) + .5 - y); if (d < bd) { bd = d; b = j; } } return b; };
+  function walkTo(e, to, sp, dt) {                             // 道のりの表を見て、1マスずつ進む。着いたら true
+    if (e.ft !== to || !e.f) { e.f = field(M, to); e.ft = to; } const c = cell(e), cx = c % M.W, cy = Math.floor(c / M.W); let tx = to % M.W + .5, ty = Math.floor(to / M.W) + .5;
+    if (c !== to) { let b = c, v = e.f[c] < 0 ? 9999 : e.f[c]; if (e.next === undefined || e.from !== c) { for (const s of [1, -1, M.W, -M.W]) if (e.f[c + s] >= 0 && e.f[c + s] < v) { v = e.f[c + s]; b = c + s; } } if (b === c) { tx = cx + .5; ty = cy + .5; if (Math.hypot(tx - e.x, ty - e.y) < .1) return true; } else { tx = b % M.W + .5; ty = Math.floor(b / M.W) + .5; const s = b - c; if (Math.abs(s) === 1 ? Math.abs(e.y - cy - .5) > .12 : Math.abs(e.x - cx - .5) > .12) { if (Math.abs(s) === 1) tx = e.x + (tx - e.x) * .3; else ty = e.y + (ty - e.y) * .3; } } }
+    const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy); if (c === to && d < .12) return true; const q = Math.min(d, sp * dt); e.x += dx / (d || 1) * q; e.y += dy / (d || 1) * q; e.a += turn(e.a, Math.atan2(dy, dx)) * Math.min(1, dt * 8); return false;
+  }
+  const wander = e => { const c = M.free.filter(i => { const d = Math.hypot(i % M.W - P.x, Math.floor(i / M.W) - P.y); return Math.random() < .6 ? d < 13 && d > 3 : d > 3; }); return c[Math.floor(Math.random() * c.length)] || M.free[0]; };
+  const away = e => { const l = M.free.filter(i => Math.hypot(i % M.W - P.x, Math.floor(i / M.W) - P.y) > 13), i = l[Math.floor(Math.random() * l.length)] || M.far[0]; e.x = i % M.W + .5; e.y = Math.floor(i / M.W) + .5; e.goal = -1; };
+  const litBy = e => P.light && P.bat > 0 && P.hid < 0 && dist(e, P) < 8 && Math.abs(turn(P.a, Math.atan2(e.y - P.y, e.x - P.x))) < .52 && see(M, P, e);
+  function think(e, dt) {
+    const d = dist(e, P), los = d < 11 && see(M, e, P), hid = P.hid >= 0; let sp = 0;
+    if (e.k === 1) {                                           // うつむく子：照らされている間は止まる
+      const lit = litBy(e); if (lit) { if (!e.met) { e.met = true; if (S.scare) sfx.sting(.8); buzz(80); say('ライトを向けたまま、じっと照らしてください。'); } e.lit += dt; if (e.lit > 3.2) { e.lit = 0; e.s = 'walk'; away(e); sfx.whisper(side(e)); } return; }
+      e.lit = Math.max(0, e.lit - dt * .5); if (!hid && (los && d < 9 || d < 5)) { if (e.s !== 'chase') { e.s = 'chase'; sfx.laugh(side(e)); } e.seen = time; }
+      if (e.s === 'chase') { sp = 2.75 + e.up; if (hid || time - e.seen > 4) { e.s = 'walk'; e.goal = -1; if (hid) away(e); } else if (d < 1.3 && los) direct(e, sp, dt); else walkTo(e, near(P.x, P.y), sp, dt); }
+      else { if (e.goal < 0) e.goal = wander(e); sp = 1.1; if (walkTo(e, e.goal, sp, dt)) e.goal = -1; }
+    } else if (e.k === 2) {                                    // きく者：音のした場所へ突進する
+      if (e.s === 'rush') { sp = 4.5 + e.up; if (e.wait > 0) { e.wait -= dt; e.a += dt * 1.5; sp = 0; if (e.wait <= 0) { e.s = 'walk'; e.goal = -1; } } else if (walkTo(e, e.goal, sp, dt)) { e.wait = 2.6; sfx.breath(side(e)); } }
+      else { if (e.goal < 0) e.goal = wander(e); sp = 1.45; if (e.wait > 0) { e.wait -= dt; sp = 0; } else if (walkTo(e, e.goal, sp, dt)) { e.goal = -1; e.wait = 1.5; } }
+    } else {                                                   // かげ：目で見て追う
+      const far = P.light && P.bat > 0 ? 8.5 : P.walk === 'creep' || P.walk === 'still' ? 2.7 : 4.6, ok = !hid && los && d < far && (d < 1.9 || Math.abs(turn(e.a, Math.atan2(P.y - e.y, P.x - e.x))) < 1.6);
+      if (ok) { e.notice += dt * (d < 4 ? 4 : 1.7); if (e.notice >= 1) { if (e.s !== 'chase') { sfx.notice(side(e)); buzz([60, 40, 60]); say(e.met ? '見つかりました。' : '見つかりました。見えない所まで逃げて、かくれてください。'); e.met = true; } e.s = 'chase'; e.seen = time; } } else e.notice = Math.max(0, e.notice - dt * .6);
+      if (e.s === 'chase') {
+        sp = 3.2 + e.up; if (time - e.seen < 1.1 && !hid) e.goal = near(P.x, P.y);
+        if (hid && P.hidSeen) { const l = P.hid; if (Math.hypot(l % M.W + .5 - e.x, Math.floor(l / M.W) + .5 - e.y) < 1.5) { caught(e); return; } e.goal = near(P.ox, P.oy); }
+        if (ok && d < 1.3) direct(e, sp, dt); else if (walkTo(e, e.goal, sp, dt) && time - e.seen > .8) { e.s = 'look'; e.tries = 3; e.wait = 1.2; }
+      } else if (e.s === 'look') {
+        sp = 2; if (e.wait > 0) { e.wait -= dt; e.a += dt * 1.8; sp = 0; } else if (e.goal < 0 || walkTo(e, e.goal, sp, dt)) { if (e.tries-- <= 0) { e.s = 'walk'; e.goal = -1; } else { const l = M.free.filter(i => Math.hypot(i % M.W + .5 - e.x, Math.floor(i / M.W) + .5 - e.y) < 5); e.goal = l[Math.floor(Math.random() * l.length)]; e.wait = .9; if (hid && d < 4) sfx.breath(side(e)); } }
+      } else { if (e.goal < 0) e.goal = wander(e); sp = 1.5 + e.up; if (e.wait > 0) { e.wait -= dt; sp = 0; } else if (walkTo(e, e.goal, sp, dt)) { e.goal = -1; e.wait = Math.random() * 1.6; } }
+    }
+    if (sp && (e.step -= dt * sp) <= 0) { e.step = e.k === 2 ? .9 : 1.05; const v = Math.max(0, 1 - d / 11); if (e.k !== 1) sfx.step(v * v * (e.k === 2 ? .6 : .5), side(e), true); }
+    if (!hid && d < .62) caught(e);
+  }
+  function direct(e, sp, dt) { const a = Math.atan2(P.y - e.y, P.x - e.x); slide(M, e, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt, .2); e.a = a; }
+  function caught(e) {
+    if (dev.god || mode !== 'play') return; mode = 'dead'; tries++; jump = { k: e.k, t: 0 }; IN.m = 0; if (S.scare) { sfx.scream(); buzz([250, 60, 400]); } else { tone(110, 1.6, .25, 0, 'sine', 45); buzz(80); }
+    $('hud').hidden = true;
+  }
+  function hide() {
+    if (mode !== 'play') return; if (P.hid >= 0) { P.x = P.ox; P.y = P.oy; P.hid = -1; sfx.door(.4, 0); noise(P.x, P.y, 2); return; }
+    const l = locker(); if (l < 0) return; P.ox = P.x; P.oy = P.y; P.hidSeen = E.some(e => e.k === 0 && e.s === 'chase' && time - e.seen < .5); P.hid = l; P.x = l % M.W + .5; P.y = Math.floor(l / M.W) + .5; P.walk = 'still'; sfx.door(.4, 0); buzz(20); say(P.hidSeen ? '見られていました……！' : '息をひそめています。', 2.5);
+  }
+  const locker = () => { let b = -1, bd = 1.35; for (const l of M.lockers) { const d = Math.hypot(l % M.W + .5 - P.x, Math.floor(l / M.W) + .5 - P.y); if (d < bd) { bd = d; b = l; } } return b; };
+  function haunt() {                                           // ときどき起きる、気味の悪いこと
+    const p = Math.random() * 1.8 - .9, r = Math.random();
+    if (r < .2) { dim = 1.4; sfx.whisper(p); } else if (r < .36) { S.scare ? sfx.bang(p) : sfx.scrape(p); if (S.scare) buzz(40); } else if (r < .46) sfx.chime(); else if (r < .58) sfx.scrape(p); else if (r < .7) { for (let k = 0; k < 4; k++) hiss(150, .16, .2 + k * .07, p, 1.2, 100, k * .42); }
+    else if (r < .85) { const a = P.a, d = Math.min(3, ray(M, P.x, P.y, a, 3) - .8); if (d > 1) texts.push({ x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, s: ['うしろ', 'みつけた', '41', 'まだ いるよ', '返事をして', 'すわって'][Math.floor(Math.random() * 6)], t: 0 }); sfx.whisper(0); }
+    else { const a = P.a + (Math.random() - .5) * .4, d = ray(M, P.x, P.y, a, 7) - .7; if (d > 3 && P.light) { ghost = { x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, t: 0 }; sfx.sting(S.scare ? .75 : .2); if (S.scare) buzz(50); } else sfx.laugh(p); }
+  }
+  function autoMove() {                                        // 自動で遊ぶ人（テストと開発者ツールで使う）
+    const t = keysLeft ? M.items.filter(i => i.k === 'key') : [{ i: near(M.exit % M.W + .5, M.H - 2 + .5) }], bad = E.filter(e => dist(e, P) < 7 && (e.k !== 2 || e.s === 'rush')), ban = new Set(); let c = cell(P); if (P.hid >= 0) { if (!E.some(e => dist(e, P) < 6) || time - P.hidAt > 14) hide(); return; }
+    const chased = E.some(e => (e.s === 'chase' || e.s === 'rush') && dist(e, P) < 7 && e.k !== 1), l = locker(); if (chased && l >= 0 && !E.some(e => e.k === 0 && time - e.seen < .6)) { P.hidAt = time; hide(); return; }
+    const kid = E.find(e => e.k === 1 && e.s === 'chase' && dist(e, P) < 6 && see(M, P, e)); if (kid && P.bat > 0) { IN.x = (kid.x - P.x) * .01; IN.y = (kid.y - P.y) * .01; IN.m = .01; P.a = Math.atan2(kid.y - P.y, kid.x - P.x); return; }
+    for (const e of bad) for (const i of M.free) if (Math.hypot(i % M.W + .5 - e.x, Math.floor(i / M.W) + .5 - e.y) < 2.6 && i !== c) ban.add(i);
+    const f = field(M, c, ban); let g = null; for (const q of t) if (f[q.i] >= 0 && (!g || f[q.i] < f[g.i])) g = q;
+    if (!g || chased) { let b = c, bv = -1; for (const i of M.free) if (f[i] > 0 && f[i] < 14) { const v = Math.min(...E.map(e => Math.hypot(i % M.W - e.x, Math.floor(i / M.W) - e.y))) - f[i] * .3 + (M.lockers.some(q => Math.abs(q - i) === 1 || Math.abs(q - i) === M.W) ? 3 : 0); if (v > bv) { bv = v; b = i; } } g = { i: b }; }
+    const back = field(M, g.i, ban), cx = c % M.W, cy = Math.floor(c / M.W); let n = c; for (const s of [1, -1, M.W, -M.W]) if (back[c + s] >= 0 && (back[n] < 0 || back[c + s] < back[n])) n = c + s;
+    let tx = n % M.W + .5, ty = Math.floor(n / M.W) + .5; const s = n - c; if (Math.abs(s) === 1 && Math.abs(P.y - cy - .5) > .15) tx = P.x; if (Math.abs(s) === M.W && Math.abs(P.x - cx - .5) > .15) ty = P.y; if (Math.abs(s) === 1) ty = cy + .5; else if (s) tx = cx + .5;
+    const dx = tx - P.x, dy = ty - P.y, d = Math.hypot(dx, dy) || 1; IN.x = dx / d; IN.y = dy / d; const ear = E.some(e => e.k === 2 && dist(e, P) < 6); IN.m = ear ? .4 : chased && P.st > .1 ? 1 : .7;
+  }
+  function update(dt) {
+    if (sayT > 0 && (sayT -= dt) <= 0) $('say').style.opacity = 0;
+    if (mode === 'dead') { jump.t += dt; if (jump.t > (S.scare ? 1.5 : 1.8)) lose(); return; }
+    if (mode !== 'play') return; time += dt; if (dev.auto) autoMove();
+    // 自分
+    let sp = 0; const m = P.hid >= 0 ? 0 : IN.m; P.walk = m < .12 ? 'still' : m < .52 ? 'creep' : m > .93 && !P.tired ? 'run' : 'walk'; if (P.walk !== 'still') sp = P.walk === 'creep' ? CREEP : P.walk === 'run' ? RUN : WALK;
+    if (P.walk === 'run') { P.st -= dt / STAMINA; if (P.st <= 0) { P.st = 0; P.tired = true; sfx.breath(0); } } else { P.st = Math.min(1, P.st + dt / (P.walk === 'walk' ? 9 : 5)); if (P.st > .35) P.tired = false; }
+    if (IN.m > .05 && P.hid < 0 && !(dev.auto && IN.m < .02)) P.a += turn(P.a, Math.atan2(IN.y, IN.x)) * Math.min(1, dt * 9);
+    if (sp) { slide(M, P, IN.x * sp * dt, IN.y * sp * dt, .27); if ((P.step -= dt * sp) <= 0) { P.step = P.walk === 'run' ? 1.25 : .95; const r = NOISE[P.walk]; P.noise = Math.max(P.noise, r); sfx.step(P.walk === 'creep' ? .03 : P.walk === 'run' ? .26 : .12, 0); noise(P.x, P.y, r); } }
+    P.noise = Math.max(0, P.noise - dt * (P.walk === 'still' || P.walk === 'creep' ? 9 : 4)); if (P.light && P.bat > 0 && P.hid < 0) { P.bat = Math.max(0, P.bat - dt / BATTERY); if (!P.bat) { P.light = false; $('bLight').setAttribute('aria-pressed', 'false'); say('電池が切れました。'); tone(300, .4, .1, 0, 'sine', 80); } }
+    for (const w of waves) w.t += dt; waves = waves.filter(w => w.t < .7);
+    // 戸：近くにだれかがいると開き、はなれると閉まる
+    for (const k in M.door) { const i = Number(k), x = i % M.W + .5, y = Math.floor(i / M.W) + .5, me = P.hid < 0 && Math.hypot(P.x - x, P.y - y) < 1, who = me || E.some(e => Math.hypot(e.x - x, e.y - y) < 1), was = M.door[k]; if (who) { M.door[k] = 1.6; if (!was) { const d = Math.hypot(P.x - x, P.y - y); sfx.door(me ? .35 : Math.max(0, .6 - d * .045), (x - P.x) / 7); if (me) noise(x, y, P.walk === 'creep' ? 1.2 : 4); } } else if (was) M.door[k] = Math.max(0, was - dt); }
+    // 拾う・出口
+    if (P.hid < 0) {
+      M.items = M.items.filter(q => { if (Math.hypot(q.x - P.x, q.y - P.y) > .65) return true; if (q.k === 'key') { keysLeft--; sfx.key(); buzz(30); say(keysLeft ? 'カギを見つけました。あと' + keysLeft + '本です。' : 'カギがそろいました。昇降口へ急いでください。', 3.5); if (!keysLeft) { director = Math.min(director, 2); for (const e of E) if (e.k === 0 && e.s === 'walk') { e.goal = near(P.x, P.y); e.s = 'look'; e.tries = 1; } } } if (q.k === 'bat') { P.bat = Math.min(1, P.bat + .4); sfx.pick(); say('電池を拾いました。'); } if (q.k === 'memo') { memoGot = true; sfx.paper(); if (!S.memo.includes(String(night))) S.memo += night; save(); mode = 'read'; panel('<h2>日直日誌</h2><p class="note">' + MEMO[night - 1] + '</p>', [['とじる', resume]]); } return false; });
+      if (Math.hypot(M.exit % M.W + .5 - P.x, M.H - .5 - P.y) < 1.25) { if (!keysLeft) { win(); return; } if (time > 4 && sayT <= 0) say('カギがかかっています。あと' + keysLeft + '本です。'); }
+    }
+    if (!dev.stop) for (const e of E) { think(e, dt); if (mode !== 'play') return; }
+    // 気配・心臓の音
+    let t = 0; for (const e of E) { const d = dist(e, P); t = Math.max(t, 1 - d / 9, e.s === 'chase' || e.s === 'rush' ? 1.15 - d / 14 : 0); } threat += (Math.max(0, Math.min(1, t)) - threat) * Math.min(1, dt * 2.5);
+    if (threat > .12 && (heart -= dt) <= 0) { heart = 1.15 - threat * .75; sfx.heart(.12 + threat * .5); if (threat > .45 && navigator.vibrate) buzz(Math.round(10 + threat * 30)); }
+    if (ac) { const q = ac.currentTime; hum.gain.setTargetAtTime(.16, q, .5); tense.gain.setTargetAtTime(Math.pow(threat, 2) * .2, q, .3); }
+    if ((director -= dt) <= 0) { director = 15 + Math.random() * 17 - Math.min(5, night); haunt(); }
+    dim = Math.max(0, dim - dt); for (const q of texts) q.t += dt; texts = texts.filter(q => q.t < 5); if (ghost && ((ghost.t += dt) > .75 || Math.hypot(ghost.x - P.x, ghost.y - P.y) < 2.4)) ghost = null;
+  }
+
+  // ===== 絵 =====
+  const cv = $('cv'), ctx = cv.getContext('2d'), dk = document.createElement('canvas'), dc = dk.getContext('2d'), mc = $('map').firstChild, mx = mc.getContext('2d');
+  let W = 0, H = 0, Z = 40, camX = 0, camY = 0, X = ctx, clock = 0;
+  function resize() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0); dk.width = Math.ceil(W / 2); dk.height = Math.ceil(H / 2); Z = Math.max(36, Math.min(62, Math.min(W, H) / 9.4)); }
+  const oval = (x, y, a, b, c, r) => { X.fillStyle = c; X.beginPath(); X.ellipse(x, y, a, b, r || 0, 0, T); X.fill(); }, rect = (x, y, w, h, c) => { X.fillStyle = c; X.fillRect(x, y, w, h); };
+  function person(x, y, z, a, step) {                          // 自分：制服の生徒
+    const b = Math.sin(step * 6) * z * .04; oval(x, y + z * .3, z * .26, z * .1, 'rgba(0,0,0,.45)'); rect(x - z * .15, y + z * .08 + b, z * .11, z * .22, '#1a2030'); rect(x + z * .04, y + z * .08 - b, z * .11, z * .22, '#1a2030');
+    X.fillStyle = '#2c3a5c'; X.beginPath(); X.moveTo(x - z * .2, y - z * .22); X.lineTo(x + z * .2, y - z * .22); X.lineTo(x + z * .23, y + z * .14); X.lineTo(x - z * .23, y + z * .14); X.fill(); const up = Math.sin(a) < -.5, s = Math.cos(a);
+    oval(x, y - z * .4, z * .2, z * .21, '#e2b692'); X.fillStyle = '#231c1c'; X.beginPath(); X.arc(x, y - z * .43, z * .22, Math.PI * (up ? 0 : .98), Math.PI * (up ? 2 : 2.02)); X.fill(); if (up) oval(x, y - z * .38, z * .21, z * .19, '#231c1c'); else for (const m of [-1, 1]) oval(x + m * z * .075 + s * z * .06, y - z * .36, z * .025, z * .035, '#1a1414'); if (!up) rect(x - z * .03, y - z * .2, z * .06, z * .16, '#b04a42');
+  }
+  function being(k, x, y, z, a, t, still) {                    // 相手の姿
+    const w = still ? 0 : Math.sin(t * 5) * z * .05;
+    if (k === 0) {                                             // 出席簿を持った、首の長すぎる先生
+      const n = Math.sin(t * 1.3) * z * .1, hx = x + z * .2 + n, hy = y - z * 1.22; oval(x, y + z * .3, z * .28, z * .1, 'rgba(0,0,0,.6)'); for (const m of [-1, 1]) rect(x + m * z * .1 - z * .06, y - z * .12 + m * w, z * .12, z * .42, '#23242a');
+      X.strokeStyle = '#4b4842'; X.lineCap = 'round'; X.lineWidth = z * .1; X.beginPath(); X.moveTo(x, y - z * .6); X.bezierCurveTo(x - z * .16, y - z * .85, x + z * .02, y - z * 1.05, hx, hy); X.stroke();
+      X.fillStyle = '#3a3b42'; X.beginPath(); X.moveTo(x - z * .24, y - z * .62); X.lineTo(x + z * .24, y - z * .62); X.lineTo(x + z * .2, y); X.lineTo(x - z * .2, y); X.fill(); X.fillStyle = '#8f8d82'; X.beginPath(); X.moveTo(x - z * .08, y - z * .62); X.lineTo(x + z * .08, y - z * .62); X.lineTo(x, y - z * .36); X.fill(); rect(x - z * .02, y - z * .58, z * .04, z * .32, '#5c2a2a');
+      X.strokeStyle = '#3a3b42'; X.lineWidth = z * .09; X.beginPath(); X.moveTo(x - z * .22, y - z * .55); X.quadraticCurveTo(x - z * .4, y - z * .2, x - z * .3 + w, y + z * .16); X.moveTo(x + z * .22, y - z * .55); X.lineTo(x + z * .32, y - z * .28); X.lineTo(x + z * .14, y - z * .22); X.stroke(); oval(x - z * .3 + w, y + z * .2, z * .05, z * .08, '#77726a'); rect(x - z * .04, y - z * .36, z * .24, z * .28, '#20372f'); rect(x, y - z * .31, z * .16, z * .07, '#cfcab4');
+      X.save(); X.translate(hx, hy); X.rotate(.55 + n / z); oval(0, 0, z * .15, z * .2, '#57534c'); X.fillStyle = '#141317'; X.beginPath(); X.arc(0, -z * .05, z * .16, Math.PI, 0); X.fill(); for (const m of [-1, 1]) oval(m * z * .06, 0, z * .032, z * .032, '#eceade'); X.strokeStyle = '#eceade'; X.lineWidth = z * .025; X.beginPath(); X.arc(0, z * .03, z * .09, .35, 2.8); X.stroke(); X.restore();
+    }
+    if (k === 1) { oval(x, y + z * .3, z * .24, z * .09, 'rgba(0,0,0,.6)'); for (const m of [-1, 1]) rect(x + m * z * .09 - z * .035, y + z * .05, z * .07, z * .25, '#b9bdb8'); X.fillStyle = '#39424e'; X.beginPath(); X.moveTo(x - z * .13, y - z * .3); X.lineTo(x + z * .13, y - z * .3); X.lineTo(x + z * .26, y + z * .14); X.lineTo(x - z * .26, y + z * .14); X.fill(); rect(x - z * .13, y - z * .3, z * .26, z * .1, '#c9cdc8'); oval(x, y - z * .42, z * .19, z * .2, '#c3c8c0'); X.fillStyle = '#0c0b0d'; X.beginPath(); X.arc(x, y - z * .47, z * .23, Math.PI, 0); X.lineTo(x + z * .22, y - z * .08); X.lineTo(x + z * .08, y - z * .16); X.lineTo(x + z * .02, y - z * .06); X.lineTo(x - z * .07, y - z * .17); X.lineTo(x - z * .22, y - z * .06); X.fill(); }
+    if (k === 2) { oval(x, y + z * .28, z * .5, z * .12, 'rgba(0,0,0,.6)'); X.strokeStyle = '#6e6a66'; X.lineWidth = z * .1; X.lineCap = 'round'; for (const m of [-1, 1]) for (const q of [-1, 1]) { X.beginPath(); X.moveTo(x + m * z * .15, y - z * .02); X.quadraticCurveTo(x + m * z * .6, y - z * .34, x + m * z * (.5 + q * .08) + w * q * m * 1.6, y + z * (.2 + q * .08)); X.stroke(); } oval(x, y - z * .02, z * .32, z * .24, '#7a7570'); X.strokeStyle = '#5a5551'; X.lineWidth = z * .025; for (let q = -2; q < 3; q++) { X.beginPath(); X.arc(x + q * z * .1, y - z * .02, z * .16, 1.2, 1.9); X.stroke(); } for (const m of [-1, 1]) for (const [c, q] of [['#6f6660', 1], ['#2c2021', .55]]) { X.fillStyle = c; X.beginPath(); X.moveTo(x + m * z * .12, y - z * .26); X.quadraticCurveTo(x + m * z * (.2 + .2 * q), y - z * (.3 + .1 * q), x + m * z * (.2 + .22 * q), y - z * (.4 + .42 * q)); X.quadraticCurveTo(x + m * z * .1, y - z * (.4 + .12 * q), x + m * z * .06, y - z * .34); X.fill(); } oval(x, y - z * .24, z * .17, z * .22, '#857c74'); X.fillStyle = '#0c0607'; X.beginPath(); X.ellipse(x, y - z * .16, z * .13, z * (still ? .06 : .12), 0, 0, T); X.fill(); X.fillStyle = '#d2c8ae'; for (let q = -2; q < 3; q++) for (const m of [-1, 1]) { const b = y - z * .16 + m * z * (still ? .055 : .11) * (1 - q * q * .1); X.beginPath(); X.moveTo(x + z * (q * .045 - .018), b); X.lineTo(x + z * (q * .045 + .018), b); X.lineTo(x + z * q * .045, b - m * z * .055); X.fill(); } }
+  }
+  function face(k, x, y, s, u) {                               // つかまったときの大きな顔。u＝口のひらき
+    X.save(); X.translate(x, y); if (k === 0) X.rotate(.5 - u * .22); const skin = ['#6b665c', '#b4b8ae', '#8d847b'][k], dark = '#08080a';
+    if (k === 0) { X.strokeStyle = '#59554c'; X.lineWidth = s * .42; X.beginPath(); X.moveTo(0, s * .8); X.quadraticCurveTo(-s * .3, s * 1.6, s * .3, s * 2.6); X.stroke(); } if (k === 1) oval(0, -s * .05, s * 1.02, s * 1.35, '#0c0b0d'); if (k === 2) for (const m of [-1, 1]) { oval(m * s * .95, -s * .35, s * .34, s * .62, '#7f766e', m * .35); oval(m * s * .95, -s * .33, s * .19, s * .42, '#2c2021', m * .35); }
+    X.fillStyle = skin; X.beginPath(); X.moveTo(0, -s * 1.08); X.bezierCurveTo(s * .8, -s * 1.08, s * .86, -s * .1, s * .62, s * .5); X.quadraticCurveTo(s * .4, s * 1.2, 0, s * 1.22); X.quadraticCurveTo(-s * .4, s * 1.2, -s * .62, s * .5); X.bezierCurveTo(-s * .86, -s * .1, -s * .8, -s * 1.08, 0, -s * 1.08); X.fill();
+    X.fillStyle = 'rgba(0,0,0,.28)'; for (const m of [-1, 1]) { X.beginPath(); X.moveTo(m * s * .64, s * .1); X.quadraticCurveTo(m * s * .3, s * .35, m * s * .42, s * .95); X.lineTo(m * s * .66, s * .45); X.fill(); }
+    if (k === 0) { X.fillStyle = '#111014'; X.beginPath(); X.moveTo(-s * .82, -s * .25); X.bezierCurveTo(-s * .95, -s * 1.3, s * .95, -s * 1.3, s * .82, -s * .25); X.quadraticCurveTo(s * .5, -s * .75, -s * .1, -s * .7); X.quadraticCurveTo(-s * .6, -s * .7, -s * .82, -s * .25); X.fill(); for (const m of [-1, 1]) { oval(m * s * .32, -s * .16, s * .25, s * .25, dark); oval(m * s * .32, -s * .16, s * .19, s * .19, '#ece9dc'); oval(m * s * .32, -s * .16, s * .045, s * .045, dark); }
+      X.fillStyle = dark; X.beginPath(); X.moveTo(-s * .56, s * .28); X.quadraticCurveTo(0, s * (.62 - u * .1), s * .56, s * .28); X.quadraticCurveTo(s * .38, s * (.7 + u * .35), 0, s * (.74 + u * .36)); X.quadraticCurveTo(-s * .38, s * (.7 + u * .35), -s * .56, s * .28); X.fill(); X.fillStyle = '#cfc7a8'; for (let q = -4; q < 5; q++) { const a = Math.abs(q) / 5; X.fillRect(q * s * .1 - s * .042, s * (.46 - a * a * .2), s * .084, s * .12); } }
+    if (k === 1) { for (const m of [-1, 1]) { oval(m * s * .32, -s * .12, s * .2, s * .15, '#f0efe6'); oval(m * s * .32, -s * .02, s * .1, s * .1, dark); X.strokeStyle = 'rgba(0,0,0,.5)'; X.lineWidth = s * .03; X.beginPath(); X.arc(m * s * .32, -s * .06, s * .27, .5, 2.6); X.stroke(); } oval(0, s * .62, s * (.12 + u * .16), s * (.03 + u * .09), dark); X.strokeStyle = '#0c0b0d'; X.lineWidth = s * .085; X.lineCap = 'round'; for (let q = -6; q < 7; q++) { const e = Math.abs(q) < 2 ? .28 : .95; X.beginPath(); X.moveTo(q * s * .05, -s * 1.15); X.quadraticCurveTo(q * s * .17, -s * .5, q * s * .125, s * e); X.stroke(); } }
+    if (k === 2) { X.strokeStyle = 'rgba(40,28,28,.6)'; X.lineWidth = s * .035; for (const m of [-1, 1]) for (let q = 0; q < 3; q++) { X.beginPath(); X.arc(m * s * .32, -s * (.5 - q * .1), s * .3, .7, 2.4); X.stroke(); } X.fillStyle = dark; X.beginPath(); X.ellipse(0, s * .5, s * (.28 + u * .16), s * (.12 + u * .42), 0, 0, T); X.fill(); X.fillStyle = '#c9bfa6'; for (let q = -3; q < 4; q++) for (const m of [-1, 1]) { const d = Math.sqrt(1 - q * q / 14); X.beginPath(); X.moveTo(q * s * .1 - s * .04, s * .5 + m * d * s * (.1 + u * .38)); X.lineTo(q * s * .1 + s * .04, s * .5 + m * d * s * (.1 + u * .38)); X.lineTo(q * s * .1, s * .5 + m * d * s * u * .22); X.fill(); } }
+    X.restore();
+  }
+  function thing(k, x, y, z, i) {
+    if (k === 'desk') { rect(x + z * .16, y + z * .5, z * .08, z * .4, '#4f545a'); rect(x + z * .76, y + z * .5, z * .08, z * .4, '#4f545a'); rect(x + z * .08, y + z * .16, z * .84, z * .46, '#a87f50'); rect(x + z * .08, y + z * .56, z * .84, z * .1, '#74552f'); if (i % 7 === 3) rect(x + z * .3, y + z * .24, z * .3, z * .2, '#d8d4c4'); }
+    if (k === 'table') { rect(x, y + z * .1, z, z * .66, '#3c4a48'); rect(x, y + z * .7, z, z * .2, '#26302f'); if (i % 3 === 1) oval(x + z * .5, y + z * .36, z * .12, z * .16, '#8fb5b0'); }
+    if (k === 'staff') { rect(x + z * .02, y + z * .1, z * .96, z * .6, '#7c8489'); rect(x + z * .02, y + z * .66, z * .96, z * .26, '#53595d'); rect(x + z * .2, y + z * .18, z * .4, z * .28, i % 2 ? '#d8d4c4' : '#2a2f33'); }
+    if (k === 'shelf') { rect(x, y, z, z, '#5a3f28'); for (let q = 0; q < 2; q++) { rect(x + z * .04, y + z * (.12 + q * .44), z * .92, z * .34, '#23180f'); for (let b = 0; b < 6; b++) rect(x + z * (.07 + b * .148), y + z * (.16 + q * .44 + (i * 3 + b) % 3 * .03), z * .11, z * .3 - z * ((i * 3 + b) % 3) * .03, ['#7a3a34', '#3a5a6a', '#8a7a4a', '#44583a', '#5a4468'][(i + b * 2 + q) % 5]); } }
+    if (k === 'bed') { rect(x + z * .04, y + z * .02, z * .92, z * .92, '#c8cdca'); rect(x + z * .12, y + z * .08, z * .76, z * .26, '#eef0ea'); rect(x + z * .04, y + z * .42, z * .92, z * .52, '#8ea3a6'); }
+    if (k === 'piano') { rect(x, y + z * .05, z, z * .6, '#17171b'); rect(x, y + z * .62, z, z * .2, '#e4e2d8'); for (let q = 0; q < 6; q++) rect(x + z * (.1 + q * .15), y + z * .62, z * .06, z * .11, '#17171b'); }
+    if (k === 'locker') { rect(x + z * .1, y - z * .42, z * .8, z * 1.32, '#5d7078'); rect(x + z * .15, y - z * .36, z * .7, z * 1.2, '#73878f'); for (let q = 0; q < 4; q++) rect(x + z * .28, y - z * (.24 - q * .08), z * .44, z * .035, '#2a363c'); rect(x + z * .7, y + z * .22, z * .06, z * .16, '#2a363c'); }
+    if (k === 'exit') { const ok = !keysLeft; rect(x - z * .5, y - z * .15, z * 2, z * 1.15, '#39474c'); rect(x - z * .4, y - z * .02, z * .86, z, ok ? '#a9c6c0' : '#7d9294'); rect(x + z * .54, y - z * .02, z * .86, z, ok ? '#a9c6c0' : '#7d9294'); rect(x + z * .46, y + z * .4, z * .08, z * .2, '#d8c070'); }
+  }
+  function scene() {
+    const s = Z, x0 = Math.floor(camX / s) - 1, y0 = Math.floor(camY / s) - 1, x1 = x0 + Math.ceil(W / s) + 3, y1 = y0 + Math.ceil(H / s) + 3; X = ctx; rect(0, 0, W, H, '#020305'); const wall = (a, b) => a < 0 || b < 0 || a >= M.W || b >= M.H || M.t[b * M.W + a] === 1;
+    for (let b = Math.max(0, y0); b < Math.min(M.H, y1); b++) for (let a = Math.max(0, x0); a < Math.min(M.W, x1); a++) {
+      const i = b * M.W + a, t = M.t[i], x = a * s - camX, y = b * s - camY, e = s + .6;
+      if (t === 0) { rect(x, y, e, e, (a + b) % 2 ? '#6d7a72' : '#65726b'); if ((i * 7) % 23 === 0) oval(x + s * .5, y + s * .6, s * .3, s * .12, 'rgba(30,40,38,.35)'); }
+      else if (t === 3) { rect(x, y, e, e, b % 2 ? '#8a6b48' : '#826441'); rect(x, y, e, 1, '#6a5034'); rect(x + s * (b % 2 ? .3 : .75), y, 1, e, '#6a5034'); }
+      else if (t === 2) { rect(x, y, e, e, '#77634a'); const o = M.door[i] ? .78 : 0, side = wall(a, b - 1); X.globalAlpha = 1; if (side) rect(x + s * .34, y - s * .1 - o * s, s * .32, s * 1.1, '#a9885c'); else { rect(x - o * s, y - s * .1, s, s * .8, '#a9885c'); rect(x - o * s + s * .22, y + s * .02, s * .56, s * .26, '#4a5a60'); } }
+      else { rect(x, y, e, e, '#2c3438'); if (!wall(a, b + 1)) { rect(x, y + s * .28, e, s * .72 + .6, '#aeb0a2'); rect(x, y + s * .78, e, s * .22 + .6, '#7e8478'); const q = i * 13 % 17; if (q === 3) { rect(x + s * .15, y + s * .36, s * .7, s * .34, '#7a6238'); rect(x + s * .24, y + s * .41, s * .2, s * .2, '#dcd8c6'); rect(x + s * .54, y + s * .44, s * .2, s * .16, '#c9b9a0'); } if (q === 9 && M.t[i + M.W] === 3) rect(x, y + s * .34, e, s * .4, '#2f5245'); if (q === 12) { rect(x + s * .2, y + s * .34, s * .6, s * .4, '#1d2a3c'); rect(x + s * .48, y + s * .34, s * .04, s * .4, '#8a8f86'); } } }
+    }
+    for (const q of texts) { X.save(); X.globalAlpha = Math.min(1, q.t * 2, (5 - q.t)) * .9; X.fillStyle = '#e9e6da'; X.textAlign = 'center'; X.font = '900 ' + Math.round(s * .62) + 'px "Zen Old Mincho",serif'; X.translate(q.x * s - camX, q.y * s - camY); X.rotate(Math.sin(q.x * 9) * .15); X.fillText(q.s, 0, 0); X.restore(); }
+    for (const q of M.items) { const x = q.x * s - camX, y = q.y * s - camY; if (q.k === 'key') { X.strokeStyle = '#ffd75e'; X.lineWidth = s * .07; X.beginPath(); X.arc(x - s * .12, y, s * .1, 0, T); X.moveTo(x - s * .02, y); X.lineTo(x + s * .24, y); X.moveTo(x + s * .14, y); X.lineTo(x + s * .14, y + s * .1); X.moveTo(x + s * .23, y); X.lineTo(x + s * .23, y + s * .1); X.stroke(); } if (q.k === 'bat') { rect(x - s * .18, y - s * .1, s * .34, s * .2, '#4fa86a'); rect(x + s * .16, y - s * .05, s * .06, s * .1, '#d0d4d0'); } if (q.k === 'memo') { rect(x - s * .17, y - s * .21, s * .34, s * .42, '#e6dfc8'); for (let k = 0; k < 4; k++) rect(x - s * .11, y - s * .13 + k * s * .08, s * .22, 1.5, '#77705c'); } }
+    for (const w of waves) { const u = w.t / .7; X.strokeStyle = 'rgba(' + (w.r > 5 ? '240,140,90,' : '150,215,195,') + (1 - u) * .5 + ')'; X.lineWidth = 2; X.beginPath(); X.arc(w.x * s - camX, w.y * s - camY, w.r * s * (1 - (1 - u) * (1 - u)), 0, T); X.stroke(); }
+    const list = []; for (let b = Math.max(0, y0); b < Math.min(M.H, y1 + 1); b++) for (let a = Math.max(0, x0 - 1); a < Math.min(M.W, x1); a++) { const k = M.o[b * M.W + a]; if (k) list.push([b + .8, () => thing(k, a * s - camX, b * s - camY, s, b * M.W + a)]); }
+    if (P.hid < 0) list.push([P.y + .3, () => person(P.x * s - camX, P.y * s - camY, s, P.a, P.walk === 'still' ? 0 : clock * 1.6)]);
+    for (const e of E) list.push([e.y + .3, () => being(e.k, e.x * s - camX, e.y * s - camY, s, e.a, clock, e.k === 1 && e.lit > 0 || e.wait > 0)]); if (ghost) list.push([ghost.y, () => being(0, ghost.x * s - camX, ghost.y * s - camY, s, 0, 0, true)]);
+    list.sort((a, b) => a[0] - b[0]).forEach(q => q[1]());
+  }
+  function light() {                                           // 暗やみと、見える所だけの光
+    const s = Z / 2, px = P.x * s - camX / 2, py = P.y * s - camY / 2, k = dk.width, h = dk.height, hid = P.hid >= 0; dc.globalCompositeOperation = 'source-over'; dc.clearRect(0, 0, k, h); if (dev.bright) return; dc.fillStyle = 'rgba(3,5,10,.985)'; dc.fillRect(0, 0, k, h); dc.globalCompositeOperation = 'destination-out';
+    const poly = (a0, a1, n, r, stops) => { const g = dc.createRadialGradient(px, py, 0, px, py, r * s); stops.forEach(([q, v]) => g.addColorStop(q, 'rgba(0,0,0,' + v + ')')); dc.fillStyle = g; dc.beginPath(); if (a1 - a0 < 6) dc.moveTo(px, py); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, d = hid ? r : Math.min(r, ray(M, P.x, P.y, a, r) + .55); dc.lineTo(px + Math.cos(a) * d * s, py + Math.sin(a) * d * s); mark(a, d); } dc.fill(); };
+    const mark = (a, d) => { for (let q = 0; q < d; q += .45) { const i = Math.floor(P.y + Math.sin(a) * q) * M.W + Math.floor(P.x + Math.cos(a) * q); if (i >= 0 && i < seenMap.length) seenMap[i] = 1; } };
+    const flick = dim > 0 ? .35 + .3 * Math.abs(Math.sin(dim * 5)) : 1; poly(0, T, 80, hid ? 1.5 : P.light && P.bat > 0 ? 2.3 : 2.8, [[0, .75], [.5, .5], [1, 0]]);
+    if (P.light && P.bat > 0 && !hid) { const v = flick * (P.bat < .12 ? .75 : 1); poly(P.a - .6, P.a + .6, 60, 7.5, [[0, .5 * v], [.6, .3 * v], [1, 0]]); poly(P.a - .4, P.a + .4, 60, 8.5, [[0, .95 * v], [.55, .8 * v], [1, 0]]); }
+  }
+  function drawMap() {                                         // 地図：見た所だけが残る
+    const r = $('map').getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * d); if (mc.width !== w) mc.width = mc.height = w; mx.clearRect(0, 0, w, w); const z = mapBig ? Math.min(w / M.W, w / M.H) * .96 : w / 25, ox = mapBig ? (w - M.W * z) / 2 : w / 2 - P.x * z, oy = mapBig ? (w - M.H * z) / 2 : w / 2 - P.y * z;
+    for (let i = 0; i < seenMap.length; i++) { if (!seenMap[i] && !dev.show) continue; const t = M.t[i], o = M.o[i]; mx.fillStyle = o === 'exit' ? '#e8d27a' : o === 'locker' ? '#5fa8c8' : t === 1 ? '#5b6972' : t === 2 ? '#c09a62' : t === 3 ? '#33291d' : '#1c2a2e'; mx.fillRect(ox + i % M.W * z, oy + Math.floor(i / M.W) * z, z + .5, z + .5); }
+    for (const q of M.items) if (seenMap[q.i] || dev.show) { mx.fillStyle = q.k === 'key' ? '#ffd75e' : q.k === 'bat' ? '#5fc880' : '#f0ead6'; mx.beginPath(); mx.arc(ox + q.x * z, oy + q.y * z, Math.max(2.5 * d, z * .5), 0, T); mx.fill(); }
+    if (dev.show) for (const e of E) { mx.fillStyle = ['#e05048', '#c078e0', '#f09040'][e.k]; mx.beginPath(); mx.arc(ox + e.x * z, oy + e.y * z, 3 * d, 0, T); mx.fill(); }
+    if (mapBig) { mx.fillStyle = '#dfe3e0'; mx.textAlign = 'center'; mx.font = '900 ' + Math.round(Math.max(9 * d, z * 1.25)) + 'px "Zen Old Mincho",serif'; for (const q of M.rooms) { let n = 0; for (let b = 0; b < 5; b++) for (let a = 0; a < q.w; a++) n += seenMap[(q.y + b) * M.W + q.x + a]; if (n > 6 || dev.show) mx.fillText(q.name, ox + (q.x + q.w / 2) * z, oy + (q.y + 3) * z); } }
+    mx.save(); mx.translate(ox + P.x * z, oy + P.y * z); mx.rotate(P.a); mx.fillStyle = '#7fe0c4'; mx.beginPath(); mx.moveTo(6 * d, 0); mx.lineTo(-4 * d, 4 * d); mx.lineTo(-4 * d, -4 * d); mx.fill(); mx.restore();
+  }
+  const JP = { still: '止まっている', creep: 'しのび足', walk: '歩いている', run: '走っている' };
+  let hudT = '';
+  function draw() {
+    if (!M || mode === 'home') { ctx.fillStyle = '#05070b'; ctx.fillRect(0, 0, W, H); return; }
+    if (mode === 'dead') { X = ctx; const u = jump.t; rect(0, 0, W, H, '#000'); if (S.scare && u < 1.15) { const z = Math.min(W, H) * (calm ? .42 : .2 + Math.min(1, u * 5) * .3 + u * .06), j = calm ? 0 : z * .025, x = W / 2 + (Math.random() - .5) * j, y = H * .47 + (Math.random() - .5) * j; face(jump.k, x, y, z * .92, Math.min(1, u * 4)); const g = X.createRadialGradient(W / 2, H * .47, z * .3, W / 2, H * .47, z * 1.7); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.95)'); X.fillStyle = g; X.fillRect(0, 0, W, H); } return; }
+    const tx = P.x * Z - W / 2 + Math.cos(P.a) * Z * .8, ty = P.y * Z - H / 2 + Math.sin(P.a) * Z * .8 + (W < H ? Z * .6 : 0); if (Math.hypot(camX - tx, camY - ty) > Z * 8) { camX = tx; camY = ty; } camX += (tx - camX) * .12; camY += (ty - camY) * .12;
+    scene(); light(); ctx.imageSmoothingEnabled = true; ctx.drawImage(dk, 0, 0, W, H); X = ctx;
+    for (const e of E) { const d = dist(e, P); if (e.k === 0 && d < 9 && d > 2 && P.hid < 0 && see(M, P, e)) for (const m of [-1, 1]) oval(e.x * Z - camX + Z * .2 + m * Z * .06, e.y * Z - camY - Z * 1.22 + m * Z * .03, Z * .028, Z * .028, 'rgba(235,235,225,.55)'); }   // 暗やみでも、目だけがうっすら見える
+    if (P.hid >= 0) { rect(0, 0, W, H, 'rgba(0,0,0,.35)'); for (let q = -3; q < 4; q++) rect(0, H / 2 + q * Z * .62 - Z * .2, W, Z * .3, 'rgba(0,0,0,.75)'); }
+    if (threat > .3) { const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .65); g.addColorStop(0, 'rgba(70,0,0,0)'); g.addColorStop(1, 'rgba(70,4,4,' + (threat - .3) * .8 + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    if (stick) { const c = IN.m > .93 ? '#e2794f' : IN.m > .52 ? '#dfe3e0' : '#7fc4b0'; ctx.globalAlpha = .55; ctx.lineWidth = 2; ctx.strokeStyle = '#9aa7ad'; ctx.beginPath(); ctx.arc(stick.x, stick.y, 34, 0, T); ctx.stroke(); ctx.beginPath(); ctx.arc(stick.x, stick.y, 62, 0, T); ctx.stroke(); oval(stick.x + IN.x * IN.m * 62, stick.y + IN.y * IN.m * 62, 20, 20, c); ctx.globalAlpha = 1; }
+    drawMap(); hud();
+  }
+  function hud() {
+    const bar = (id, v) => { $(id).querySelector('i').style.width = Math.round(v * 100) + '%'; }; bar('mBat', P.bat); bar('mRun', P.st); bar('mNoise', Math.min(1, P.noise / 8.5)); $('mNoise').classList.toggle('loud', P.noise > 5);
+    const l = locker(), k = [night, keysLeft, P.walk, P.hid, l < 0, P.tired].join(); if (k === hudT) return; hudT = k; $('iNight').textContent = night > LAST ? '終わらない夜 ' + (night - LAST) : '第' + night + '夜'; $('iKeys').textContent = keysLeft ? 'カギ　あと' + keysLeft + '本' : '昇降口へもどる'; $('iWalk').textContent = P.hid >= 0 ? 'かくれている' : JP[P.walk] + (P.tired ? '（息切れ）' : ''); $('bHide').disabled = P.hid < 0 && l < 0; $('bHide').textContent = P.hid >= 0 ? '出る' : 'かくれる'; $('bHide').className = P.hid >= 0 || l >= 0 ? 'on' : '';
+  }
+
+  // ===== 画面の切りかえ =====
+  function panel(html, buttons, home) { IN.m = 0; stick = null; $('cover').className = home ? 'home' : ''; $('cover').hidden = false; $('hud').hidden = true; $('box').innerHTML = html; for (const [t, f, c] of buttons) { const b = document.createElement('button'); b.className = 'go ' + (c || ''); b.textContent = t; b.onclick = () => { wake(); f(); }; $('box').append(b); } $('cover').scrollTop = 0; if (ac && hum) { tense.gain.setTargetAtTime(0, ac.currentTime, .2); hum.gain.setTargetAtTime(home ? .08 : .12, ac.currentTime, .4); } }
+  function resume() { $('cover').hidden = true; $('hud').hidden = false; mode = 'play'; }
+  const SCHOOL = '<svg id="school" viewBox="0 0 400 150" aria-hidden="true"><circle cx="318" cy="36" r="17" fill="#cfd3c4"/><path d="M40 150V72h130V48h60v24h130v78z" fill="#04060a"/><path d="M200 30v18" stroke="#04060a" stroke-width="3"/><circle cx="200" cy="64" r="9" fill="#56625f"/><path d="M200 64v-6M200 64h4" stroke="#04060a" stroke-width="1.500"/><g fill="#131d28">' + [...Array(20)].map((_, i) => '<rect x="' + (54 + (i % 10) * 30 + (i % 10 > 3 ? 4 : 0)) + '" y="' + (i < 10 ? 86 : 114) + '" width="18" height="15"/>').join('') + '</g><rect x="264" y="86" width="18" height="15" fill="#c9a94e"/><path d="M270 101v-7q3-6 6 0v7z" fill="#04060a"/></svg>';
+  function home() {
+    mode = 'home'; M = null; let n = ''; for (let i = 1; i <= LAST + 1; i++) n += '<button data-n="' + i + '"' + (i > S.top ? ' disabled' : '') + '>' + (i > LAST ? '無限' : '第' + i + '夜') + '</button>';
+    panel('<h1 id="name">消灯後の校舎</h1>' + SCHOOL + '<p>忘れ物を取りに来ただけなのに、<br>昇降口のカギが閉まっている。</p>', [[S.top > LAST ? '終わらない夜へ' : S.top > 1 ? '第' + S.top + '夜へ' : 'はじめる', () => brief(S.top > LAST ? LAST + 1 : S.top)]], true);
+    $('box').insertAdjacentHTML('beforeend', '<div class="nights">' + n + '</div>' + (S.memo ? '<button class="go sub" id="memos">日直日誌を読む（' + S.memo.length + ' / 7）</button>' : '') + '<div class="togs"><button id="snd">音</button><button id="vib">振動</button><button id="scare">びっくり演出</button></div><p class="small" style="margin:12px 0 0">' + (S.best ? '終わらない夜の記録：' + S.best + '夜<br>' : '') + '怖い表現と、急な音があります。<br>イヤホンで遊ぶと、足音の向きが分かります。</p>' + (location.hostname.endsWith('github.io') ? '<a class="back" href="../">← メニュー</a>' : ''));
+    for (const b of $('box').querySelectorAll('[data-n]')) b.onclick = () => { wake(); brief(Number(b.dataset.n)); }; if ($('memos')) $('memos').onclick = () => panel('<h2>日直日誌</h2>' + [...S.memo].sort().map(k => '<p class="note">' + MEMO[k - 1] + '</p>').join(''), [['もどる', home]]);
+    for (const k of ['snd', 'vib', 'scare']) { const f = () => $(k).setAttribute('aria-pressed', String(S[k])); $(k).onclick = () => { S[k] = !S[k]; save(); f(); wake(); if (k === 'snd' && out) out.gain.value = S.snd ? 1 : 0; if (k === 'vib') buzz(30); }; f(); }
+  }
+  function brief(n) {                                          // 夜の始まりの説明
+    if (!S.seen) { panel('<h2>はじめる前に</h2><p>このゲームには、怖い表現と急な音があります。つかまると、顔が大きく映ります。</p><p>苦手な方は「びっくり演出なし」を選んでください。あとから変えられます。</p>', [['そのまま遊ぶ', () => { S.scare = true; S.seen = true; save(); brief(n); }], ['びっくり演出なしで遊ぶ', () => { S.scare = false; S.seen = true; save(); brief(n); }, 'sub']]); return; }
+    const kinds = n <= LAST ? NIGHTS[n - 1][1] : [0, 1, 2], fresh = kinds.filter((k, i) => kinds.indexOf(k) === i && !NIGHTS.slice(0, n - 1).some(q => q[1].includes(k))), keys = n <= LAST ? NIGHTS[n - 1][0] : 6;
+    panel('<h2>' + (n > LAST ? '終わらない夜 ' + (n - LAST) : '第' + n + '夜') + '</h2><p>カギを' + keys + '本集めて、昇降口から外へ出ましょう。</p>' + (n === 1 ? '<ul><li><b>歩く</b>：画面をなぞる（少しでしのび足、大きくで走る）</li><li><b>ライト</b>：遠くまで見えるが、見つかりやすい。電池が減る</li><li><b>かくれる</b>：青いロッカーのそばで押す</li><li><b>地図</b>：見た所が残る。タップで大きくなる</li></ul><p class="small">パソコン：矢印かWASDで歩く、Shiftで走る、Cでしのび足、Fでライト、スペースでかくれる、Mで地図</p>' : '') + fresh.map(k => '<p class="rule"><b>' + RULE[k][0] + '</b><br>' + RULE[k][1] + '</p>').join(''), [['校舎に入る', () => start(n)], ['もどる', home, 'sub']]);
+  }
+  function lose() { mode = 'over'; panel('<h2>つかまりました</h2><p>「41番」<br>……返事をしてしまった気がします。</p><p class="small">' + ['見つかっていないときにロッカーに入れば、かげの先生には気づかれません。', 'うつむく子は、ライトを向けて3秒ほど照らすと消えます。', 'きく者の近くでは、しのび足なら気づかれにくいです。'][jump.k] + '</p>', [['もう一度', () => start(night)], ['やめる', home, 'sub']]); }
+  function win() {
+    mode = 'over'; tries = 0; const t = Math.floor(time / 60) + '分' + String(Math.floor(time % 60)).padStart(2, '0') + '秒', n = night; if (n > LAST) S.best = Math.max(S.best, n - LAST); else S.top = Math.max(S.top, n + 1); save(); sfx.door(.6, 0); tone(262, 1.6, .1, 0, 'sine'); tone(330, 1.8, .08, 0, 'sine', 0, .3); buzz(60);
+    panel('<h2>' + (n > LAST ? '終わらない夜 ' + (n - LAST) : '第' + n + '夜') + ' 脱出</h2><p>かかった時間　' + t + '</p>' + (n === LAST ? '<p class="note">校門を出ると、朝だった。<br>ふり返ると、教室の窓に人が並んでいる。40人。<br><br>「41番」と呼ぶ声がした。<br>あなたは、返事をしなかった。<br><br>明日の夜も、出席はとられる。</p>' : n < LAST && !memoGot && !S.memo.includes(String(n)) ? '<p class="small">この夜の日誌は、まだ見つけていません。</p>' : ''), [[n === LAST ? '終わらない夜へ' : '次の夜へ', () => brief(n + 1)], ['やめる', home, 'sub']]);
+  }
+
+  // ===== 操作 =====
+  let stick = null; const held = new Set();
+  const aim = e => { const dx = e.clientX - stick.x, dy = e.clientY - stick.y, d = Math.hypot(dx, dy); if (d < 5) { IN.m = 0; return; } IN.x = dx / d; IN.y = dy / d; IN.m = Math.min(1, d / 62); };
+  cv.addEventListener('pointerdown', e => { wake(); if (mode !== 'play' || stick) return; if (mapBig) bigMap(); try { cv.setPointerCapture(e.pointerId); } catch (err) {} stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; IN.m = 0; });
+  cv.addEventListener('pointermove', e => { if (stick && stick.id === e.pointerId) aim(e); });
+  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (stick && stick.id === e.pointerId) { stick = null; IN.m = 0; } });
+  const bigMap = () => { mapBig = !mapBig; $('map').classList.toggle('big', mapBig); }, lamp = () => { if (mode !== 'play' || P.bat <= 0) return; P.light = !P.light; $('bLight').setAttribute('aria-pressed', String(P.light)); tone(900, .04, .08, 0, 'square'); };
+  $('map').onclick = bigMap; for (const [id, f] of [['bLight', lamp], ['bHide', hide]]) { $(id).addEventListener('pointerdown', e => { e.preventDefault(); wake(); f(); }); $(id).addEventListener('click', e => { if (!e.detail) f(); }); }
+  const rest = () => { if (mode !== 'play') return; mode = 'pause'; panel('<h2>休けい中</h2><p>時間は止まっています。</p>', [['つづける', resume], ['やめる', home, 'sub']]); }; $('pause').onclick = rest; document.addEventListener('visibilitychange', () => { if (document.hidden) { rest(); if (ac) ac.suspend(); } });
+  const KEYS = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+  const keyMove = () => { let x = 0, y = 0; for (const k of held) if (KEYS[k]) { x += KEYS[k][0]; y += KEYS[k][1]; } const d = Math.hypot(x, y); if (!d) { if (!stick) IN.m = 0; return; } IN.x = x / d; IN.y = y / d; IN.m = held.has('ShiftLeft') || held.has('ShiftRight') ? 1 : held.has('KeyC') ? .4 : .7; };
+  addEventListener('keydown', e => { if (dev.open || mode !== 'play') return; if (KEYS[e.code] || e.code === 'Space') e.preventDefault(); if (e.repeat) return; wake(); held.add(e.code); keyMove(); if (e.code === 'KeyF') lamp(); if (e.code === 'Space') hide(); if (e.code === 'KeyM') bigMap(); if (e.code === 'Escape') rest(); });
+  addEventListener('keyup', e => { if (held.delete(e.code)) keyMove(); }); addEventListener('blur', () => { held.clear(); if (!stick) IN.m = 0; }); addEventListener('resize', resize);
+  document.addEventListener('contextmenu', e => e.preventDefault()); for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', e => { if ((e.touches.length > 1 || mode === 'play') && e.cancelable) e.preventDefault(); }, { passive: false }); cv.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+
+  // ===== ひみつのメニュー（タイトルをすばやく7回押すと出る） =====
+  const WORD = '9eba7ddb411e63b259165d5b62ff43049735c81d48afd15cc2bfa5a86ebb5738';
+  let taps = [], unlocked = false;
+  function devShow() { $('devLock').hidden = unlocked; $('devMenu').hidden = !unlocked; if (!dev.open) { dev.open = true; $('dev').showModal(); } (unlocked ? $('devClose') : $('devWord')).focus(); $('dev').scrollTop = 0; }
+  document.addEventListener('click', e => { if (dev.open || !e.target.closest('#name')) return; const now = Date.now(); taps = taps.filter(t => now - t < 3000).concat(now); if (taps.length >= 7) { taps = []; devShow(); } });
+  $('devLock').addEventListener('submit', async e => { e.preventDefault(); let h = ''; try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sora:' + $('devWord').value.trim().toLowerCase())); h = Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join(''); } catch (err) {} $('devWord').value = ''; if (h === WORD) { unlocked = true; $('devMsg').textContent = ''; devShow(); } else $('devMsg').textContent = '合言葉がちがいます。'; });
+  $('dev').addEventListener('close', () => { dev.open = false; }); $('devClose').onclick = () => $('dev').close();
+  const devButton = (t, f, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (k) b.setAttribute('aria-pressed', 'false'); b.onclick = () => { devUse(); if (k) { dev[k] = !dev[k]; b.setAttribute('aria-pressed', String(dev[k])); if (k === 'auto') IN.m = 0; } else { $('dev').close(); f(); } }; $('devRow').append(b); };
+  devButton('この夜であそぶ', () => { S.seen = true; start(Math.max(1, Math.min(99, Math.floor(Number($('devNo').value)) || 1))); }); devButton('全部の夜をひらく', () => { S.top = LAST + 1; S.memo = '1234567'; home(); });
+  for (const [t, k] of [['つかまらない', 'god'], ['明るくする', 'bright'], ['地図に全部出す', 'show'], ['相手を止める', 'stop'], ['自動であそぶ', 'auto']]) devButton(t, null, k);
+  devButton('カギを全部取る', () => { if (M) { M.items = M.items.filter(i => i.k !== 'key'); keysLeft = 0; } }); devButton('電池を満タンに', () => { if (P) P.bat = 1; }); devButton('気味の悪いこと', () => { if (mode === 'play') haunt(); });
+  [0, 1, 2].forEach(k => devButton('びっくり：' + RULE[k][0], () => { if (mode === 'play') { const g = dev.god; dev.god = false; caught({ k }); dev.god = g; } }));
+
+  let last = 0;
+  function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; clock += dt; if (!dev.open) { update(dt); draw(); } requestAnimationFrame(frame); }
+  resize(); home(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

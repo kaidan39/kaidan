@@ -124,6 +124,21 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
       <span class="best">クリア <b id="bestHana">0</b> / 3000 面</span>
     </div>
   </a>
+  <a class="game" href="yoru/">
+    <svg class="icon" viewBox="0 0 88 88" aria-hidden="true">
+      <rect width="88" height="88" rx="18" fill="#0b121c"/>
+      <circle cx="68" cy="19" r="7" fill="#cfd3c4"/>
+      <path d="M8 78V44h26V32h20v12h26v34z" fill="#26333f"/>
+      <g fill="#0b121c"><rect x="14" y="50" width="9" height="8"/><rect x="28" y="50" width="9" height="8"/><rect x="65" y="50" width="9" height="8"/><rect x="14" y="64" width="9" height="8"/><rect x="65" y="64" width="9" height="8"/></g>
+      <rect x="51" y="50" width="9" height="8" fill="#e8c45a"/><path d="M53.500 58v-3q2-4 4 0v3z" fill="#0b121c"/>
+      <circle cx="44" cy="39" r="4" fill="#cfd3c4"/><path d="M38 78V64h12v14z" fill="#0b121c"/>
+    </svg>
+    <div>
+      <h2>消灯後の校舎</h2>
+      <p class="desc">夜の学校でカギを集めて脱出する、ホラーゲームです。怖い表現と急な音があります。</p>
+      <span class="best">脱出した夜 <b id="bestYoru">0</b> / 7</span>
+    </div>
+  </a>
 </main>
 <script>
   // それぞれのゲームのさいこう記録（このブラウザに残っているもの）を表示する
@@ -135,11 +150,12 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
   show('bestKari', 'zakuzaku-count');
   show('bestUmi', 'shinkai-kinds');
   show('bestHana', 'hana-stage');
+  show('bestYoru', 'yoru-night');
   // ころころ大宇宙の記録は「19.5万km」のような文字なので、そのまま表示する
   const showText = (id, key) => { try { document.getElementById(id).textContent = localStorage.getItem(key) || 'まだありません'; } catch (e) {} };
   showText('bestKoro', 'korokoro-best');
   // ゲームからもどったとき（ブラウザの「戻る」も）に記録を新しくする
-  addEventListener('pageshow', () => { show('bestSora', 'sora-kaidan-best'); show('bestIro', 'iro-wake-best'); show('bestKari', 'zakuzaku-count'); show('bestUmi', 'shinkai-kinds'); show('bestHana', 'hana-stage'); showText('bestKoro', 'korokoro-best'); });
+  addEventListener('pageshow', () => { show('bestSora', 'sora-kaidan-best'); show('bestIro', 'iro-wake-best'); show('bestKari', 'zakuzaku-count'); show('bestUmi', 'shinkai-kinds'); show('bestHana', 'hana-stage'); show('bestYoru', 'yoru-night'); showText('bestKoro', 'korokoro-best'); });
 </script>
 </body>
 </html>
