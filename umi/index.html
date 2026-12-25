@@ -818,6 +818,8 @@ body{touch-action:pan-y}
       for (const f of show) if (f.f.c.glow) { const a = f.f.draw === 'angler', s = f.f.size; glow(f.x + (a ? f.dir * s * .92 : 0), f.d * PX - cam - (a ? s * .68 : 0), Math.min(50, s * (a ? 1.5 : 1.9)), f.f.c.glow, (.35 + dark * .5) * (calm ? 1 : .8 + .2 * Math.sin(time * 3 + f.p))); }
     }
     if (dark > 0) for (const f of show) aura(f.f, f.x, f.d * PX - cam, f.p, dark);   // 暗い海でも光が見えるように
+    g.textAlign = 'center'; g.lineJoin = 'round'; g.font = '800 12px "M PLUS Rounded 1c",sans-serif'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(4,26,40,.85)'; g.fillStyle = '#ffe27a';
+    for (const f of show) if (!S.got[f.f.name] && !caught.includes(f.f)) { const y = Math.max(14, f.d * PX - cam - f.f.size * .8 - 9), x = Math.max(16, Math.min(W - 16, f.x)); g.strokeText('NEW', x, y); g.fillText('NEW', x, y); }   // 図鑑にまだいない生き物の目じるし
     burst(hook.x, tip + 30);
     // 糸と針、つった生き物
     g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(W / 2, Math.max(-10, top)); g.lineTo(hook.x, tip); g.stroke();
