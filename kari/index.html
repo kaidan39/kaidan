@@ -39,6 +39,22 @@ h1{margin:0 0 6px;font-size:30px;line-height:1.2;color:#2f7d32}
 #toast.on{opacity:1}
 button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2px}
 .haptic{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+#dev{width:min(92vw,360px);max-height:92dvh;overflow:auto;border:0;border-radius:22px;padding:20px;background:#fffaf0;color:#33261b;font:inherit}
+#dev::backdrop{background:rgba(8,20,32,.6)}
+#dev [hidden]{display:none}
+#dev h2{margin:0 0 10px;font-size:20px;line-height:1.3;color:inherit}
+#dev p{margin:8px 0;font-size:14px;color:#6b5746}
+#dev input[type=text]{width:100%;min-height:48px;padding:8px 14px;border:2px solid #dccbb2;border-radius:14px;background:#ffffff;color:inherit;font:inherit;-webkit-user-select:text;user-select:text}
+#dev label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:800;cursor:pointer}
+#dev label input{width:22px;height:22px;accent-color:#a8480f}
+#dev .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+#dev button{min-height:46px;padding:4px 6px;border:2px solid #dccbb2;border-radius:14px;background:#ffffff;color:inherit;font-family:inherit;font-weight:800;font-size:15px;line-height:1.2;cursor:pointer}
+#dev button.main{width:100%;margin-top:12px;background:#a8480f;border-color:#a8480f;color:#fff}
+#dev :focus-visible{outline:3px solid #7b5cff;outline-offset:2px}
+#devTag{position:absolute;left:12px;top:10px;padding:2px 10px;border-radius:99px;background:rgba(8,20,32,.65);color:#ffe27a;font-size:13px;font-weight:800;pointer-events:none}
+#dev #devBack{width:100%}
+#dev [aria-pressed=true]{background:#a8480f;border-color:#a8480f;color:#fff}
+#devTag[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -53,6 +69,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
   </header>
   <div id="field">
     <canvas id="cv" aria-label="畑。なぞると刈り取れます"></canvas>
+    <div id="devTag" hidden>記録は残りません</div>
     <div id="toast" role="status"></div>
     <div id="start"><div class="panel">
       <h1>ザクザク収穫</h1>
@@ -64,6 +81,25 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
     <button id="b-sickle"></button><button id="b-soil"></button><button id="b-seed"></button>
   </div>
 </div>
+<dialog id="dev" aria-labelledby="devTitle">
+  <form id="devLock">
+    <h2 id="devTitle">合言葉は？</h2>
+    <input type="text" id="devWord" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="合言葉">
+    <p id="devMsg" role="status"></p>
+    <button class="main" type="submit">ひらく</button>
+  </form>
+  <div id="devMenu" hidden>
+    <h2>ひみつのメニュー</h2>
+    <div class="row" id="devGive"></div>
+    <label><input type="checkbox" id="devFast">すぐに育つ</label>
+    <label><input type="checkbox" id="devAuto">自動で刈る</label>
+    <p>育てるものを1つにする</p>
+    <div class="row" id="devOnly"></div>
+    <p>使いはじめると、ページを開きなおすまで記録は保存されません。使う前の記録は、そのまま残っています。</p>
+    <button id="devBack" type="button">使う前の記録にもどす</button>
+    <button class="main" id="devClose" type="button">とじる</button>
+  </div>
+</dialog>
 <!-- iPhone 用：このスイッチが切りかわるときの小さな振動を利用する -->
 <label class="haptic" id="iosTap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
 
@@ -99,8 +135,11 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
   } catch (e) {}
   for (const k in SHOP) S[k] = Math.max(0, Math.min(SHOP[k].max, Math.floor(S[k]) || 0));
   let dirty = false;
+  // ひみつのメニューの状態。使いはじめたら（used）、記録を保存しない
+  const dev = { open: false, fast: false, auto: false, only: -1, used: false, t: 0 };
+  function devUse() { if (!dev.used) { save(); dev.used = true; $('devTag').hidden = false; } }
   function save() {
-    if (!dirty) return;
+    if (!dirty || dev.used) return;
     dirty = false;
     try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY_BEST, String(S.count)); } catch (e) {}
   }
@@ -165,8 +204,9 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
   // ===== 畑 =====
   let W = 0, H = 0, plants = [], bits = [], marks = [], playing = false, time = 0;
   const radius = () => 24 + S.sickle * 7;
-  const growTime = () => GROW * Math.pow(0.82, S.soil);
+  const growTime = () => dev.fast ? 0.25 : GROW * Math.pow(0.82, S.soil);
   function pick() {                 // 次に育つ植物を選ぶ（新しい種ほど少なめ）
+    if (dev.only >= 0) return dev.only;
     if (S.seed === 0 || Math.random() < 0.4) return 0;
     let total = 0;
     for (let i = 1; i <= S.seed; i++) total += 1 / (i + 1);
@@ -402,6 +442,12 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now; time += dt;
     const rate = dt / growTime();
+    if (dev.auto && playing && !dev.open && W) {              // 自動：畑を行ったり来たりしながら刈る
+      dev.t += dt;
+      const wave = (v, n) => { v = v % (n * 2); return v < n ? v : n * 2 - v; };
+      const x = wave(dev.t * 620, W), y = wave(dev.t * 95, H), f = fingers.get('auto') || { x, y, trail: [] };
+      f.trail.push({ x: f.x, y: f.y, t: 0 }); cutLine(f.x, f.y, x, y); f.x = x; f.y = y; fingers.set('auto', f);
+    } else fingers.delete('auto');
     for (const p of plants) {
       if (p.grow < 1) { p.grow = Math.min(1, p.grow + rate * p.speed); p.pop = 0; }
       if (p.wait > 0) p.wait -= dt;
@@ -415,6 +461,47 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
     draw();
     requestAnimationFrame(frame);
   }
+  // ---- ひみつのメニュー（お金の表示、またはタイトルをすばやく7回押すと出る） ----
+  const WORD = '9eba7ddb411e63b259165d5b62ff43049735c81d48afd15cc2bfa5a86ebb5738';   // 合言葉そのものは書かず、読めない形にしたものとくらべる（全部のゲームで同じ合言葉）
+  let taps = [], unlocked = false;
+  function devShow() {
+    $('devLock').hidden = unlocked; $('devMenu').hidden = !unlocked;
+    if (!dev.open) { dev.open = true; $('dev').showModal(); }
+    (unlocked ? $('devClose') : $('devWord')).focus();
+  }
+  document.addEventListener('click', e => {
+    if (dev.open || !e.target.closest('h1, .coins')) return;
+    const now = Date.now();
+    taps = taps.filter(t => now - t < 3000).concat(now);
+    if (taps.length >= 7) { taps = []; devShow(); }
+  });
+  $('devLock').addEventListener('submit', async e => {
+    e.preventDefault();
+    let hash = '';
+    try {
+      const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sora:' + $('devWord').value.trim().toLowerCase()));
+      hash = Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('');
+    } catch (err) {}
+    $('devWord').value = '';
+    if (hash === WORD) { unlocked = true; $('devMsg').textContent = ''; devShow(); }
+    else $('devMsg').textContent = '合言葉がちがいます。';
+  });
+  $('dev').addEventListener('close', () => { dev.open = false; $('devMsg').textContent = ''; });
+  $('devClose').addEventListener('click', () => $('dev').close());
+  function devButton(row, name, act) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+    b.addEventListener('click', act); $(row).append(b); return b;
+  }
+  devButton('devGive', 'お金 +1万', () => { devUse(); S.coins += 10000; showNumbers(); });
+  devButton('devGive', 'お金 +100万', () => { devUse(); S.coins += 1000000; showNumbers(); });
+  devButton('devGive', '全部強化', () => { devUse(); for (const k in SHOP) S[k] = SHOP[k].max; layout(); showShop(); });
+  for (const [id, key] of [['devFast', 'fast'], ['devAuto', 'auto']]) $(id).addEventListener('change', e => { devUse(); dev[key] = e.target.checked; });
+  const only = ['全部', ...PLANTS.map(p => p.name)].map((name, i) => devButton('devOnly', name, () => {
+    devUse(); dev.only = i - 1; layout(); only.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+  }));
+  only[0].setAttribute('aria-pressed', 'true');
+  $('devBack').addEventListener('click', () => location.reload());
+
   layout(); showShop();
   requestAnimationFrame(frame);
 })();

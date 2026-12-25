@@ -57,6 +57,21 @@ h1{font-size:30px}h2{font-size:24px}
 .card b{display:block;font-size:12px;overflow-wrap:anywhere}
 button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2px}
 .haptic{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+#dev{width:min(92vw,360px);max-height:92dvh;overflow:auto;border:0;border-radius:22px;padding:20px;background:#f3fbfb;color:#12303f;font:inherit}
+#dev::backdrop{background:rgba(8,20,32,.6)}
+#dev [hidden]{display:none}
+#dev h2{margin:0 0 10px;font-size:20px;line-height:1.3;color:inherit}
+#dev p{margin:8px 0;font-size:14px;color:#46606a}
+#dev input[type=text]{width:100%;min-height:48px;padding:8px 14px;border:2px solid #bcd9dd;border-radius:14px;background:#ffffff;color:inherit;font:inherit;-webkit-user-select:text;user-select:text}
+#dev label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:800;cursor:pointer}
+#dev label input{width:22px;height:22px;accent-color:#0f7388}
+#dev .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+#dev button{min-height:46px;padding:4px 6px;border:2px solid #bcd9dd;border-radius:14px;background:#ffffff;color:inherit;font-family:inherit;font-weight:800;font-size:15px;line-height:1.2;cursor:pointer}
+#dev button.main{width:100%;margin-top:12px;background:#0f7388;border-color:#0f7388;color:#fff}
+#dev :focus-visible{outline:3px solid #7b5cff;outline-offset:2px}
+#devTag{position:absolute;left:12px;top:62px;padding:2px 10px;border-radius:99px;background:rgba(8,20,32,.65);color:#ffe27a;font-size:13px;font-weight:800;pointer-events:none}
+#dev #devBack{width:100%}
+#devTag[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -73,6 +88,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
   <div id="field">
     <canvas id="cv" aria-label="海。指を左右に動かすと針が動きます"></canvas>
     <div id="depth" hidden></div><div id="load" hidden></div>
+    <div id="devTag" hidden>記録は残りません</div>
     <div id="panel"><div class="box" id="box"></div></div>
   </div>
   <div class="dock">
@@ -81,6 +97,25 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
   </div>
 </div>
 <dialog id="book" aria-labelledby="bookTitle"><h2 id="bookTitle" tabindex="-1" autofocus style="outline:none">海の図鑑</h2><div id="bookSum"></div><div class="cards" id="cards"></div><button class="go" id="bookClose">とじる</button></dialog>
+<dialog id="dev" aria-labelledby="devTitle">
+  <form id="devLock">
+    <h2 id="devTitle">合言葉は？</h2>
+    <input type="text" id="devWord" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="合言葉">
+    <p id="devMsg" role="status"></p>
+    <button class="main" type="submit">ひらく</button>
+  </form>
+  <div id="devMenu" hidden>
+    <h2>ひみつのメニュー</h2>
+    <p>好きな深さへ行く</p>
+    <div class="row" id="devWarp"></div>
+    <div class="row" id="devGive"></div>
+    <label><input type="checkbox" id="devRare">激レアが毎回出る</label>
+    <label><input type="checkbox" id="devAuto">自動でつる</label>
+    <p>使いはじめると、ページを開きなおすまで記録は保存されません。使う前の記録は、そのまま残っています。</p>
+    <button id="devBack" type="button">使う前の記録にもどす</button>
+    <button class="main" id="devClose" type="button">とじる</button>
+  </div>
+</dialog>
 <!-- iPhone 用：このスイッチが切りかわるときの小さな振動を利用する -->
 <label class="haptic" id="iosTap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
 
@@ -220,7 +255,10 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
   } catch (e) {}
   for (const k in SHOP) S[k] = Math.max(0, Math.min(SHOP[k].cost.length, Math.floor(S[k]) || 0));
   const kinds = () => F.filter(f => S.got[f.name] > 0).length;
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY_BEST, String(kinds())); } catch (e) {} }
+  // ひみつのメニューの状態。使いはじめたら（used）、記録を保存しない
+  const dev = { open: false, rare: false, auto: false, used: false, wait: 0 };
+  function devUse() { if (!dev.used) { save(); dev.used = true; $('devTag').hidden = false; } }
+  function save() { if (dev.used) return; try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY_BEST, String(kinds())); } catch (e) {} }
 
   // ===== 音（ファイルは使わず、その場で作る） =====
   let ac = null, noise = null, out = null;
@@ -280,7 +318,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
       const dir = Math.random() < 0.5 ? -1 : 1;
       fish.push({ f, d, x: Math.random() * W, dir, v: f.still ? 0 : 18 + Math.random() * 42, p: Math.random() * 6 });
     }
-    if (Math.random() < RARE) {      // 激レア：まだ見つけていないものを、少し出やすくする
+    if (dev.rare || Math.random() < RARE) {      // 激レア：まだ見つけていないものを、少し出やすくする
       const list = F.filter(f => f.rare).flatMap(f => S.got[f.name] ? [f] : [f, f, f]);
       fish.push({ f: list[Math.floor(Math.random() * list.length)], d: max() * (.35 + Math.random() * .55), x: W * (.15 + Math.random() * .7), dir: 1, v: 14, p: 0 });
     }
@@ -363,7 +401,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
   cv.addEventListener('pointermove', e => { if (state !== 'dock' && (e.pointerType === 'mouse' || e.buttons || e.pressure)) aim(e); });
   document.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => {
-    if ($('book').open) return;
+    if ($('book').open || dev.open) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { keyDir = e.key === 'ArrowLeft' ? -1 : 1; e.preventDefault(); }
     else if (e.key === ' ' && !e.repeat && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); if (state === 'dock') drop(); else turn(); }
   });
@@ -573,6 +611,17 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
   // ===== 動き =====
   function update(dt) {
     time += dt; zoneT += dt;
+    if (dev.auto) {                                            // 自動：いちばん近い生き物をねらう（激レアが先）
+      if (state === 'dock') { if ((dev.wait -= dt) <= 0) drop(); }
+      else {
+        dev.wait = 1.6;
+        let near = Infinity;
+        if (state === 'up') for (const f of fish) {
+          const dy = hook.d - f.d; if (f.gone || dy < 0 || dy > 14) continue;
+          const l = f.f.rare ? -1 : dy * PX + Math.abs(f.x - hook.x) * .6; if (l < near) { near = l; hook.aim = f.x; }
+        }
+      }
+    }
     if (state !== 'dock') {
       if (keyDir) hook.aim = Math.max(14, Math.min(W - 14, hook.aim + keyDir * 420 * dt));
       hook.x += (hook.aim - hook.x) * Math.min(1, dt * 11);
@@ -600,7 +649,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
     cam += (goal - cam) * Math.min(1, dt * 5);
   }
   let last = 0;
-  function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (W) { if (!$('book').open) update(dt); draw(); } requestAnimationFrame(frame); }
+  function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (W) { if (!$('book').open && !dev.open) update(dt); draw(); } requestAnimationFrame(frame); }
 
   // ===== 図鑑 =====
   function openBook() {
@@ -624,6 +673,48 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
     g = ctx; $('book').showModal(); $('book').scrollTop = 0;
   }
   $('bookBtn').addEventListener('click', openBook); $('bookClose').addEventListener('click', () => $('book').close());
+
+  // ---- ひみつのメニュー（お金の表示、またはタイトルをすばやく7回押すと出る） ----
+  const WORD = '9eba7ddb411e63b259165d5b62ff43049735c81d48afd15cc2bfa5a86ebb5738';   // 合言葉そのものは書かず、読めない形にしたものとくらべる（全部のゲームで同じ合言葉）
+  let taps = [], unlocked = false;
+  function devShow() {
+    $('devLock').hidden = unlocked; $('devMenu').hidden = !unlocked;
+    if (!dev.open) { dev.open = true; $('dev').showModal(); }
+    (unlocked ? $('devClose') : $('devWord')).focus();
+  }
+  document.addEventListener('click', e => {
+    if (dev.open || !e.target.closest('h1, .coins')) return;
+    const now = Date.now();
+    taps = taps.filter(t => now - t < 3000).concat(now);
+    if (taps.length >= 7) { taps = []; devShow(); }
+  });
+  $('devLock').addEventListener('submit', async e => {
+    e.preventDefault();
+    let hash = '';
+    try {
+      const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sora:' + $('devWord').value.trim().toLowerCase()));
+      hash = Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('');
+    } catch (err) {}
+    $('devWord').value = '';
+    if (hash === WORD) { unlocked = true; $('devMsg').textContent = ''; devShow(); }
+    else $('devMsg').textContent = '合言葉がちがいます。';
+  });
+  $('dev').addEventListener('close', () => { dev.open = false; $('devMsg').textContent = ''; });
+  $('devClose').addEventListener('click', () => $('dev').close());
+  function devButton(row, name, act) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+    b.addEventListener('click', act); $(row).append(b); return b;
+  }
+  ZONES.forEach(([from, name]) => devButton('devWarp', name, () => {
+    devUse(); S.line = LINE.length - 1;                        // いちばん長い糸にして、その場所からもぐる
+    if (state === 'dock') drop(); else { stock(); state = 'down'; }
+    hook.d = from + 2; cam = hook.d * PX - H * .36; bubbles = []; zoneShown = ''; showUI(); $('dev').close();
+  }));
+  devButton('devGive', 'お金 +1万', () => { devUse(); S.coins += 10000; showUI(); });
+  devButton('devGive', '全部強化', () => { devUse(); for (const k in SHOP) S[k] = SHOP[k].cost.length; showUI(); });
+  devButton('devGive', '図鑑を全部', () => { devUse(); for (const f of F) S.got[f.name] = S.got[f.name] || 1; showUI(); });
+  for (const [id, key] of [['devRare', 'rare'], ['devAuto', 'auto']]) $(id).addEventListener('change', e => { devUse(); dev[key] = e.target.checked; });
+  $('devBack').addEventListener('click', () => location.reload());
 
   $('box').innerHTML = '<h1>深海つり</h1><p>針をおろして、引き上げるときに指を左右に動かすと、当たった魚がつれます。<br>糸を長くして、海の底をめざしましょう。</p>'; addGo('針をおろす');
   resize(); showUI(); requestAnimationFrame(frame);

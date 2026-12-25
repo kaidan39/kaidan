@@ -38,6 +38,20 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
 .pad button:active{transform:translateY(2px)}
 .pad button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.pad button:active{transform:none}}
+#dev{width:min(92vw,360px);max-height:92dvh;overflow:auto;border:0;border-radius:22px;padding:20px;background:var(--bg);color:var(--ink);font:inherit}
+#dev::backdrop{background:rgba(8,20,32,.6)}
+#dev [hidden]{display:none}
+#dev h2{margin:0 0 10px;font-size:20px;line-height:1.3;color:inherit}
+#dev p{margin:8px 0;font-size:14px;color:var(--soft)}
+#dev input[type=text]{width:100%;min-height:48px;padding:8px 14px;border:2px solid var(--line);border-radius:14px;background:var(--btn);color:inherit;font:inherit;-webkit-user-select:text;user-select:text}
+#dev label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:800;cursor:pointer}
+#dev label input{width:22px;height:22px;accent-color:var(--accent)}
+#dev .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+#dev button{min-height:46px;padding:4px 6px;border:2px solid var(--line);border-radius:14px;background:var(--btn);color:inherit;font-family:inherit;font-weight:800;font-size:15px;line-height:1.2;cursor:pointer}
+#dev button.main{width:100%;margin-top:12px;background:var(--accent);border-color:var(--accent);color:#fff}
+#dev :focus-visible{outline:3px solid #7b5cff;outline-offset:2px}
+#devTag{position:absolute;left:12px;top:30px;padding:2px 10px;border-radius:99px;background:rgba(8,20,32,.65);color:#ffe27a;font-size:13px;font-weight:800;pointer-events:none}
+#devTag[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -53,6 +67,7 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
 
 <div id="stage" tabindex="0" aria-label="ゲームの画面">
   <canvas id="cv"></canvas>
+  <div id="devTag" hidden>記録は残りません</div>
   <div class="overlay" id="ready">
     <h2>ボールを仕分けよう</h2>
     <p>落ちてくるボールと同じ色の箱がある方向を押します。<br>10個から箱の色が入れかわり、20個から黄色が増えます。</p>
@@ -72,6 +87,24 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
   <button id="leftBtn" type="button" aria-label="左の箱へ">←</button>
   <button id="rightBtn" type="button" aria-label="右の箱へ">→</button>
 </div>
+
+<dialog id="dev" aria-labelledby="devTitle">
+  <form id="devLock">
+    <h2 id="devTitle">合言葉は？</h2>
+    <input type="text" id="devWord" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="合言葉">
+    <p id="devMsg" role="status"></p>
+    <button class="main" type="submit">ひらく</button>
+  </form>
+  <div id="devMenu" hidden>
+    <h2>ひみつのメニュー</h2>
+    <div class="row" id="devWarp"></div>
+    <label><input type="checkbox" id="devTime">時間を止める</label>
+    <label><input type="checkbox" id="devSafe">まちがえても終わらない</label>
+    <label><input type="checkbox" id="devAuto">自動で仕分ける</label>
+    <p>使った回は、さいこう記録に残りません。</p>
+    <button class="main" id="devClose" type="button">とじる</button>
+  </div>
+</dialog>
 
 <script>
 {
@@ -112,6 +145,9 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
   let hold = 0;                   // 箱の色が変わる間、ボールが落ちずに待つ残り時間
   let untilChange = 0;            // あと何個で箱の色が変わるか
   const HOLD = 0.6;
+  // ひみつのメニューの状態
+  const dev = { open: false, time: false, safe: false, auto: false, used: false, wait: 0 };
+  const devTag = () => { $('devTag').hidden = !dev.used; };
   let pop = null, shake = 0, canRestart = true, prepared = false, endInfo = null;
 
   // 何個目で何秒かけて落ちるか（はじめ 2.2 秒から、だんだん速く、最短 0.62 秒）
@@ -169,17 +205,18 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
     if (!prepared) reset();
     prepared = false;
     state = 'play';
+    dev.used = dev.time || dev.safe || dev.auto; dev.wait = 0.4; devTag();
     $('ready').hidden = true;
     $('over').hidden = true;
     stage.focus({ preventScroll: true });
   }
 
   // 左（0）か右（1）の箱に入れる
-  function sort(side) {
+  function sort(side, byAuto) {
     // はじめの画面・ゲームオーバーの画面で押したときは、始めるだけ（まだ仕分けない）
     if (state === 'over') { if (canRestart && !endInfo) start(); return; }
     if (state === 'ready') { start(); return; }
-    if (state !== 'play') return;
+    if (state !== 'play' || (dev.auto && !byAuto)) return;
     const p = ballPos();
     if (boxes[side] === ball) {
       flying.push({ color: ball, x: p.x, y: p.y, side, k: 0 });
@@ -190,6 +227,8 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
       else if (score % 25 === 0) pop = { text: score + '個！', t: 0 };
       nextBall(score);
       showScore();
+    } else if (dev.safe) {
+      shake = reduce ? 0 : 0.15;
     } else {
       fail('miss', side);
     }
@@ -201,7 +240,7 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
     const p = ballPos();
     endInfo = { kind, side, x: p.x, y: p.y, k: 0 };
     shake = reduce ? 0 : 0.35;
-    const isNew = score > best;
+    const isNew = score > best && !dev.used;
     if (isNew) {
       best = score;
       try { localStorage.setItem(KEY, String(best)); } catch (e) {}
@@ -209,7 +248,7 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
     showScore();
     $('overTitle').textContent = kind === 'time' ? '時間切れです' : '箱をまちがえました';
     $('overScore').textContent = score;
-    $('overBest').textContent = isNew && score > 0 ? 'さいこう記録です！' : 'さいこう記録は ' + best + ' 個です';
+    $('overBest').textContent = dev.used ? 'ひみつのメニューを使ったので、記録には残りません' : isNew && score > 0 ? 'さいこう記録です！' : 'さいこう記録は ' + best + ' 個です';
     // 動きが終わったら、次の回のボールを用意して「もう一度」の画面の後ろに見せる
     setTimeout(() => { reset(); $('over').hidden = false; $('againBtn').focus({ preventScroll: true }); }, 1100);
     setTimeout(() => { canRestart = true; }, 1300);
@@ -217,6 +256,7 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
 
   // ---- 入力 ----
   addEventListener('keydown', e => {
+    if (dev.open) return;
     const k = e.key;
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); if (!e.repeat) sort(0); }
     else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); if (!e.repeat) sort(1); }
@@ -369,7 +409,9 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
   function update(dt) {
     if (state === 'play') {
       if (hold > 0) hold = Math.max(0, hold - dt);   // 箱の色が変わる間は、ボールが落ちない
-      else t += dt;
+      else if (!dev.time) t += dt;
+      if (dev.auto && hold <= 0 && (dev.wait -= dt) <= 0) { dev.wait = 0.18; sort(boxes.indexOf(ball), true); }
+      if (t >= fallTime && dev.safe) t = 0;
       if (t >= fallTime) { t = fallTime; fail('time', -1); }
     }
     for (const f of flying) f.k += dt / 0.2;
@@ -381,11 +423,54 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
     if (pop) { pop.t += dt; if (pop.t > 1.6) pop = null; }
   }
 
+  // ---- ひみつのメニュー（タイトルをすばやく7回押すと出る） ----
+  const WORD = '9eba7ddb411e63b259165d5b62ff43049735c81d48afd15cc2bfa5a86ebb5738';   // 合言葉そのものは書かず、読めない形にしたものとくらべる（全部のゲームで同じ合言葉）
+  let taps = [], unlocked = false;
+  function devShow() {
+    $('devLock').hidden = unlocked; $('devMenu').hidden = !unlocked;
+    if (!dev.open) { dev.open = true; $('dev').showModal(); }
+    (unlocked ? $('devClose') : $('devWord')).focus();
+  }
+  document.addEventListener('click', e => {
+    if (dev.open || !e.target.closest('h1')) return;
+    const now = Date.now();
+    taps = taps.filter(t => now - t < 3000).concat(now);
+    if (taps.length >= 7) { taps = []; devShow(); }
+  });
+  $('devLock').addEventListener('submit', async e => {
+    e.preventDefault();
+    let hash = '';
+    try {
+      const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sora:' + $('devWord').value.trim().toLowerCase()));
+      hash = Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('');
+    } catch (err) {}
+    $('devWord').value = '';
+    if (hash === WORD) { unlocked = true; $('devMsg').textContent = ''; devShow(); }
+    else $('devMsg').textContent = '合言葉がちがいます。';
+  });
+  $('dev').addEventListener('close', () => { dev.open = false; $('devMsg').textContent = ''; stage.focus({ preventScroll: true }); });
+  $('devClose').addEventListener('click', () => $('dev').close());
+  function devButton(row, name, act) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+    b.addEventListener('click', act); $(row).append(b); return b;
+  }
+  for (const [id, key] of [['devTime', 'time'], ['devSafe', 'safe'], ['devAuto', 'auto']]) {
+    $(id).addEventListener('change', e => {
+      dev[key] = e.target.checked;
+      if (state === 'play' && dev[key]) { dev.used = true; devTag(); }   // 途中で使っても、その回は記録に残さない
+    });
+  }
+  for (const n of [10, 20, 30, 50, 100, 200]) devButton('devWarp', n + '個', () => {
+    if (state === 'over' && (!canRestart || endInfo)) return;            // 終わりの動きの途中は待つ
+    reset(); score = n; nextBall(n); showScore(); start();
+    dev.used = true; devTag(); $('dev').close();
+  });
+
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    update(dt);
+    if (!dev.open) update(dt);
     if (W > 0) draw();
     requestAnimationFrame(frame);
   }
