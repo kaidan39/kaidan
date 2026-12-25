@@ -42,8 +42,16 @@ header{display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-
 #warn{left:0;right:0;top:44%;text-align:center;font-size:26px;color:#ffe04a}
 .pad{border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(16,24,48,.42);color:#fff;font-weight:800;pointer-events:auto;padding:0;text-shadow:inherit}
 .pad.on{background:rgba(255,180,30,.7)}
-#driftB{right:calc(16px + var(--r));bottom:calc(20px + var(--b));width:112px;height:112px;font-size:18px}
-#itemB{right:calc(128px + var(--r));bottom:calc(92px + var(--b));width:82px;height:82px;font-size:14px;overflow:hidden}
+#driftB{right:calc(14px + var(--r));bottom:calc(18px + var(--b));width:122px;height:122px;font-size:19px}
+#itemB{right:calc(26px + var(--r));bottom:calc(154px + var(--b));width:96px;height:96px;font-size:14px}
+#itemB svg{border-radius:50%}
+#brakeB{right:calc(142px + var(--r));bottom:calc(12px + var(--b));width:52px;height:52px;font-size:13px}
+#driftB::after,#itemB::after{content:"";position:absolute;inset:-12px;border-radius:50%}
+#lr{left:calc(10px + var(--l));bottom:calc(22px + var(--b));display:flex;gap:6px}
+#lr[hidden]{display:none}
+#lr i{width:72px;height:104px;border:3px solid rgba(255,255,255,.75);border-radius:22px;background:rgba(16,24,48,.42);display:grid;place-items:center}
+#lr i.on{background:rgba(255,180,30,.7)}
+@media (max-height:480px){#itemB{right:calc(146px + var(--r));bottom:calc(84px + var(--b));width:88px;height:88px}}
 #stick{width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(16,24,48,.25)}
 #stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.85)}
 #stickHint{left:calc(24px + var(--l));bottom:calc(34px + var(--b));font-size:15px;line-height:1.35}
@@ -127,6 +135,8 @@ body{touch-action:pan-y}
       <div id="slot"></div><div id="warn" hidden>逆走しています</div>
       <div id="stickHint">ここをさわって<br>左右に動かす</div>
       <div id="stick" hidden><i></i></div>
+      <div id="lr" hidden><i><svg width="34" height="34" viewBox="0 0 34 34"><path d="M25 4v26L6 17z" fill="#fff"/></svg></i><i><svg width="34" height="34" viewBox="0 0 34 34"><path d="M9 4v26l19-13z" fill="#fff"/></svg></i></div>
+      <button class="pad" id="brakeB">止まる</button>
       <button class="pad" id="itemB" aria-label="アイテムを使う"></button>
       <button class="pad" id="driftB">ドリフト</button>
       <div id="news" role="status"></div>
@@ -505,9 +515,9 @@ body{touch-action:pan-y}
   let mapK = null;
 
   // ===== 記録 =====
-  const S = { snd: true, vib: true, mus: true, money: 0, char: 0, own: [], up: [0, 0, 0, 0], cup: {}, rec: {}, lv: 1, feel: 1, help: true };   // cup＝カップの最高順位、rec＝タイムアタックの記録とゴースト
+  const S = { snd: true, vib: true, mus: true, money: 0, char: 0, own: [], up: [0, 0, 0, 0], cup: {}, rec: {}, lv: 1, feel: 1, help: true, pad: 0, ad: false };   // cup＝カップの最高順位、rec＝タイムアタックの記録とゴースト
   try { const old = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in S) if (old[k] !== undefined && typeof old[k] === typeof S[k]) S[k] = old[k]; } catch (e) {}
-  if (!CHARS[S.char]) S.char = 0; if (!Array.isArray(S.own)) S.own = []; S.up = [0, 1, 2, 3].map(i => clamp((S.up && S.up[i]) | 0, 0, 5)); S.lv = clamp(S.lv | 0, 0, 2); S.feel = clamp(S.feel | 0, 0, 2); if (!(S.money >= 0)) S.money = 0;
+  if (!CHARS[S.char]) S.char = 0; if (!Array.isArray(S.own)) S.own = []; S.up = [0, 1, 2, 3].map(i => clamp((S.up && S.up[i]) | 0, 0, 5)); S.lv = clamp(S.lv | 0, 0, 2); S.feel = clamp(S.feel | 0, 0, 2); S.pad = S.pad ? 1 : 0; S.ad = S.ad === true; if (!(S.money >= 0)) S.money = 0;
   const wins = () => Object.values(S.cup).filter(p => p === 1).length, hasChar = i => !CHARS[i].cost || S.own.includes(i);
   const openCup = c => c === 0 || [0, 1, 2].some(l => S.cup[l + '-' + (c - 1)] <= 3);
   if (!hasChar(S.char)) S.char = 0;
@@ -610,7 +620,8 @@ body{touch-action:pan-y}
     k.v += u.brake ? (k.v > 0 ? -26 : -7) * dt : (top - k.v) * (k.v > top ? (off ? 2.6 : 1.5) : k.boost > 0 ? 5 : k.acc) * dt; if (u.brake) k.v = Math.max(-6, k.v);
     // ハンドル（コースから外れにくくする手助けつき）
     const rel = wrap(q.yaw - k.yaw); let st = u.steer;         // rel：道の向きとの差（右を向いていると＋）
-    if (k === me && S.help && k.spin <= 0 && k.air < .5) { const pr = k.d + k.v * Math.sin(rel) * .55 + k.v * k.v * -q.c * .12, ov = Math.abs(pr) - (HALF - 1.2); if (ov > 0) st = clamp(st - Math.sign(pr) * Math.min(k.dr ? .35 : .6, ov * .16), -1.15, 1.15); }
+    if (k === me && S.help && k.spin <= 0 && k.air < .5) { const pr = k.d + k.v * Math.sin(rel) * .55 + k.v * k.v * -q.c * .12, ov = Math.abs(pr) - (HALF - 1.2); if (ov > 0) st = clamp(st - Math.sign(pr) * Math.min(k.dr ? (S.ad ? .8 : .35) : .6, ov * .16), -1.15, 1.15); }
+    if (k === me && S.help && touch.on && !k.dr && k.spin <= 0) st -= clamp(rel * 1.3, -.35, .35) * Math.max(0, 1 - Math.abs(u.steer) * 1.6);   // スマホ：指をもどすと、車が道の向きへまっすぐになる
     k.st += (st - k.st) * Math.min(1, dt * 14); const grip = clamp(k.v / 9, -1, 1) * (k.v > 20 ? 1 : 1.12);
     // ドリフト：ボタンを押したまま曲がると始まり、はなすとダッシュ
     if (u.drift && !k.wait && !k.dr && k.v > 11) { k.wait = true; if (k.air <= 0) { k.vy = 3.1; k.air = .01; if (k === me) SE.hop(); } }
@@ -785,17 +796,25 @@ body{touch-action:pan-y}
   }
 
   // ===== 操作：スマホ・キーボード・コントローラーを、1つの inp にまとめる =====
-  const keys = {}, touch = { id: null, x0: 0, y0: 0, x: 0, y: 0, on: false, drift: false }, padB = {}; let kst = 0;
+  const keys = {}, touch = { id: null, x0: 0, y0: 0, x: 0, y: 0, on: false, drift: false, brake: false }, padB = {}; let kst = 0, adrift = false;
+  const REACH = 58;   // 親指を何ピクセル動かすと、いっぱいまで曲がるか
   const playing = () => (state === 'race' || state === 'count' || state === 'end') && !paused && !dev.open && $('panel').hidden;
-  function touchUI(on) { touch.on = on; for (const i of ['driftB', 'itemB']) $(i).hidden = !on; $('stickHint').hidden = !on; $('slot').hidden = on; }
+  function touchUI(on) { touch.on = on; for (const i of ['driftB', 'itemB', 'brakeB']) $(i).hidden = !on; $('stickHint').hidden = !on || S.pad === 1; $('lr').hidden = !on || S.pad !== 1; $('slot').hidden = on; }
   touchUI(matchMedia('(pointer:coarse)').matches);
   function controls(dt) {
-    const l = keys.ArrowLeft || keys.KeyA, r = keys.ArrowRight || keys.KeyD, want = (r ? 1 : 0) - (l ? 1 : 0); let st, br = keys.ArrowDown || keys.KeyS, dr = keys.Space;
+    const l = keys.ArrowLeft || keys.KeyA, r = keys.ArrowRight || keys.KeyD, tp = S.pad === 1 && touch.id !== null ? (touch.x < lrMid() ? -1 : 1) : 0, want = tp || (r ? 1 : 0) - (l ? 1 : 0); let st, br = keys.ArrowDown || keys.KeyS, dr = keys.Space;
     kst += clamp(want - kst, -dt * (want && want * kst >= 0 ? 6.5 : 13), dt * (want && want * kst >= 0 ? 6.5 : 13)); st = kst;   // キーは、押した長さで少しずつ大きく曲がる
-    if (touch.id !== null) { const x = clamp((touch.x - touch.x0) / 46, -1, 1); st = Math.abs(x) < .1 ? 0 : Math.sign(x) * Math.pow((Math.abs(x) - .1) / .9, 1.15); br = br || touch.y - touch.y0 > 58; }
+    if (S.pad === 1) { $('lr').firstElementChild.classList.toggle('on', tp < 0); $('lr').lastElementChild.classList.toggle('on', tp > 0); }
+    else if (touch.id !== null) { const x = clamp((touch.x - touch.x0) / REACH, -1, 1); st = Math.abs(x) < .07 ? 0 : Math.sign(x) * Math.pow((Math.abs(x) - .07) / .93, 1.3); }
+    br = br || touch.brake;
     const g = navigator.getGamepads ? [...navigator.getGamepads()].find(q => q && q.connected) : null;
     if (g) { const b = i => !!(g.buttons[i] && g.buttons[i].pressed), x = (g.axes[0] || 0) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0); if (Math.abs(x) > .14) st = clamp(x, -1, 1); dr = dr || b(0) || b(5) || b(7); br = br || b(1); const it = b(2) || b(3) || b(4) || b(6), ps = b(9); if (it && !padB.i && playing()) inp.item = true; if (ps && !padB.p) pause(); padB.i = it; padB.p = ps; }
     inp.steer = st; inp.brake = !!br; inp.drift = !!(dr || touch.drift);
+    if (S.ad && me && state === 'race') {                      // 自動ドリフト：カーブで大きく曲がると始まり、まっすぐになるとはなす
+      const cc = at(me.s + 4, 0).c, far = at(me.s + 9, 0).c, out = Math.sin(-wrap(at(me.s, 0).yaw - me.yaw)) * me.v, next = Math.abs(me.d + (me.d * out > 0 ? 1 : -1) * Math.abs(out) * .4);
+      if (!adrift) adrift = Math.abs(cc) > .026 && far * cc > 0 && Math.abs(st) > .35 && st * cc > 0 && me.v > 14 && next < HALF - 2; else if (Math.abs(cc) < .016 || st * cc < 0 || me.v < 9 || next > HALF - .8 || me.charge > 2.3) adrift = false;
+      if (adrift) inp.drift = true;
+    } else adrift = false;
   }
   addEventListener('keydown', e => {
     if (dev.open || e.metaKey || e.ctrlKey) return; if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'race' || state === 'count') { e.preventDefault(); pause(); } return; }
@@ -805,14 +824,15 @@ body{touch-action:pan-y}
   const fld = $('field');
   fld.addEventListener('pointerdown', e => {
     wake(); if (!playing() || e.target.closest('button')) return; if (e.pointerType !== 'mouse') { if (!touch.on) touchUI(true); } else return; const b = fld.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (touch.id !== null || x > b.width * .62) return;
-    touch.id = e.pointerId; touch.x0 = touch.x = x; touch.y0 = touch.y = y; try { fld.setPointerCapture(e.pointerId); } catch (err) {} const s = $('stick'); s.hidden = false; $('stickHint').hidden = true; stickAt();
+    touch.id = e.pointerId; touch.x0 = touch.x = x; touch.y0 = touch.y = y; try { fld.setPointerCapture(e.pointerId); } catch (err) {} if (S.pad !== 1) { $('stick').hidden = false; $('stickHint').hidden = true; stickAt(); }
   });
-  function stickAt() { const s = $('stick'), dx = clamp(touch.x - touch.x0, -46, 46), dy = clamp(touch.y - touch.y0, 0, 46); s.style.left = touch.x0 + 'px'; s.style.top = touch.y0 + 'px'; s.firstElementChild.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; }
-  fld.addEventListener('pointermove', e => { if (e.pointerId !== touch.id) return; const b = fld.getBoundingClientRect(); touch.x = e.clientX - b.left; touch.y = e.clientY - b.top; const o = touch.x - touch.x0; if (Math.abs(o) > 58) touch.x0 = touch.x - Math.sign(o) * 58; stickAt(); });   // 指が遠くへ行ったら、まん中もついてくる（反対へすぐ切りかえせる）
+  function lrMid() { const q = $('lr'); return q.offsetLeft + q.offsetWidth / 2; }
+  function stickAt() { const s = $('stick'), dx = clamp(touch.x - touch.x0, -REACH, REACH), dy = 0; s.style.left = touch.x0 + 'px'; s.style.top = touch.y0 + 'px'; s.firstElementChild.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; }
+  fld.addEventListener('pointermove', e => { if (e.pointerId !== touch.id) return; const b = fld.getBoundingClientRect(); touch.x = e.clientX - b.left; touch.y = e.clientY - b.top; const o = touch.x - touch.x0; if (Math.abs(o) > REACH + 6) touch.x0 = touch.x - Math.sign(o) * (REACH + 6); stickAt(); });   // 指が遠くへ行ったら、まん中もついてくる（反対へすぐ切りかえせる）
   const lift = e => { if (e.pointerId === touch.id) { touch.id = null; $('stick').hidden = true; } }; for (const n of ['pointerup', 'pointercancel']) addEventListener(n, lift);
-  for (const n of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture']) $('driftB').addEventListener(n, e => { touch.drift = n === 'pointerdown'; if (touch.drift) { wake(); try { e.target.setPointerCapture(e.pointerId); } catch (err) {} } });
+  for (const [id, key] of [['driftB', 'drift'], ['brakeB', 'brake']]) for (const n of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(n, e => { touch[key] = n === 'pointerdown'; $(id).classList.toggle('on', touch[key]); if (touch[key]) { wake(); try { e.target.setPointerCapture(e.pointerId); } catch (err) {} } });
   $('itemB').addEventListener('pointerdown', () => { wake(); if (playing()) inp.item = true; });
-  function letGo() { for (const k in keys) keys[k] = false; touch.id = null; touch.drift = false; $('stick').hidden = true; kst = 0; inp.item = false; }
+  function letGo() { for (const k in keys) keys[k] = false; touch.id = null; touch.drift = touch.brake = adrift = false; $('brakeB').classList.remove('on'); $('stick').hidden = true; kst = 0; inp.item = false; }
 
   // ===== メニュー =====
   const box$ = $('box'), panel = $('panel');
@@ -845,8 +865,8 @@ body{touch-action:pan-y}
   }
   function settings(back) {
     const again = () => settings(back);
-    show('<h2>操作と設定</h2><table class="keys"><tr><td></td><td>スマホ</td><td>パソコン</td></tr><tr><td>曲がる</td><td>左の親指を左右に</td><td>← →／A D</td></tr><tr><td>ドリフト</td><td>右下の大ボタン</td><td>スペース</td></tr><tr><td>アイテム</td><td>その左上のボタン</td><td>Shift／X</td></tr><tr><td>ブレーキ</td><td>左の親指を下へ</td><td>↓／S</td></tr></table><p>アクセルは自動です。ドリフトを押したまま曲がり、火花の色が変わってからはなすと、ダッシュします（青→オレンジ→ピンク）。カウントの「1」でドリフトを押すと、ロケットスタートです。</p><span class="lab">曲がりやすさ</span>' + seg('f', ['ゆるやか', 'ふつう', 'きびきび'], S.feel) + '<span class="lab">コースから外れにくくする手助け</span>' + seg('h', ['あり', 'なし'], S.help ? 0 : 1) + '<h2>アイテム</h2><table>' + Object.values(ITEMS).map(i => '<tr><td style="width:46px"><span style="display:block;width:38px;background:#33415f;border-radius:10px">' + i.svg + '</span></td><td style="text-align:left;white-space:normal"><b>' + i.name + '</b><br>' + i.memo + '</td></tr>').join('') + '</table><button class="go plain" data-b>もどる</button>', !!back);
-    const keep = f => b => { const t = box$.scrollTop; f(b); save(); again(); box$.scrollTop = t; }; on('[data-f]', keep(b => { S.feel = +b.dataset.f; if (me) me.turn = TURN * (1 + me.c.trn * .035 + S.up[2] * .03) * [.86, 1, 1.16][S.feel]; })); on('[data-h]', keep(b => { S.help = b.dataset.h === '0'; })); on('[data-b]', back || home);
+    show('<h2>操作と設定</h2><span class="lab">スマホの曲がり方</span>' + seg('p', ['指をすべらせる', '左右ボタン'], S.pad) + '<span class="lab">ドリフト</span>' + seg('ad', ['自分で押す', '自動'], S.ad ? 1 : 0) + '<table class="keys"><tr><td></td><td>スマホ</td><td>パソコン</td></tr><tr><td>曲がる</td><td>' + (S.pad ? '左下の◀ ▶' : '左の親指を左右に') + '</td><td>← →／A D</td></tr><tr><td>ドリフト</td><td>右下の大ボタン</td><td>スペース</td></tr><tr><td>アイテム</td><td>絵のついた丸いボタン</td><td>Shift／X</td></tr><tr><td>ブレーキ</td><td>小さい「止まる」ボタン</td><td>↓／S</td></tr></table><p>アクセルは自動です。ドリフトを押したまま曲がり、火花の色が変わってからはなすと、ダッシュします（青→オレンジ→ピンク）。カウントの「1」でドリフトを押すと、ロケットスタートです。</p><span class="lab">曲がりやすさ</span>' + seg('f', ['ゆるやか', 'ふつう', 'きびきび'], S.feel) + '<span class="lab">コースから外れにくくする手助け</span>' + seg('h', ['あり', 'なし'], S.help ? 0 : 1) + '<h2>アイテム</h2><table>' + Object.values(ITEMS).map(i => '<tr><td style="width:46px"><span style="display:block;width:38px;background:#33415f;border-radius:10px">' + i.svg + '</span></td><td style="text-align:left;white-space:normal"><b>' + i.name + '</b><br>' + i.memo + '</td></tr>').join('') + '</table><button class="go plain" data-b>もどる</button>', !!back);
+    const keep = f => b => { const t = box$.scrollTop; f(b); save(); again(); box$.scrollTop = t; }; on('[data-f]', keep(b => { S.feel = +b.dataset.f; if (me) me.turn = TURN * (1 + me.c.trn * .035 + S.up[2] * .03) * [.86, 1, 1.16][S.feel]; })); on('[data-p]', keep(b => { S.pad = +b.dataset.p; touchUI(touch.on); })); on('[data-ad]', keep(b => { S.ad = b.dataset.ad === '1'; })); on('[data-h]', keep(b => { S.help = b.dataset.h === '0'; })); on('[data-b]', back || home);
   }
   function pause() {
     if (paused) { resume(); return; } if (state !== 'race' && state !== 'count') return; paused = true;
