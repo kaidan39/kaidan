@@ -182,12 +182,12 @@ body{touch-action:pan-y}
     line: { name: '長い糸', cost: [30, 100, 300, 800, 2000, 5000, 12000, 20000, 35000, 55000, 80000, 115000, 160000], note: n => LINE[n] + 'm まで' },
     hook: { name: '大きな針', cost: [25, 70, 200, 550, 1400, 3500, 8000, 15000, 28000, 48000, 75000, 105000, 140000, 180000, 230000], note: n => HOOK[n] + 'ひきまで' },
     bait: { name: 'よいえさ', cost: [40, 130, 400, 1200, 3500, 9000, 20000, 40000, 70000, 100000, 140000, 190000], note: n => n ? '寄ってくる力 ' + n : '魚が寄ってくる' },
-    sink: { name: '重いおもり', cost: [60, 200, 600, 1800, 5000, 12000, 25000, 50000], note: n => '長押し +' + n * 20 + '%' },
+    sink: { name: '重いおもり', cost: [60, 200, 600, 1800, 5000, 12000, 25000, 50000], note: n => '長押し +' + n * 10 + '%' },
     price: { name: '高く売る', cost: [150, 500, 1500, 4000, 10000, 22000, 40000, 65000, 95000, 130000], note: n => 'お金 +' + n * 5 + '%' },
     luck: { name: '幸運のお守り', cost: [300, 1000, 2500, 6000, 14000, 28000, 48000, 75000, 105000, 140000], note: n => '激レアなど +' + n * 2 + '%' }
   };
   const ZONES = [[0, '浅い海'], [45, 'サンゴ礁'], [130, '暗い海'], [250, '深海'], [430, '海の底の遺跡'], [600, '光る海溝'], [880, '海溝の底']];
-  const SINK = 4;            // 落とすときに長押しすると、何倍の速さでしずむか
+  const SINK = 4;            // 長押しの速さへ、なめらかに変えるための数（速さそのものは、下の quickV で決める）
   const RUSH = 12;           // もうつれないとき（針がいっぱい・上に何もいない）に、上がる速さを何倍にするか
   // 海にいる魚1ぴきごとに、特別なものに変わる確率（5＝激レア、6＝伝説、7＝幻）
   const CHANCE = { 5: 1 / 6000, 6: 1 / 18000, 7: 1 / 60000 };
@@ -857,8 +857,8 @@ body{touch-action:pan-y}
 
   // ===== 指・キー =====
   const aim = e => { hook.aim = Math.max(14, Math.min(W - 14, e.clientX - cv.getBoundingClientRect().left)); };
-  cv.addEventListener('pointerdown', e => { if (state !== 'dock') { wake(); aim(e); hold = true; holdT = 0; try { cv.setPointerCapture(e.pointerId); } catch (err) {} } });
-  cv.addEventListener('pointermove', e => { if (state !== 'dock' && (e.pointerType === 'mouse' || e.buttons || e.pressure)) aim(e); });
+  cv.addEventListener('pointerdown', e => { if (state !== 'dock') { wake(); aim(e); hold = true; holdT = 0; holdX = e.clientX; holdY = e.clientY; try { cv.setPointerCapture(e.pointerId); } catch (err) {} } });
+  cv.addEventListener('pointermove', e => { if (state !== 'dock' && (e.pointerType === 'mouse' || e.buttons || e.pressure)) aim(e); if (hold && Math.hypot(e.clientX - holdX, e.clientY - holdY) > 14) hold = false; });      // 指を動かしているときは、長押しにしない
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, () => { hold = false; });
   addEventListener('blur', () => { hold = keyDown = false; });
   document.addEventListener('contextmenu', e => e.preventDefault());
@@ -1193,9 +1193,9 @@ body{touch-action:pan-y}
       if (keyDir) hook.aim = Math.max(14, Math.min(W - 14, hook.aim + keyDir * 420 * dt));
       hook.x += (hook.aim - hook.x) * Math.min(1, dt * 11);
       if (hold) holdT += dt;
-      const fast = state === 'down' && (keyDown || hold && holdT > .18);   // ちょっとさわっただけでは速くしない
+      const fast = state === 'down' && (keyDown || hold && holdT > .3);   // ちょっとさわっただけでは速くしない
       sink += ((fast ? SINK : 1) - sink) * Math.min(1, dt * (fast ? 6 : 14));
-      if (state === 'down') { const slow = Math.min(22, 13 + hook.d * .03), quickV = Math.min(42, 16 + hook.d * .1) * (1 + S.sink * .2) * SINK; hook.d += (slow + (quickV - slow) * (sink - 1) / (SINK - 1)) * dt;   // ふだんはゆっくり、長押しのときだけ速い（おもりは長押しにきく）
+      if (state === 'down') { const slow = Math.min(9, 7 + hook.d * .004), quickV = Math.min(84, 32 + hook.d * .12) * (1 + S.sink * .1); hook.d += (slow + (quickV - slow) * (sink - 1) / (SINK - 1)) * dt;   // ふだんはゆっくり、長押しのときだけ速い（おもりは長押しにきく）
         if (hook.d >= max()) { hook.d = max(); turn(); } }
       else {
         const full = caught.length >= HOOK[S.hook], ahead = f => !f.gone && f.d < hook.d + 3;   // ahead＝これから通るところにいる
@@ -1227,7 +1227,7 @@ body{touch-action:pan-y}
     if (state === 'down') cam = Math.max(cam, goal - H * .3);  // 速くしずんでも、針が画面から出ないように
     if (state === 'up') cam = Math.min(cam, goal + H * .3);   // 速く上がっても、針が画面から出ないように
   }
-  let last = 0, rush = 1, sink = 1, hold = false, holdT = 0, keyDown = false;
+  let last = 0, rush = 1, sink = 1, hold = false, holdT = 0, holdX = 0, holdY = 0, keyDown = false;
   function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (W) { if ($('aqua').open) drawAqua(dt); else { if (!$('book').open && !dev.open) update(dt); draw(); } } requestAnimationFrame(frame); }
 
   // ===== 水族館：つった生き物が泳ぐ =====
