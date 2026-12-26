@@ -6,7 +6,7 @@
 {"id": "sora-plays", "game": "空の階段", "name": "遊んだ回数", "unit": "回", "max": 100000},
 {"id": "iro-best", "game": "色わけボール", "name": "いちばん多く仕分けた記録", "unit": "個", "max": 10000, "say": 1},
 {"id": "kari-total", "game": "ザクザク収穫", "name": "累計で刈った数", "unit": "個", "max": 50000000},
-{"id": "umi-kinds", "game": "深海つり", "name": "図鑑の種類", "unit": "種類", "max": 200},
+{"id": "umi-kinds", "game": "深海つり", "name": "図鑑の種類", "unit": "種類", "max": 500},
 {"id": "koro-best", "game": "ころころ大宇宙", "name": "3分でいちばん大きくなった玉", "fmt": "size", "max": 400, "min": -3, "say": 1},
 {"id": "hana-stage", "game": "はなさくパズル", "name": "クリアした面", "unit": "面", "max": 3000},
 {"id": "doko-stars", "game": "どこどこ大さがし", "name": "集めた★", "unit": "個", "max": 300},
