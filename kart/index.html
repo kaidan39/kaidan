@@ -853,7 +853,7 @@ body{touch-action:pan-y}
     on('[data-c]', b => { const o = CHARS.map((_, i) => i).filter(i => i !== S.char); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } cup = { c: +b.dataset.c, r: 0, cars: [S.char, ...o.slice(0, 7)].map(ch => ({ ch, pt: 0 })) }; begin('cup', cup.c * 4); });
   }
   function courses(m) {
-    show('<h2>' + (m === 'time' ? 'タイムアタック' : '1レース') + '</h2>' + (m === 'time' ? '<p>1人で3周の速さをはかります。自分の最高記録が、すけた車で一緒に走ります。</p>' : lvSeg()) + '<div class="grid">' + COURSES.map((c, i) => { const o = openCup(i >> 2), r = S.rec[i]; return '<button class="pick" data-c="' + i + '"' + (o ? '' : ' disabled') + '>' + (o ? c.name : '？？？') + '<small>' + (!o ? CUPS[i >> 2] : m === 'time' ? (r ? tm(r.t) : '記録なし') : CUPS[i >> 2]) + '</small></button>'; }).join('') + '</div><button class="go plain" data-b>もどる</button>');
+    show('<h2>' + (m === 'time' ? 'タイムアタック' : '1レース') + '</h2>' + (m === 'time' ? '<p>1人で3周の速さをはかります。自分の最高記録が、すけた車で一緒に走ります。</p>' : lvSeg()) + '<div class="grid">' + COURSES.map((c, i) => { const w = m === 'time' && window.Rank && Rank.pick(12) === i, o = w || openCup(i >> 2), r = S.rec[i]; return '<button class="pick" data-c="' + i + '"' + (o ? '' : ' disabled') + '>' + (o ? c.name : '？？？') + '<small>' + (!o ? CUPS[i >> 2] : m === 'time' ? (w ? '今週のコース・' : '') + (r ? tm(r.t) : '記録なし') : CUPS[i >> 2]) + '</small></button>'; }).join('') + '</div><button class="go plain" data-b>もどる</button>');
     on('[data-lv]', b => { S.lv = +b.dataset.lv; save(); courses(m); }); on('[data-b]', home); on('[data-c]', b => begin(m, +b.dataset.c));
   }
   function garage() {
@@ -876,6 +876,7 @@ body{touch-action:pan-y}
   function resume() { paused = false; panel.hidden = true; }
   $('pauseB').addEventListener('click', pause);
   function results() {
+    if (!dev.used && window.Rank) Rank.play('kart', me.done, { n: course, time: mode === 'time' });
     if (mode === 'time') {
       const old = S.rec[course], t = me.done, best = !old || t < old.t; if (best && !dev.used) S.rec[course] = { t, l: Math.min(...me.laps), ch: S.char, g: trace.length < 9000 ? trace : [] }; S.money += dev.used ? 0 : 15; save();
       show('<h2>' + COURSES[course].name + '</h2><p class="go plain" style="padding-top:10px"><span style="font-size:30px">' + tm(t) + '</span><small>' + (best ? old ? '新記録！ 前より ' + (old.t - t).toFixed(2) + '秒速くなりました' : '初めての記録です' : '最高記録は ' + tm(old.t)) + '</small></p><table>' + me.laps.map((l, i) => '<tr><td>' + (i + 1) + '周目</td><td>' + tm(l) + '</td></tr>').join('') + '</table><button class="go" data-a="re">もう一度</button><button class="go plain" data-a="b">コースを選ぶ</button><button class="go plain" data-a="h">最初の画面へ</button>', true);

@@ -224,7 +224,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
       best = pos;
       try { localStorage.setItem(KEY, String(best)); } catch (e) {}
     }
-    if (!dev.used) { total.steps += pos; total.plays++; try { localStorage.setItem(KEY_TOTAL, JSON.stringify(total)); } catch (e) {} showTotal(); }
+    if (!dev.used) { total.steps += pos; total.plays++; try { localStorage.setItem(KEY_TOTAL, JSON.stringify(total)); } catch (e) {} showTotal(); window.Rank && Rank.play('sora', pos); }
     showScore();
     $('overTitle').textContent = dir === 0 ? '時間切れです' : '落ちてしまいました';
     $('overScore').textContent = pos;

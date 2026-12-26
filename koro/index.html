@@ -445,7 +445,7 @@ body{touch-action:pan-y}
   }
   function finish() {
     state = 'over'; const lg = lgNow(), D = R * 2, isNew = !dev.used && (S.best === null || lg > S.best);
-    if (isNew) S.best = lg; save(); fanfare(); buzz([40, 40, 40, 40, 120], true);
+    if (isNew) S.best = lg; save(); if (!dev.used && window.Rank) Rank.play('koro', lg); fanfare(); buzz([40, 40, 40, 40, 120], true);
     const than = T.filter(t => t.size < D).sort((a, b) => b.size - a.size)[0];
     $('box').innerHTML = '<h2>3分たちました</h2><p>玉の大きさ</p><div class="big">' + sizeText(lg) + '</div><p>' + (than ? giant(world) + than.name + 'より大きくなりました。<br>' : '') + 'くっつけた数：' + count.toLocaleString('ja-JP') + 'こ</p><p><b>' + (dev.used ? 'ひみつのメニューを使ったので、記録には残りません' : isNew ? 'さいこう記録です！' : 'さいこう記録は ' + sizeText(S.best) + ' です') + '</b></p>';
     button('もう一度', '', () => begin('time')); const r = goal, w = world, n = count; if (!S.run || Math.log10(S.run.R * 2) + S.run.world * 28 < lg) button('このまま続ける', 'sub', () => begin('free', r, w, n), '時間を気にせず、もっと大きくします'); button('最初の画面へ', 'plain', menu); showUI(); if (PC) setTimeout(() => { const b = state === 'over' && $('box').querySelector('.go'); if (b) b.focus({ preventScroll: true }); }, 700);

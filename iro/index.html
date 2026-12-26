@@ -249,6 +249,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
       best = score;
       try { localStorage.setItem(KEY, String(best)); } catch (e) {}
     }
+    if (!dev.used && window.Rank) Rank.play('iro', score);
     showScore();
     $('overTitle').textContent = kind === 'time' ? '時間切れです' : '箱をまちがえました';
     $('overScore').textContent = score;
