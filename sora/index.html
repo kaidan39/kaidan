@@ -211,7 +211,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
     steps.push(steps[steps.length - 1] + (Math.random() < 0.5 ? -1 : 1)); putItem(steps.length - 1);
   }
   function reset() {
-    steps = [0]; items = {}; gotNow = [];
+    steps = [0]; items = {}; gotNow = []; flagAt = best >= 5 ? best : 0;
     for (let i = 0; i < 40; i++) addStep();
     pos = 0; limit = left = timeFor(0);
     camX = 0; camY = 0; camVX = camVY = 0; flyers = []; nextFly = 0.4; hop = 1; fromCol = 0; fromIdx = 0; face = 1;
@@ -253,7 +253,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
         if (wrap(pos) === z.from) pop = { text: z.name + (lap ? ' ' + (lap + 1) + '周め' : ''), t: -0.8 };   // 新しい場面に入ったら、名前を出す
         else if (pos % 100 === 0) for (let i = 0; i < 6; i++) { const dir = i % 2 ? -1 : 1; flyers.push({ kind: z.fly[i % z.fly.length], dir, x: dir > 0 ? -0.05 - i * 0.04 : 1.05 + i * 0.04, y: 0.06 + i * 0.075, p: i }); }   // 100段ごとに、まとめて飛んでくる
       }
-      takeItem(); showScore();
+      passFlag(); takeItem(); showScore();
     } else if (dev.safe) {
       shake = reduce ? 0 : 0.08;
     } else {
@@ -361,6 +361,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
     { name: 'ペンギン', b: '#2a3348', l: '#3f4c68', f: '#ffffff', s: '#5fb4ff', back: 'flipper', on: 'beak' }, { name: '雪だるま', b: '#ffffff', l: '#ffffff', f: '#ffffff', s: '#e8453c', on: 'bucket' }, { name: 'オーロラぎつね', b: 'aurora', l: 'rgba(255,255,255,.25)', s: 0, back: 'fox', on: 'whisker' },
     { name: 'パンダ', b: '#ffffff', l: '#ffffff', f: '#ffffff', s: '#5fae5a', back: 'panda', on: 'patch' }, { name: '王さま', b: '#c0303a', l: '#e0505a', s: '#fff6e0', on: 'crown' }, { name: '黄金の不死鳥', b: '#ffc21f', l: '#fff0a0', f: '#fff6cf', s: 0, back: 'phoenix', on: 'beak' }
   ];
+  const EARLY = 1 / 6;                                             // 上の場面のスキンが、下の場面で落ちている確率（ふだんの何倍か）
   const KEY_SKIN = 'sora-kaidan-skins', KEY_ON = 'sora-kaidan-skin-on'; let owned = {}, wear = 0, items = {}, gotNow = [];
   function loadSkins() { try { const o = JSON.parse(localStorage.getItem(KEY_SKIN)); if (o && typeof o === 'object') for (let i = 1; i < SKINS.length; i++) if (o[i]) owned[i] = 1; } catch (e) {} }      // 保存ずみのスキンを足す（別の画面で「記録をうつす」をしたときのため、保存の前にも読む）
   loadSkins(); try { wear = Number(localStorage.getItem(KEY_ON)) || 0; if (!owned[wear]) wear = 0; } catch (e) {}
@@ -368,6 +369,10 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
   function putItem(i) {                                            // 新しい段を作るとき：まだ持っていないスキンだけを、ときどき置く
     if (i < 6) return; const z = zoneNo(i), taken = Object.values(items);
     for (let k = 2; k >= 0; k--) { const n = z * 3 + k + 1; if (!owned[n] && !taken.includes(n) && Math.random() < RARITY[k][1]) { items[i] = n; return; } }
+    for (let k = 2; k >= 0; k--) if (Math.random() < RARITY[k][1] * EARLY) {      // まれに、もっと上の場面のスキンが落ちている
+      const up = []; for (let q = z + 1; q < PLACES.length; q++) { const n = q * 3 + k + 1; if (!owned[n] && !taken.includes(n)) up.push(n); }
+      if (up.length) { items[i] = up[Math.floor(Math.random() * up.length)]; return; }
+    }
   }
   function takeItem() {
     const n = items[pos]; if (!n) return; delete items[pos]; if (owned[n]) return; gotNow.push(n);
@@ -460,13 +465,25 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
   function showSkins() {
     const cell = n => { const ok = hasSkin(n), b = document.createElement('button'), c = document.createElement('canvas'), m = document.createElement('small'), t = document.createElement('span'); b.type = 'button'; b.disabled = !ok; b.className = n ? 'k' + rarity(n) : ''; b.setAttribute('aria-pressed', String(wear === n)); skinPic(c, n, ok); t.textContent = ok ? SKINS[n].name : '？？？'; m.textContent = n ? RARITY[rarity(n)][0] : 'はじめから'; b.append(c, t, m); b.addEventListener('click', () => { wear = n; if (owned[n] || !n) try { localStorage.setItem(KEY_ON, String(n)); } catch (e) {} const y = $('skins').scrollTop; showSkins(); $('skins').scrollTop = y; wakeSound(); soundStep(); }); return b; };
     const part = (name, list) => { const h = document.createElement('h3'), d = document.createElement('div'); h.textContent = name; d.className = 'cells'; d.append(...list.map(cell)); return [h, d]; };
-    $('skinP').textContent = '持っているスキン ' + skinCount() + '/' + SKINS.length + '。階段に落ちている光る玉を拾うと、手に入ります。場面ごとに、落ちているスキンがちがいます。';
+    $('skinP').textContent = '持っているスキン ' + skinCount() + '/' + SKINS.length + '。階段に落ちている光る玉を拾うと、手に入ります。場面ごとに、落ちているスキンがちがいます。まれに、もっと上の場面のスキンが落ちていることもあります。';
     $('skinL').replaceChildren(...part('はじめから', [0]), ...PLACES.flatMap((p, z) => part(p, [1, 2, 3].map(k => z * 3 + k))));
   }
   for (const b of document.querySelectorAll('.wear')) b.addEventListener('click', () => { showSkins(); $('skins').showModal(); $('skins').scrollTop = 0; });
   $('skinX').addEventListener('click', () => $('skins').close());
   { const d = $('skins'), out = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); }; let down = false; d.addEventListener('pointerdown', e => { down = out(e); }); d.addEventListener('click', e => { if (down && out(e)) d.close(); down = false; }); }      // 外がわを押したら閉じる
 
+  // ---- 記録の旗（最高記録の段に立つ） ----
+  let flagAt = 0;                                                  // 旗を立てる段（0＝なし）。途中で動かないように、始めるときに決める
+  function passFlag() {                                            // 最高記録に近づいたときと、こえたときに知らせる
+    if (!flagAt) return; if (flagAt >= 30 && pos === flagAt - 10) pop = { text: 'さいこう記録まで あと10段！', t: -0.6 }; if (pos === flagAt + 1) { pop = { text: 'さいこう記録をこえた！', t: -0.8 }; soundUp(); }
+  }
+  function drawFlag(i, time) {
+    const { sw, sh } = sizes(), g = steps[i + 1] > steps[i] ? -1 : 1, x = sx(steps[i]) + g * sw * 0.38, y = sy(i) + sh * 0.1, h = Math.max(sh * 1.05, sw * 0.56), w = sw * 0.7, c = sw * 0.25, n = reduce ? 0 : Math.sin(time * 4) * c * 0.12; if (y < -sw || y - h > H + sw) return;      // g＝次の段と反対の側に立てる
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#33272a'; ctx.lineWidth = Math.max(3, sw * 0.06); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h); ctx.stroke(); ctx.strokeStyle = '#fff6e0'; ctx.lineWidth = Math.max(1.5, sw * 0.03); ctx.stroke();
+    const top = y - h + 1; ctx.beginPath(); ctx.moveTo(x, top); ctx.quadraticCurveTo(x + g * w * 0.5, top + n, x + g * w, top); ctx.lineTo(x + g * w, top + c); ctx.quadraticCurveTo(x + g * w * 0.5, top + c + n, x, top + c); ctx.closePath(); ctx.fillStyle = '#ffd447'; ctx.fill(); ctx.strokeStyle = '#33272a'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#2a2030'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 ' + Math.min(c * 0.78, w * 0.23) + 'px "M PLUS Rounded 1c", sans-serif'; ctx.fillText('さいこう', x + g * w * 0.5, top + c * 0.54 + n * 0.5); ctx.textBaseline = 'alphabetic';
+    disc(x, y - h, Math.max(2, sw * 0.045), '#e8453c');
+  }
   // ---- 色の計算 ----
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const mix = (a, b, t) => { const A = hex(a), B = hex(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')'; };
@@ -1034,7 +1051,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
     if (shake > 0) ctx.translate((Math.random() - 0.5) * 10 * shake, (Math.random() - 0.5) * 10 * shake);
     drawSky(time);
     const { sh } = sizes();
-    for (let i = Math.min(steps.length - 1, pos + 16); i >= Math.max(0, pos - 8); i--) { drawStep(i); if (items[i] && i > pos) drawItem(i, time); }
+    for (let i = Math.min(steps.length - 1, pos + 16); i >= Math.max(0, pos - 8); i--) { drawStep(i); if (flagAt && i === flagAt) drawFlag(i, time); if (items[i] && i > pos) drawItem(i, time); }
 
     if (fall) {
       drawClimber(sx(fall.x), sy(fall.y), fall.rot, 1, time);
