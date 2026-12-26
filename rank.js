@@ -3,7 +3,7 @@
 // 新しいゲームを足すとき：rank.json に1行、下の READ に「記録の読み方」を1つ足す。
 // 今週のランキング：rank.json の weeks に1行足し、ゲームが終わったところで Rank.play('ゲーム', 記録) を呼ぶ。
 window.Rank = (() => {
-  const BASE = new URL('.', (document.currentScript && document.currentScript.src) || location.href).href, HERE = /\/rank\/(index\.html)?$/.test(location.pathname);
+  const BASE = new URL('.', (document.currentScript && document.currentScript.src) || location.href).href, HERE = /\/(rank|utsusu)\/(index\.html)?$/.test(location.pathname);
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const obj = k => { try { return JSON.parse(get(k)) || {}; } catch (e) { return {}; } }, num = k => Number(get(k)) || 0;
 
@@ -77,6 +77,7 @@ window.Rank = (() => {
   const size0 = o => Object.keys(o).length, some = o => size0(o.r) + size0(o.k) + size0(o.t) > 0;
   async function send(o, n) {
     const r = await call({ a: 'put', id: id(), name: n || name(), r: o.r, w: o.w, k: o.k, t: o.t }); if (!r.ok) return r; done(o.r);
+    for (const i of Array.isArray(obj('rank-old')) ? obj('rank-old') : []) try { if ((await call({ a: 'bye', id: i })).ok) save('rank-old', obj('rank-old').filter(q => q !== i)); } catch (e) {}      // 「記録をうつす」で1人にまとめた人の、前の名前を消す
     if (r.week) { const wk = week(); if (wk.w === o.w) { Object.assign(wk.sent, o.k); save('rank-week', wk); } save('rank-tsent', Object.assign(obj('rank-tsent'), o.t)); if (Object.keys(r.week).length) { const st = obj('rank-stat'), w = st.wk || (st.wk = []); if (!w.includes(o.w)) { w.push(o.w); st.wk = w.slice(-60); save('rank-stat', st); } } } return r;
   }
 
@@ -111,7 +112,9 @@ window.Rank = (() => {
   }
   const later = ms => { if (!timer) timer = setTimeout(check, ms); };
   if (!HERE) {
-    first = read(); const old = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { old.call(this, k, v); if (this === localStorage && WATCH.has(k)) { dirty.add(k); later(1200); } };
+    // 「記録をうつす」を使ったあと、前から開いたままのゲームが古い記録で上書きしないようにする（保存を止めて、読みこみ直す）
+    const moved = get('rank-moved'), stale = () => get('rank-moved') !== moved, again = () => { if (stale()) location.reload(); }; addEventListener('pageshow', again); addEventListener('storage', again); document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
+    first = read(); const old = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === localStorage && !/^rank-/.test(k) && stale()) return; old.call(this, k, v); if (this === localStorage && WATCH.has(k)) { dirty.add(k); later(1200); } };
     grow(); for (const k in READ) dirty.add(k); if (name()) later(4000); else dirty.clear();
     setTimeout(async () => { if (!await told() && !name()) invite(); }, 1200);           // お知らせは、1回に1つだけ
   }

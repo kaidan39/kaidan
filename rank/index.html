@@ -26,6 +26,7 @@ input{flex:1;min-height:48px;padding:6px 14px;border:2px solid var(--line);borde
 .link{min-height:44px;padding:0 4px;border:0;background:none;color:var(--soft);font-size:14px;font-weight:800;text-decoration:underline;cursor:pointer}
 .who{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;font-weight:800}
 .who b{font-size:20px;flex:1}
+.move{display:inline-block;padding:10px 0 4px;color:var(--soft);font-size:14px;font-weight:800}
 #say{margin:8px 0 0;color:var(--ink);font-weight:800}
 #say:empty{display:none}
 #past{margin-top:14px;border-top:1px solid var(--line)}
@@ -98,6 +99,7 @@ dialog .link{flex:none;white-space:nowrap}dialog h2{margin:0;font-size:18px;line
     </form>
     <p id="say" role="status"></p>
     <details id="past" hidden><summary id="pastT"></summary><ul id="pastL"></ul><button class="link" id="again" type="button" hidden>今までの記録を送り直す</button></details>
+    <a class="move" href="../utsusu/">LINEやSafariで別々になった記録を、1つにまとめる</a>
   </section>
   <section class="pick"><label>ゲーム<select id="game"></select></label></section>
   <div class="tabs"><button type="button" id="t0" aria-pressed="false">今週</button><button type="button" id="t1" aria-pressed="true">これまで</button></div>

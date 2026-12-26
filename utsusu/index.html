@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>記録をうつす｜ミニゲーム</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f1ea,#141c26);--ink:light-dark(#1d2630,#f1ebe2);--soft:light-dark(#685d52,#bdb4a8);--card:light-dark(#ffffff,#1e2935);--line:light-dark(#e6dccf,#2f3d4c);--me:light-dark(#fff0c2,#4a3d17);--go:#8f4a12}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:500 16px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif;display:flex;flex-direction:column;align-items:center;padding:16px 16px 40px}
+main{width:100%;max-width:560px;display:flex;flex-direction:column;gap:14px}
+.back{color:inherit;font-weight:800;font-size:14px;text-decoration:none;padding:10px 0;align-self:flex-start}
+h1{margin:0;font-size:clamp(28px,7vw,38px);line-height:1.1;font-weight:800}
+button,select,input{font:inherit;color:inherit}
+.card{border:2px solid var(--line);border-radius:18px;background:var(--card);padding:14px 16px}
+.card p{margin:4px 0 10px;font-size:14px;color:var(--soft)}
+.card label{font-weight:800}
+.row{display:flex;gap:8px;margin-top:6px}
+input{flex:1;min-height:48px;padding:6px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:17px}
+.btn{min-height:48px;padding:6px 18px;border:0;border-radius:12px;background:var(--go);color:#fff;font-weight:800;cursor:pointer;white-space:nowrap}
+.btn:disabled{opacity:.55}
+.link{min-height:44px;padding:0 4px;border:0;background:none;color:var(--soft);font-size:14px;font-weight:800;text-decoration:underline;cursor:pointer}
+.who{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;font-weight:800}
+.who b{font-size:20px;flex:1}
+#say{margin:8px 0 0;color:var(--ink);font-weight:800}
+#say:empty{display:none}
+#past{margin-top:14px;border-top:1px solid var(--line)}
+#past summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;cursor:pointer;list-style:none}
+#past summary::-webkit-details-marker{display:none}
+#past summary::before{content:"";width:8px;height:8px;border:solid var(--soft);border-width:0 3px 3px 0;transform:rotate(-45deg);margin:0 3px}
+#past[open] summary::before{transform:rotate(45deg)}
+#past ul{list-style:none;margin:0;padding:0;font-size:14px}
+#past ul li{display:flex;justify-content:space-between;gap:12px;min-height:0;padding:5px 2px}
+:focus-visible{outline:3px solid #7b5cff;outline-offset:2px}
+.card h2{margin:0;font-size:19px;line-height:1.4}.card p{font-size:15px;line-height:1.65}.card p.big{color:var(--ink);font-weight:800;margin:10px 0 0}
+.lead{margin:0;font-size:16px}.btn{width:100%;font-size:17px}a.btn{display:grid;place-items:center;text-decoration:none}.btn.sub{background:none;border:2px solid var(--go);color:inherit}.btn+.btn{margin-top:8px}
+textarea{width:100%;height:84px;margin-top:10px;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font:500 16px/1.4 monospace;resize:none}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0 12px}td,th{padding:7px 4px;border-top:1px solid var(--line);text-align:left;font-weight:500}th{font-size:13px;color:var(--soft);font-weight:800;border-top:0}td:last-child{font-weight:800}td:not(:first-child){white-space:nowrap}td.up{background:var(--me);border-radius:8px}
+.warn{padding:10px 12px;border-radius:12px;background:var(--me);color:var(--ink)!important;font-weight:800}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../">← メニュー</a>
+  <h1>記録をうつす</h1>
+  <p class="lead">LINEの中で遊んだ記録を、SafariやChromeでも使えるようにします。同じスマホなら、1回だけで大丈夫です。</p>
+  <section class="card" id="c0" hidden>
+    <h2>ボタンを1回押すだけです</h2>
+    <p>LINEの中の記録をもったまま、SafariやChromeで開きます。むこうに記録があるときは、良いほうを残します。</p>
+    <a class="btn" id="jump" href="#">SafariやChromeで開く</a>
+  </section>
+  <p class="lead" id="alt" hidden>うまく開かないときは、下のコピーと貼りつけでもうつせます。</p>
+  <section class="card" id="c1">
+    <h2>1. 今まで遊んでいたほうで</h2>
+    <p id="have"></p>
+    <button class="btn" id="copy" type="button">記録をコピー</button>
+    <p class="big" id="said" role="status" hidden></p>
+    <textarea id="out" readonly aria-label="コピーする文字" hidden></textarea>
+    <p>コピーした文字は、ほかの人に送らないでください。あなたの名前で記録を送れてしまいます。</p>
+  </section>
+  <section class="card" id="c2">
+    <h2>2. これから遊ぶほうで</h2>
+    <p>同じこのページをSafariやChromeで開いて、下のボタンを押します。</p>
+    <button class="btn" id="paste" type="button">貼りつけ</button>
+    <textarea id="in" aria-label="コピーした文字を貼りつける場所" placeholder="ここを長押しして「ペースト」" autocomplete="off" autocapitalize="off" spellcheck="false" hidden></textarea>
+    <p class="big" id="msg" role="status" hidden></p>
+    <div id="look" hidden><table><thead><tr><th>ゲーム</th><th>今</th><th>うつしたあと</th></tr></thead><tbody id="rows"></tbody></table><p class="warn" id="who" hidden></p><button class="btn" id="go" type="button">この内容でうつす</button><button class="btn sub" id="no" type="button">やめる</button></div>
+  </section>
+  <section class="card" id="c3" hidden><h2>うつしました</h2><p id="end"></p><a class="btn" href="../">ゲームをえらぶ</a></section>
+</main>
+<script src="../rank.js"></script>
+<script src="utsusu.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id); let data = null;
+  const show = (id, t) => { $(id).textContent = t; $(id).hidden = !t; };
+  function have() { const n = Utsusu.view().filter(q => q.has).length, m = Rank.name(); $('copy').disabled = !n; $('have').textContent = n ? 'ここには、' + n + 'つのゲームの記録' + (m ? 'と、ランキングの名前「' + m + '」' : '') + 'があります。' : 'ここには、まだ記録がありません。記録があるほうのアプリで、このページを開いてください。'; }
+  $('copy').addEventListener('click', async () => {
+    const t = Utsusu.pack(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {}
+    if (!ok) { const o = $('out'); o.hidden = false; o.value = t; o.focus(); o.setSelectionRange(0, t.length); try { ok = document.execCommand('copy'); } catch (e) {} if (ok) o.hidden = true; }
+    show('said', ok ? 'コピーしました。次に、SafariやChromeでこのページを開いて、2の「貼りつけ」を押してください。' : '自動でコピーできませんでした。下の文字を長押しして、「すべてを選択」→「コピー」を押してください。');
+  });
+  function look(t) {
+    const r = Utsusu.open(t); data = null; $('look').hidden = true; if (r.error) { show('msg', r.error === 'cut' ? '文字が途中で切れているようです。もう一度「記録をコピー」からやり直してください。' : 'コピーした記録が見つかりません。先に、今まで遊んでいたほうで「記録をコピー」を押してください。'); return; }
+    data = r.data; show('msg', ''); $('in').hidden = true; const a = Utsusu.view(), b = Utsusu.view(data); $('rows').replaceChildren(...a.map((q, i) => [q, b[i]]).filter(([q, w]) => q.has || w.has).map(([q, w]) => { const tr = document.createElement('tr'), up = w.has && (!q.has || w.v > q.v); for (const [x, c] of [[q.game], [q.text], [up ? w.text : q.text, up ? 'up' : '']]) { const td = document.createElement('td'); td.textContent = x; if (c) td.className = c; tr.append(td); } return tr; }));
+    const n = Rank.name(), other = data.id && data.id !== Rank.get('rank-id'); show('who', other ? n ? 'ランキングの名前は「' + data.name + '」になります。今の「' + n + '」は順位表から消えて、1人にまとまります。' : 'ランキングの名前は「' + data.name + '」になります。' : ''); $('look').hidden = false; $('go').focus({ preventScroll: true }); $('look').scrollIntoView({ block: 'nearest' });
+  }
+  $('paste').addEventListener('click', async () => { let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) {} if (/KIROKU1\./.test(t)) { look(t); return; } $('in').hidden = false; $('in').value = ''; $('in').focus(); show('msg', '下の箱を長押しして、「ペースト」を押してください。'); });
+  $('in').addEventListener('input', () => { if ($('in').value.trim()) look($('in').value); });
+  $('no').addEventListener('click', () => { data = null; $('look').hidden = true; show('msg', 'やめました。記録は変わっていません。'); });
+  $('go').addEventListener('click', go);
+  async function go() {
+    if (!data) return; $('go').disabled = true; if (!Utsusu.write(data)) { $('go').disabled = false; show('msg', 'うつせませんでした。記録は前のままです。スマホの空きを増やしてから、もう一度やってみてください。'); return; }
+    $('c1').hidden = $('c2').hidden = true; $('c3').hidden = false; const base = 'これからは、こちらで遊んでください。', n = Rank.name(); $('end').textContent = base; scrollTo(0, 0); if (!n) return; $('end').textContent = base + 'ランキングにも送っています……';
+    let r = null; try { for (let i = 0; i < 3; i++) { r = await Rank.send(await Rank.pack(true)); if (r.error !== 'busy') break; await new Promise(f => setTimeout(f, 2500)); } } catch (e) {} $('end').textContent = base + (r && r.ok ? 'ランキングでは「' + n + '」として、1人にまとまりました。' : 'ランキングには、次に遊んだときに送ります。');
+  }
+  have(); if (Utsusu.LINE && Utsusu.some()) { $('c0').hidden = $('alt').hidden = false; $('jump').href = Utsusu.link('../'); }
+  // LINE から、記録をのせたリンクで開かれたとき。名前がぶつからなければ、そのままうつす。ちがう名前があるときだけ、確かめてもらう
+  function arrive() {
+    if (!/^#KIROKU1\./.test(location.hash)) return; const t = location.hash; history.replaceState(null, '', location.pathname); if (Utsusu.LINE) return; $('c1').hidden = true; look(t); if (!data) { $('c1').hidden = false; return; }
+    if (Rank.name() && data.id && data.id !== Rank.get('rank-id')) { $('c2').querySelector('h2').textContent = 'LINEの記録をうつします'; $('paste').hidden = true; $('paste').previousElementSibling.hidden = true; scrollTo(0, 0); } else go();
+  }
+  arrive(); addEventListener('hashchange', arrive);
+}
+</script>
+</body>
+</html>
