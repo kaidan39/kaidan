@@ -182,7 +182,7 @@ body{touch-action:pan-y}
     line: { name: '長い糸', cost: [30, 100, 300, 800, 2000, 5000, 12000, 20000, 35000, 55000, 80000, 115000, 160000], note: n => LINE[n] + 'm まで' },
     hook: { name: '大きな針', cost: [25, 70, 200, 550, 1400, 3500, 8000, 15000, 28000, 48000, 75000, 105000, 140000, 180000, 230000], note: n => HOOK[n] + 'ひきまで' },
     bait: { name: 'よいえさ', cost: [40, 130, 400, 1200, 3500, 9000, 20000, 40000, 70000, 100000, 140000, 190000], note: n => n ? '寄ってくる力 ' + n : '魚が寄ってくる' },
-    sink: { name: '重いおもり', cost: [60, 200, 600, 1800, 5000, 12000, 25000, 50000], note: n => 'しずむ速さ +' + n * 20 + '%' },
+    sink: { name: '重いおもり', cost: [60, 200, 600, 1800, 5000, 12000, 25000, 50000], note: n => '長押し +' + n * 20 + '%' },
     price: { name: '高く売る', cost: [150, 500, 1500, 4000, 10000, 22000, 40000, 65000, 95000, 130000], note: n => 'お金 +' + n * 5 + '%' },
     luck: { name: '幸運のお守り', cost: [300, 1000, 2500, 6000, 14000, 28000, 48000, 75000, 105000, 140000], note: n => '激レアなど +' + n * 2 + '%' }
   };
@@ -1195,12 +1195,13 @@ body{touch-action:pan-y}
       if (hold) holdT += dt;
       const fast = state === 'down' && (keyDown || hold && holdT > .18);   // ちょっとさわっただけでは速くしない
       sink += ((fast ? SINK : 1) - sink) * Math.min(1, dt * (fast ? 6 : 14));
-      if (state === 'down') { hook.d += Math.min(42, 16 + hook.d * .1) * (1 + S.sink * .2) * sink * dt; if (hook.d >= max()) { hook.d = max(); turn(); } }
+      if (state === 'down') { const slow = Math.min(22, 13 + hook.d * .03), quickV = Math.min(42, 16 + hook.d * .1) * (1 + S.sink * .2) * SINK; hook.d += (slow + (quickV - slow) * (sink - 1) / (SINK - 1)) * dt;   // ふだんはゆっくり、長押しのときだけ速い（おもりは長押しにきく）
+        if (hook.d >= max()) { hook.d = max(); turn(); } }
       else {
         const full = caught.length >= HOOK[S.hook], ahead = f => !f.gone && f.d < hook.d + 3;   // ahead＝これから通るところにいる
         const none = full ? !fish.some(f => f.f.rare && ahead(f) && f.d > hook.d - 30) : !fish.some(ahead);   // 激レアから上は、いっぱいでもつれるので、近くにいるときは速くしない
         rush += ((none ? RUSH : 1) - rush) * Math.min(1, dt * (none ? 4 : 14));   // 急に変わらないよう、なめらかに
-        hook.d -= (10 + hook.d / 40) * rush * dt;
+        const slow = 10 + hook.d / 110, quickV = (10 + hook.d / 40) * RUSH; hook.d -= (slow + (quickV - slow) * (rush - 1) / (RUSH - 1)) * dt;   // つれる間はゆっくり、もうつれないときだけ速い
       }
       const z = ZONES.filter(q => hook.d >= q[0]).pop() || ZONES[0];
       if (state === 'down' && z[1] !== zoneShown) { zoneShown = z[1]; zoneT = 0; }
