@@ -43,6 +43,9 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
 .pad button{height:68px;border:2px solid var(--line);border-radius:18px;background:var(--btn);color:var(--ink);font-family:inherit;font-weight:800;font-size:32px;line-height:1;cursor:pointer;touch-action:manipulation}
 .pad button:active{transform:translateY(2px)}
 .pad button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#skins{width:min(94vw,440px);max-height:88dvh;overflow:auto;border:0;border-radius:22px;padding:18px;background:var(--bg);color:var(--ink);font:inherit;text-align:center}#skins,#skins *{touch-action:pan-y!important}#skins::backdrop{background:rgba(8,20,32,.6)}#skins h2{margin:0 0 4px;font-size:22px;line-height:1.3}#skins p{margin:0;font-size:14px;color:var(--soft);text-align:left}#skins h3{margin:14px 0 6px;font-size:16px;line-height:1.3;text-align:left}
+.cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cells button{padding:4px 2px 8px;border:3px solid var(--line);border-radius:16px;background:var(--btn);color:var(--ink);font-family:inherit;font-weight:800;font-size:13px;line-height:1.3;cursor:pointer}.cells button[aria-pressed=true]{border-color:var(--accent)}.cells button:disabled{cursor:default;color:var(--soft)}.cells canvas{position:static;width:72px;height:72px;margin:0 auto}.cells span,.cells small{display:block}.cells small{width:max-content;margin:3px auto 0;padding:1px 9px;border-radius:99px;background:var(--line);font-size:12px}.cells .k1 small{background:#ffd447;color:#3a2c10}.cells .k2 small{background:linear-gradient(90deg,#ff9fb0,#ffd98a,#9fe8b0,#9fd0ff,#d0b0ff);color:#2a2030}.cells :focus-visible{outline:3px solid #7b5cff;outline-offset:2px}
+.wear{min-height:44px;padding:8px 20px;border:2px solid #fff;border-radius:99px;background:rgba(8,32,44,.55);color:#fff;font-family:inherit;font-weight:800;font-size:16px;line-height:1;cursor:pointer}.wear:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #dev{width:min(92vw,360px);border:0;border-radius:22px;padding:20px;background:var(--bg);color:var(--ink);font:inherit}
 #dev::backdrop{background:rgba(8,20,32,.6)}
 #dev h2{margin:0 0 10px;font-size:20px;line-height:1.3}
@@ -86,6 +89,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
     <p class="keys"><kbd>←</kbd> <kbd>→</kbd> キー、または下のボタン<br>スマホは画面の左右をタップしても進めます</p>
     <p class="total" hidden></p>
     <button class="go" id="startBtn" type="button">はじめる</button>
+    <button class="wear" type="button"></button>
   </div>
   <div class="overlay" id="over" hidden>
     <h2 id="overTitle">落ちてしまいました</h2>
@@ -93,6 +97,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
     <p id="overBest"></p>
     <p class="total" hidden></p>
     <button class="go" id="againBtn" type="button">もう一度</button>
+    <button class="wear" type="button"></button>
     <p class="keys"><kbd>スペース</kbd> キーでも始められます</p>
   </div>
 </div>
@@ -102,6 +107,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
   <button id="rightBtn" type="button" aria-label="右へ">→</button>
 </div>
 
+<dialog id="skins" aria-labelledby="skinT"><h2 id="skinT">きせかえ</h2><p id="skinP"></p><div id="skinL"></div><button class="go" id="skinX" type="button">とじる</button></dialog>
 <dialog id="dev" aria-labelledby="devTitle">
   <form id="devLock">
     <h2 id="devTitle">合言葉は？</h2>
@@ -112,6 +118,8 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
   <div id="devMenu" hidden>
     <h2>ひみつのメニュー</h2>
     <div class="row" id="devWarp"></div>
+    <button class="main" id="devItem" type="button">この場面のスキンを落とす</button>
+    <label><input type="checkbox" id="devSkins">スキンを全部着られる</label>
     <label><input type="checkbox" id="devTime">時間を止める</label>
     <label><input type="checkbox" id="devSafe">まちがえても落ちない</label>
     <label><input type="checkbox" id="devAuto">自動でのぼる</label>
@@ -123,7 +131,8 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
 <script>
 {
   const $ = id => document.getElementById(id);
-  const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage');
+  const cv = $('cv'), stage = $('stage');
+  let ctx = cv.getContext('2d');       // 絵をかく先（スキンをえらぶ画面のときだけ、別の画面に切りかえる）
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const KEY = 'sora-kaidan-best';
 
@@ -191,7 +200,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
   let prepared = false;         // 次の回の階段を、もう用意して画面に見せているか
 
   // ひみつのメニューの状態
-  const dev = { open: false, time: false, safe: false, auto: false, used: false, wait: 0, warped: false };
+  const dev = { open: false, time: false, safe: false, auto: false, skins: false, used: false, wait: 0, warped: false };
   const devOn = () => dev.time || dev.safe || dev.auto;
   const devTag = () => { $('devTag').hidden = !dev.used; };
 
@@ -199,10 +208,10 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
   const timeFor = n => Math.max(0.6, 2.0 * Math.pow(0.985, n));
 
   function addStep() {
-    steps.push(steps[steps.length - 1] + (Math.random() < 0.5 ? -1 : 1));
+    steps.push(steps[steps.length - 1] + (Math.random() < 0.5 ? -1 : 1)); putItem(steps.length - 1);
   }
   function reset() {
-    steps = [0];
+    steps = [0]; items = {}; gotNow = [];
     for (let i = 0; i < 40; i++) addStep();
     pos = 0; limit = left = timeFor(0);
     camX = 0; camY = 0; camVX = camVY = 0; flyers = []; nextFly = 0.4; hop = 1; fromCol = 0; fromIdx = 0; face = 1;
@@ -244,7 +253,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
         if (wrap(pos) === z.from) pop = { text: z.name + (lap ? ' ' + (lap + 1) + '周め' : ''), t: -0.8 };   // 新しい場面に入ったら、名前を出す
         else if (pos % 100 === 0) for (let i = 0; i < 6; i++) { const dir = i % 2 ? -1 : 1; flyers.push({ kind: z.fly[i % z.fly.length], dir, x: dir > 0 ? -0.05 - i * 0.04 : 1.05 + i * 0.04, y: 0.06 + i * 0.075, p: i }); }   // 100段ごとに、まとめて飛んでくる
       }
-      showScore();
+      takeItem(); showScore();
     } else if (dev.safe) {
       shake = reduce ? 0 : 0.08;
     } else {
@@ -268,6 +277,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
     $('overTitle').textContent = dir === 0 ? '時間切れです' : '落ちてしまいました';
     $('overScore').textContent = pos;
     $('overBest').textContent = dev.used ? 'ひみつのメニューを使ったので、記録には残りません' : isNew && pos > 0 ? 'さいこう記録です！' : 'さいこう記録は ' + best + ' 段です';
+    if (gotNow.length) $('overBest').textContent += '　新しいスキン：' + gotNow.map(n => SKINS[n].name).join('、');
     // 落ちる動きが終わったら、次の回の階段を用意して「もう一度」の画面の後ろに見せる
     setTimeout(() => { reset(); $('over').hidden = false; $('againBtn').focus({ preventScroll: true }); }, 1100);
     setTimeout(() => { canRestart = true; }, 1300);
@@ -275,7 +285,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
 
   // ---- 入力 ----
   addEventListener('keydown', e => {
-    if (dev.open || (e.target.id === 'snd' && (e.key === ' ' || e.key === 'Enter'))) return;
+    if (dev.open || $('skins').open || (e.target.closest?.('#snd, .wear') && (e.key === ' ' || e.key === 'Enter'))) return;
     const k = e.key;
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); if (!e.repeat) move(-1); }
     else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); if (!e.repeat) move(1); }
@@ -328,6 +338,134 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
     const a = ZONES[i], b = ZONES[i + 1];
     return a.h + (n - a.from) * (b.h - a.h) / (b.from - a.from);
   }
+
+  // ---- スキン（着せかえ）。階段に落ちているものを拾うと手に入る。番号は記録に使うので、並びは変えない（場面の番号×3＋レア度＋1） ----
+  const PLACES = ['地上', '空', '雲の上', '宇宙', '月', '銀河', 'ブラックホール', '時空のトンネル', 'まほうの国', '夜の町', 'おかしの国', '春の空', '星空の海', '雪とオーロラ', '天空の宮殿'];
+  const RARITY = [['ふつう', 1 / 250, '#9df0b0'], ['レア', 1 / 900, '#ffd447'], ['激レア', 1 / 3500, '#ff8fe0']];      // [名前, 1段ごとに落ちている確率, 光の色]
+  // b＝からだ、l＝おなか側の明るい色、f＝顔、s＝マフラー（0＝なし）、back＝うしろ、on＝顔の上
+  const SKINS = [
+    { name: 'いつもの子', b: '#2f7f86', l: '#4aa3a6' },
+    { name: 'ひよこ', b: '#ffd23f', l: '#ffe487', f: '#ffe99a', s: 0, back: 'tuft', on: 'beak' }, { name: 'ねこ', b: '#f0a04a', l: '#ffc47a', back: 'cat', on: 'whisker' }, { name: 'ライオン', b: '#e8a53a', l: '#ffcf70', s: 0, back: 'mane', on: 'whisker' },
+    { name: '青い鳥', b: '#3f8fe0', l: '#7fc0ff', f: '#e4f4ff', s: 0, back: 'wing', on: 'beak' }, { name: 'パイロット', b: '#8a5a34', l: '#a87648', s: '#ffffff', on: 'goggle' }, { name: 'かみなりさま', b: '#ffd21f', l: '#fff07a', f: '#ffe0c0', s: '#5a3fc0', back: 'drum', on: 'oni' },
+    { name: 'ひつじ', b: '#ffffff', l: '#f0f4fa', f: '#f3d2b4', s: '#5fb4ff', back: 'wool', on: 'woolTop' }, { name: 'てるてるぼうず', b: '#ffffff', l: '#eaf2fa', f: '#ffffff', s: '#5fb4ff', back: 'cape' }, { name: '天使', b: '#fff6dc', l: '#ffffff', s: '#ffd447', back: 'angel', on: 'halo' },
+    { name: 'ロボット', b: '#8c9aa6', l: '#b8c4ce', f: '#22323e', eye: '#7affd0', s: 0, back: 'antenna', on: 'bolts' }, { name: '宇宙飛行士', b: '#f0f4f8', l: '#ffffff', s: 0, back: 'pack', on: 'helmet' }, { name: '流れ星の子', b: '#ffcf3f', l: '#fff3b0', s: 0, back: 'comet', on: 'starMark' },
+    { name: 'うさぎ', b: '#fbeef2', l: '#ffffff', s: '#ff8fb0', back: 'rabbit' }, { name: '宇宙人', b: '#7ed957', l: '#b6f59a', f: '#d6ffc4', big: 1, s: 0, back: 'feelers' }, { name: '月の姫', b: '#5a4fc0', l: '#8a7ff0', s: '#ffe27a', back: 'hair', on: 'moonCrown' },
+    { name: '星の子', b: '#6a5cf0', l: '#9a90ff', s: '#ffe27a', back: 'starBack', on: 'starMark' }, { name: '惑星の子', b: '#f0895a', l: '#ffb98a', s: 0, back: 'ringBack', on: 'ringFront' }, { name: '銀河の子', b: 'galaxy', l: 'rgba(255,255,255,.12)', s: '#c88fff', on: 'stars' },
+    { name: '岩の子', b: '#6b5f5c', l: '#8a7b76', f: '#f0d8c8', s: 0, back: 'spikes', on: 'cracks' }, { name: '炎の子', b: '#ff6a2a', l: '#ffb03a', f: '#fff0c0', s: 0, back: 'flame' }, { name: 'ブラックホールの子', b: '#120a22', l: '#2a1a4a', f: '#2a1a4a', eye: '#ffb84a', s: 0, back: 'vortex' },
+    { name: '時計じかけ', b: '#b87a3a', l: '#d8a05a', s: '#5a3a1c', back: 'gear', on: 'clock' }, { name: 'ネオン', b: '#14183a', l: '#22285a', f: '#0c1028', eye: '#4affea', s: '#ff4ad0', on: 'neon' }, { name: '時の旅人', b: '#3a2f5a', l: '#54467e', s: '#ffd447', on: 'topHat' },
+    { name: 'きのこ', b: '#fff0dc', l: '#ffffff', s: 0, on: 'mush' }, { name: '魔法使い', b: '#5a3fb0', l: '#7a5cd8', s: '#ffd447', on: 'wizard' }, { name: 'ドラゴン', b: '#3fa860', l: '#a8e08a', f: '#dcf8c4', s: 0, back: 'dragon', on: 'nose' },
+    { name: 'こうもり', b: '#4a3f6a', l: '#6a5c94', f: '#e4daf4', s: 0, back: 'bat', on: 'fang' }, { name: 'おばけ', b: '#eef2ff', l: '#ffffff', f: '#eef2ff', s: 0, back: 'ghost', on: 'mouth' }, { name: '忍者', b: '#23283a', l: '#363d56', s: '#e8453c', on: 'ninja' },
+    { name: 'プリン', b: '#ffd968', l: '#ffeaa0', f: '#fff3c8', s: 0, on: 'caramel' }, { name: 'ショートケーキ', b: '#fff6ea', l: '#ffffff', s: '#ff8fb0', on: 'cake' }, { name: 'にじキャンディ', b: 'rainbow', l: 'rgba(255,255,255,.3)', s: 0, back: 'wrap' },
+    { name: '桜の子', b: '#ffb7d2', l: '#ffd9e6', s: '#7ac46a', on: 'sakura' }, { name: '花かんむり', b: '#7ec46a', l: '#a8e08a', s: '#ffffff', on: 'wreath' }, { name: 'さむらい', b: '#b0302a', l: '#d0503c', s: '#ffd447', on: 'kabuto' },
+    { name: 'たこ', b: '#e8503f', l: '#ff8a70', f: '#ffd8c8', s: 0, back: 'legs', on: 'suck' }, { name: 'さめ', b: '#5a7f9a', l: '#8fb4cc', f: '#eef6fa', s: 0, back: 'shark', on: 'teeth' }, { name: '海の王', b: '#1f8fa8', l: '#4ac4d0', s: '#ff8f7a', back: 'trident', on: 'coralCrown' },
+    { name: 'ペンギン', b: '#2a3348', l: '#3f4c68', f: '#ffffff', s: '#5fb4ff', back: 'flipper', on: 'beak' }, { name: '雪だるま', b: '#ffffff', l: '#ffffff', f: '#ffffff', s: '#e8453c', on: 'bucket' }, { name: 'オーロラぎつね', b: 'aurora', l: 'rgba(255,255,255,.25)', s: 0, back: 'fox', on: 'whisker' },
+    { name: 'パンダ', b: '#ffffff', l: '#ffffff', f: '#ffffff', s: '#5fae5a', back: 'panda', on: 'patch' }, { name: '王さま', b: '#c0303a', l: '#e0505a', s: '#fff6e0', on: 'crown' }, { name: '黄金の不死鳥', b: '#ffc21f', l: '#fff0a0', f: '#fff6cf', s: 0, back: 'phoenix', on: 'beak' }
+  ];
+  const KEY_SKIN = 'sora-kaidan-skins', KEY_ON = 'sora-kaidan-skin-on'; let owned = {}, wear = 0, items = {}, gotNow = [];
+  function loadSkins() { try { const o = JSON.parse(localStorage.getItem(KEY_SKIN)); if (o && typeof o === 'object') for (let i = 1; i < SKINS.length; i++) if (o[i]) owned[i] = 1; } catch (e) {} }      // 保存ずみのスキンを足す（別の画面で「記録をうつす」をしたときのため、保存の前にも読む）
+  loadSkins(); try { wear = Number(localStorage.getItem(KEY_ON)) || 0; if (!owned[wear]) wear = 0; } catch (e) {}
+  const rarity = n => (n - 1) % 3, skinCount = () => 1 + Object.keys(owned).length, hasSkin = n => !n || !!owned[n] || dev.skins;
+  function putItem(i) {                                            // 新しい段を作るとき：まだ持っていないスキンだけを、ときどき置く
+    if (i < 6) return; const z = zoneNo(i), taken = Object.values(items);
+    for (let k = 2; k >= 0; k--) { const n = z * 3 + k + 1; if (!owned[n] && !taken.includes(n) && Math.random() < RARITY[k][1]) { items[i] = n; return; } }
+  }
+  function takeItem() {
+    const n = items[pos]; if (!n) return; delete items[pos]; if (owned[n]) return; gotNow.push(n);
+    if (!dev.used) { owned[n] = 1; loadSkins(); try { localStorage.setItem(KEY_SKIN, JSON.stringify(owned)); } catch (e) {} }
+    pop = { text: 'スキン「' + SKINS[n].name + '」をゲット！', t: -0.9 }; soundItem(rarity(n)); showSkinBtn();
+  }
+  const soundItem = k => { if (canSound()) [4, 7, 9, 11, 14].slice(0, 3 + k).forEach((n, i) => tone(pitch(n), 0.15, 0.34, 'triangle', 0.05 + i * 0.09)); };
+  function paint(c) {
+    if (c[0] === '#' || c[0] === 'r' && c[1] === 'g') return c; const q = ctx.createLinearGradient(-1, -2, 1, 0);
+    (c === 'galaxy' ? ['#1a1450', '#5a2fa0', '#c04fb0', '#2f4fc0'] : c === 'aurora' ? ['#7affc8', '#7ad8ff', '#a89aff', '#ff9ae0'] : ['#ff6b6b', '#ffc24b', '#7fdc6f', '#5fb4ff', '#b57bff']).forEach((v, i, a) => q.addColorStop(i / (a.length - 1), v)); return q;
+  }
+  const P = (c, ...p) => { ctx.fillStyle = c; ctx.beginPath(); for (let i = 0; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]); ctx.closePath(); ctx.fill(); }, O = (c, x, y, a, b, r) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, a, b, r || 0, 0, 7); ctx.fill(); };
+  const Q = (c, w, ...p) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); for (let i = 0; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]); ctx.stroke(); }, both = f => { f(-1); f(1); };
+  const starP = (c, x, y, R, a0) => { ctx.fillStyle = c; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = (a0 || 0) - 1.571 + i * 0.6283, q = i % 2 ? R * 0.47 : R; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); };
+  const BACK = {
+    tuft: k => { for (const a of [-0.35, 0, 0.35]) O(k.b, a * 0.6, -2.15, 0.1, 0.24, a); both(m => O('#ffc21f', m * 0.95, -0.95, 0.2, 0.4, m * -0.4)); },
+    cat: k => { both(m => { P(k.b, m * 0.85, -1.6, m * 0.72, -2.4, m * 0.15, -1.95); P('#ffb0a8', m * 0.7, -1.75, m * 0.65, -2.18, m * 0.34, -1.95); }); Q(k.b, 0.2, 0.7, -0.35, 1.25, -0.5, 1.3, -1.05); },
+    mane: () => { for (let i = 0; i < 12; i++) { const a = i * 0.5236; O(i % 2 ? '#b8641c' : '#d07a24', Math.cos(a) * 0.92, -1.22 + Math.sin(a) * 0.92, 0.36, 0.36); } },
+    wing: k => { both(m => { O(k.b, m * 1.0, -0.95, 0.24, 0.52, m * -0.5); O('#2a6fc0', m * 1.08, -0.8, 0.14, 0.34, m * -0.5); }); for (const a of [-0.2, 0.15]) O(k.b, a, -2.12, 0.09, 0.22, a * 2); },
+    drum: () => { for (let i = 0; i < 5; i++) { const a = -2.75 + i * 0.6, x = Math.cos(a) * 1.5, y = -1.15 + Math.sin(a) * 1.3; O('#e8453c', x, y, 0.24, 0.24); O('#fff3d0', x, y, 0.16, 0.16); } },
+    wool: () => { for (let i = 0; i < 11; i++) { const a = i * 0.571; O('#ffffff', Math.cos(a) * 0.88, -1.03 + Math.sin(a) * 0.88, 0.33, 0.33); } both(m => O('#e8c0a0', m * 1.02, -1.5, 0.28, 0.14, m * 0.5)); },
+    cape: () => P('#ffffff', -0.6, -0.9, 0.6, -0.9, 1.15, 0.05, 0.75, -0.08, 0.4, 0.08, 0, -0.06, -0.4, 0.08, -0.75, -0.08, -1.15, 0.05),
+    angel: () => both(m => { O('#ffffff', m * 1.15, -1.45, 0.2, 0.62, m * 0.7); O('#eef4ff', m * 1.12, -1.15, 0.17, 0.5, m * 1.0); O('#ffffff', m * 1.0, -0.9, 0.14, 0.38, m * 1.3); }),
+    antenna: () => { Q('#8c9aa6', 0.1, 0, -2, 0, -2.45); O('#ff5a7a', 0, -2.5, 0.15, 0.15); both(m => { ctx.fillStyle = '#6a7884'; ctx.fillRect(m * 0.98 - 0.12, -1.45, 0.24, 0.5); }); },
+    pack: () => both(m => { ctx.fillStyle = '#b8c4ce'; ctx.beginPath(); ctx.roundRect(m * 0.98 - 0.22, -1.4, 0.44, 0.95, 0.12); ctx.fill(); O('#ff9a2e', m * 0.98, -0.36, 0.12, 0.2); }),
+    comet: (k, t) => { for (const [dy, l, c] of [[-0.5, 1.5, '#ffe27a'], [-1.05, 1.95, '#fff3b0'], [-1.6, 1.5, '#ffb84a']]) P(c, -0.3, dy - 0.26, -0.3, dy + 0.26, -0.5 - l + Math.sin(t * 8 + dy) * 0.12, dy + 0.35); },
+    rabbit: k => both(m => { O(k.b, m * 0.38, -2.35, 0.2, 0.6, m * 0.14); O('#ffb0c4', m * 0.38, -2.3, 0.1, 0.42, m * 0.14); }),
+    feelers: k => both(m => { Q(k.b, 0.09, m * 0.3, -1.95, m * 0.55, -2.4); O('#ffe27a', m * 0.56, -2.46, 0.14, 0.14); }),
+    hair: () => { O('#241a40', 0, -1.25, 1.12, 1.05); P('#241a40', -1.1, -1.2, 1.1, -1.2, 1.2, -0.05, -1.2, -0.05); },
+    starBack: () => starP('#ffe27a', 0, -1.1, 1.62), ringBack: () => { ctx.strokeStyle = '#ffe2b0'; ctx.lineWidth = 0.2; ctx.beginPath(); ctx.ellipse(0, -0.95, 1.6, 0.46, -0.28, 3.1, 6.3); ctx.stroke(); },
+    spikes: () => { for (const [x, y, a] of [[-0.75, -1.75, -0.6], [0, -2.05, 0], [0.75, -1.75, 0.6]]) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); P('#564a48', -0.3, 0.2, 0.3, 0.2, 0, -0.42); ctx.restore(); } },
+    flame: (k, t) => { const w = Math.sin(t * 9) * 0.08; P('#ff4a1f', -1.05, -0.9, -1.0, -1.9, -0.6, -1.7, -0.35 + w, -2.6, 0.05, -1.95, 0.45 - w, -2.5, 0.65, -1.75, 1.05, -1.95, 1.05, -0.9); P('#ffb03a', -0.7, -1.3, -0.3, -2.15 + w, 0.05, -1.8, 0.35, -2.1 - w, 0.7, -1.3); },
+    vortex: (k, t) => { ['#ffb84a', '#ff5a8a', '#8a5cff'].forEach((c, i) => { ctx.strokeStyle = c; ctx.lineWidth = 0.15; ctx.beginPath(); ctx.ellipse(0, -1.05, 1.18 + i * 0.16, 1.1 + i * 0.14, 0, t * 2 + i * 2.1, t * 2 + i * 2.1 + 3.6); ctx.stroke(); }); },
+    gear: (k, t) => { ctx.save(); ctx.translate(0, -1.05); ctx.rotate(t * 0.6); ctx.fillStyle = '#e0b04a'; for (let i = 0; i < 10; i++) { ctx.rotate(0.628); ctx.fillRect(-0.16, -1.36, 0.32, 0.5); } ctx.restore(); },
+    dragon: () => { both(m => { P('#2f8a4a', m * 0.7, -1.1, m * 1.75, -1.95, m * 1.6, -1.2, m * 1.8, -0.75, m * 1.3, -0.8, m * 0.8, -0.6); P('#fff0c0', m * 0.25, -1.9, m * 0.62, -1.8, m * 0.62, -2.5); }); },
+    bat: () => both(m => { P('#6a5c94', m * 0.6, -1.3, m * 1.8, -1.85, m * 1.65, -1.1, m * 1.35, -1.2, m * 1.2, -0.7, m * 0.95, -0.9, m * 0.7, -0.6); P('#4a3f6a', m * 0.85, -1.6, m * 0.75, -2.45, m * 0.2, -1.95); }),
+    ghost: (k, t) => P('#eef2ff', -0.95, -1.05, 0.95, -1.05, 1.0, 0.1, 0.65, -0.12, 0.35, 0.12, 0, -0.1, -0.35, 0.12, -0.65, -0.12, -1.0, 0.1),
+    wrap: () => both(m => { P(m < 0 ? '#ff8fb0' : '#5fb4ff', m * 0.75, -1.05, m * 1.6, -1.6, m * 1.45, -1.05, m * 1.6, -0.5); }),
+    legs: (k, t) => { for (let i = 0; i < 5; i++) { const x = -0.88 + i * 0.44; O('#e8503f', x, -0.1 + Math.sin(t * 5 + i) * 0.04, 0.25, 0.24); O('#ff9a80', x, -0.02, 0.1, 0.08); } },
+    shark: () => { P('#4a6c86', -0.2, -1.9, 0.5, -1.85, 0.0, -2.65); both(m => P('#4a6c86', m * 0.8, -1.15, m * 1.5, -0.6, m * 0.8, -0.55)); },
+    trident: () => { Q('#ffd447', 0.12, 1.25, 0, 1.25, -2.0); Q('#ffd447', 0.12, 0.92, -2.45, 0.92, -1.95, 1.58, -1.95, 1.58, -2.45); Q('#ffd447', 0.12, 1.25, -2.0, 1.25, -2.6); },
+    flipper: () => both(m => O('#1f2638', m * 1.02, -0.85, 0.2, 0.52, m * -0.45)),
+    fox: k => { both(m => { P(paint(k.b), m * 0.9, -1.55, m * 0.8, -2.5, m * 0.12, -1.95); P('#ffffff', m * 0.72, -1.8, m * 0.7, -2.2, m * 0.36, -1.98); }); O(paint(k.b), 1.25, -0.75, 0.36, 0.66, 0.5); O('#ffffff', 1.48, -1.12, 0.2, 0.26, 0.5); },
+    panda: () => { both(m => { O('#2a2a34', m * 0.7, -1.9, 0.3, 0.3); O('#2a2a34', m * 0.95, -0.8, 0.22, 0.42, m * -0.4); }); },
+    phoenix: (k, t) => { const w = Math.sin(t * 6) * 0.1; both(m => { P('#ff6a2a', m * 0.6, -1.3, m * 1.95, -2.2 + w, m * 1.75, -1.5, m * 1.95, -1.1 + w, m * 1.5, -0.9, m * 0.7, -0.6); P('#ffd447', m * 0.6, -1.2, m * 1.55, -1.75 + w, m * 1.35, -1.1, m * 0.7, -0.75); }); for (const a of [-0.35, 0, 0.35]) { O('#ff6a2a', a * 0.9, -2.3, 0.1, 0.36, a); O('#ffe27a', a * 0.9, -2.45, 0.07, 0.12, a); } }
+  };
+  // 顔の上。g＝顔の向き（-1 左、1 右）
+  const FRONT = {
+    beak: (k, t, g) => P('#ff9a2e', g * 0.2 - 0.17, -1.22, g * 0.2 + 0.17, -1.22, g * 0.28, -0.98), whisker: (k, t, g) => { O('#7a4a3a', g * 0.2, -1.12, 0.08, 0.06); both(m => { Q('rgba(90,50,30,.6)', 0.035, g * 0.2 + m * 0.35, -1.08, g * 0.2 + m * 0.7, -1.14); Q('rgba(90,50,30,.6)', 0.035, g * 0.2 + m * 0.35, -1.0, g * 0.2 + m * 0.68, -0.96); }); },
+    goggle: () => { O('#6b4424', 0, -1.72, 0.9, 0.42); both(m => { O('#e8c060', m * 0.36, -1.72, 0.3, 0.25); O('#9fe0ff', m * 0.36, -1.72, 0.21, 0.17); }); both(m => O('#6b4424', m * 0.88, -1.3, 0.16, 0.36)); },
+    oni: () => { for (const [x, y] of [[-0.6, -1.78], [-0.2, -1.95], [0.2, -1.95], [0.6, -1.78], [0, -1.72]]) O('#4a3a8a', x, y, 0.28, 0.26); both(m => P('#fff3d0', m * 0.2, -2.1, m * 0.55, -2.05, m * 0.45, -2.55)); },
+    woolTop: () => { for (const x of [-0.42, 0, 0.42]) O('#ffffff', x, -1.85 - (x ? 0 : 0.1), 0.32, 0.27); }, halo: (k, t) => { ctx.strokeStyle = '#ffd447'; ctx.lineWidth = 0.13; ctx.beginPath(); ctx.ellipse(0, -2.4 + Math.sin(t * 3) * 0.05, 0.55, 0.17, 0, 0, 7); ctx.stroke(); },
+    bolts: () => { both(m => O('#5f6c78', m * 0.62, -0.5, 0.09, 0.09)); O('#ff5a7a', 0, -0.5, 0.1, 0.1); }, helmet: (k, t, g) => { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.13; ctx.beginPath(); ctx.ellipse(g * 0.12, -1.28, 0.82, 0.74, 0, 0, 7); ctx.stroke(); O('rgba(150,220,255,.28)', g * 0.12, -1.28, 0.8, 0.72); O('rgba(255,255,255,.8)', g * 0.12 - 0.42, -1.62, 0.17, 0.08, -0.6); O('#ff6a4a', 0.45, -0.42, 0.1, 0.1); O('#5fb4ff', 0.18, -0.38, 0.1, 0.1); },
+    starMark: () => { starP('#fff6cf', 0, -2.02, 0.42); starP('#ffb84a', 0, -2.02, 0.2); }, moonCrown: () => { ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(0, -2.2, 0.38, 0.35, 2.8); ctx.quadraticCurveTo(0, -1.95, 0.357, -2.07); ctx.fill(); O('#241a40', 0, -1.8, 0.62, 0.2); O('#ff8fb0', 0.55, -1.75, 0.13, 0.13); },
+    ringFront: () => { ctx.strokeStyle = '#ffe2b0'; ctx.lineWidth = 0.2; ctx.beginPath(); ctx.ellipse(0, -0.95 + 0.25, 1.6, 0.42, -0.28, 0.15, 3.0); ctx.stroke(); }, stars: (k, t) => { for (const [x, y, r] of [[-0.7, -1.5, 0.09], [0.66, -1.72, 0.07], [-0.45, -0.42, 0.08], [0.5, -0.36, 0.1], [0, -1.92, 0.08], [0.82, -0.9, 0.06]]) O('#ffffff', x, y, r * (0.8 + 0.3 * Math.sin(t * 4 + x * 9)), r * (0.8 + 0.3 * Math.sin(t * 4 + x * 9))); },
+    cracks: () => { Q('#ff7a3a', 0.07, -0.8, -0.7, -0.5, -0.5, -0.6, -0.25); Q('#ff7a3a', 0.07, 0.75, -0.65, 0.5, -0.45, 0.62, -0.2); }, clock: () => { O('#fffbe8', 0, -0.42, 0.3, 0.28); Q('#3a2718', 0.06, 0, -0.42, 0, -0.6); Q('#3a2718', 0.06, 0, -0.42, 0.13, -0.37); }, neon: (k, t) => { ctx.strokeStyle = '#4affea'; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.ellipse(0, -1.05, 0.93, 0.98, 0, 0, 7); ctx.stroke(); Q('#ff4ad0', 0.09, -0.6, -1.78, 0.6, -1.78); },
+    topHat: (k, t, g) => { ctx.fillStyle = '#241c3a'; ctx.fillRect(-0.52, -2.75, 1.04, 0.95); O('#241c3a', 0, -1.8, 0.92, 0.17); ctx.fillStyle = '#ffd447'; ctx.fillRect(-0.52, -2.08, 1.04, 0.16); ctx.strokeStyle = '#ffd447'; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(g * 0.42, -1.3, 0.2, 0, 7); ctx.stroke(); },
+    mush: () => { ctx.fillStyle = '#e8453c'; ctx.beginPath(); ctx.ellipse(0, -1.6, 1.25, 0.95, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); for (const [x, y, r] of [[-0.62, -1.92, 0.18], [0.05, -2.2, 0.21], [0.68, -1.9, 0.16]]) O('#ffffff', x, y, r, r * 0.9); },
+    wizard: () => { P('#4a2f9a', -0.75, -1.72, 0.75, -1.72, 0.2, -2.5, 0.45, -2.85, -0.1, -2.7); O('#4a2f9a', 0, -1.72, 1.12, 0.2); Q('#ffd447', 0.12, -0.68, -1.82, 0.66, -1.82); starP('#ffe27a', 0.02, -2.2, 0.2); }, nose: (k, t, g) => { O('#a8e08a', g * 0.25, -1.08, 0.36, 0.2); both(m => O('#2f6a3a', g * 0.25 + m * 0.13, -1.12, 0.04, 0.05)); },
+    fang: (k, t, g) => both(m => P('#ffffff', g * 0.2 + m * 0.12 - 0.07, -1.08, g * 0.2 + m * 0.12 + 0.07, -1.08, g * 0.2 + m * 0.12, -0.9)), mouth: (k, t, g) => O('#33305a', g * 0.2, -1.02, 0.11, 0.15), ninja: (k, t, g) => { ctx.fillStyle = '#23283a'; ctx.beginPath(); ctx.ellipse(g * 0.18, -1.02, 0.64, 0.4, 0, 0, Math.PI); ctx.fill(); ctx.fillStyle = '#5a6480'; ctx.beginPath(); ctx.roundRect(-0.82, -1.82, 1.64, 0.28, 0.1); ctx.fill(); O('#c8d0e0', 0, -1.68, 0.24, 0.11); },
+    caramel: () => { ctx.fillStyle = '#8a4a1c'; ctx.beginPath(); ctx.moveTo(-0.9, -1.42); ctx.quadraticCurveTo(-0.78, -2.12, 0, -2.12); ctx.quadraticCurveTo(0.78, -2.12, 0.9, -1.42); ctx.quadraticCurveTo(0.6, -1.85, 0.3, -1.62); ctx.quadraticCurveTo(0, -1.9, -0.3, -1.65); ctx.quadraticCurveTo(-0.6, -1.9, -0.9, -1.42); ctx.fill(); O('#fff8ea', 0, -2.15, 0.3, 0.17); O('#e8334a', 0, -2.35, 0.16, 0.16); },
+    cake: () => { for (const x of [-0.6, -0.2, 0.2, 0.6]) O('#ffffff', x, -1.85 + Math.abs(x) * 0.25, 0.27, 0.23); ctx.fillStyle = '#e8334a'; ctx.beginPath(); ctx.moveTo(0, -2.75); ctx.quadraticCurveTo(0.5, -2.2, 0, -2.0); ctx.quadraticCurveTo(-0.5, -2.2, 0, -2.75); ctx.fill(); for (const [x, y] of [[-0.1, -2.3], [0.1, -2.38], [0.02, -2.15]]) O('#ffe08a', x, y, 0.03, 0.04); P('#58ab43', -0.2, -2.62, 0.2, -2.62, 0, -2.88); Q('#ff9fb0', 0.13, -0.86, -0.72, 0.86, -0.72); },
+    sakura: () => { for (let i = 0; i < 5; i++) { const a = -1.57 + i * 1.257; O('#ff8fb8', 0.45 + Math.cos(a) * 0.23, -1.95 + Math.sin(a) * 0.23, 0.2, 0.15, a); } O('#ffe27a', 0.45, -1.95, 0.11, 0.11); for (const [x, y] of [[-0.6, -0.55], [0.6, -0.4], [-0.3, -0.3]]) O('#ff8fb8', x, y, 0.1, 0.07, 0.5); },
+    wreath: () => { Q('#4e9f3b', 0.14, -0.8, -1.62, -0.45, -1.86, 0, -1.95, 0.45, -1.86, 0.8, -1.62); [['#ff8fb0', -0.72, -1.7], ['#ffffff', -0.38, -1.92], ['#ffd447', 0, -2.0], ['#ff8f5a', 0.38, -1.92], ['#c88fff', 0.72, -1.7]].forEach(([c, x, y]) => { for (let i = 0; i < 5; i++) O(c, x + Math.cos(i * 1.257) * 0.12, y + Math.sin(i * 1.257) * 0.12, 0.1, 0.1); O('#fff3b0', x, y, 0.07, 0.07); }); },
+    kabuto: () => { ctx.fillStyle = '#2a2a3a'; ctx.beginPath(); ctx.ellipse(0, -1.62, 0.95, 0.62, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); both(m => { P('#2a2a3a', m * 0.8, -1.7, m * 1.3, -1.25, m * 0.85, -1.2); Q('#ffd447', 0.15, m * 0.12, -1.85, m * 0.5, -2.15, m * 0.55, -2.75); }); O('#ffd447', 0, -1.85, 0.2, 0.2); O('#e8453c', 0, -1.85, 0.11, 0.11); },
+    suck: (k, t, g) => { ctx.strokeStyle = '#b8342a'; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.arc(g * 0.2, -1.02, 0.13, 0, 7); ctx.stroke(); Q('#ffffff', 0.14, -0.72, -1.72, 0.72, -1.72); P('#ffffff', 0.7, -1.75, 1.15, -1.95, 1.1, -1.55); }, teeth: (k, t, g) => { ctx.fillStyle = '#8a2a3a'; ctx.beginPath(); ctx.ellipse(g * 0.2, -1.06, 0.34, 0.2, 0, 0, Math.PI); ctx.closePath(); ctx.fill(); for (const x of [-0.2, 0, 0.2]) P('#ffffff', g * 0.2 + x - 0.08, -1.06, g * 0.2 + x + 0.08, -1.06, g * 0.2 + x, -0.94); },
+    coralCrown: () => { P('#ffd447', -0.62, -1.75, 0.62, -1.75, 0.72, -2.3, 0.35, -2.02, 0, -2.5, -0.35, -2.02, -0.72, -2.3); for (const [x, y, c] of [[0, -2.5, '#ff8f7a'], [-0.72, -2.3, '#ffffff'], [0.72, -2.3, '#ffffff'], [0, -1.9, '#4ac4ff']]) O(c, x, y, 0.13, 0.13); },
+    bucket: (k, t, g) => { P('#4a5a7a', -0.62, -1.78, 0.62, -1.78, 0.46, -2.5, -0.46, -2.5); O('#6a7a9a', 0, -2.5, 0.46, 0.1); P('#ff8a2a', g * 0.2, -1.24, g * 0.2, -1.06, g * 0.75, -1.1); for (const y of [-0.42, -0.2]) O('#3a2c25', 0, y, 0.08, 0.08); }, patch: (k, t, g) => { for (const x of [0.4, 0.0]) O('#2a2a34', g * x, -1.3, 0.17, 0.2, g * 0.3); for (const x of [0.4, 0.0]) O('#ffffff', g * x, -1.32, 0.07, 0.07); O('#2a2a34', g * 0.2, -1.08, 0.08, 0.06); },
+    crown: () => { P('#ffd447', -0.6, -1.78, 0.6, -1.78, 0.72, -2.45, 0.32, -2.12, 0, -2.6, -0.32, -2.12, -0.72, -2.45); for (const [x, c] of [[-0.34, '#5fb4ff'], [0, '#e8453c'], [0.34, '#7ed957']]) O(c, x, -1.92, 0.1, 0.1); ctx.fillStyle = '#fff6e0'; ctx.beginPath(); ctx.roundRect(-0.7, -1.82, 1.4, 0.2, 0.1); ctx.fill(); }
+  };
+  function drawSkin(n, r, g, t) {                                  // 原点＝足もと。r＝からだの大きさ、g＝向き
+    const k = SKINS[n]; ctx.save(); ctx.scale(r, r); if (BACK[k.back]) BACK[k.back](k, t, g);
+    if (k.back !== 'ghost' && k.back !== 'legs' && k.back !== 'cape') both(m => O(k.back === 'tuft' || k.name === 'ペンギン' || k.back === 'wing' || k.back === 'phoenix' ? '#ff9a2e' : '#3a2c25', m * 0.4, -0.08, 0.28, 0.16));
+    O(paint(k.b), 0, -1.05, 0.95, 1.0); O(k.l, -0.3, -1.35, 0.45, 0.5, -0.4); O(k.f || '#fff3e0', g * 0.18, -1.25, 0.62, 0.52);
+    if (FRONT[k.on] && ['patch'].includes(k.on)) FRONT[k.on](k, t, g); else for (const x of [0.38, 0.02]) if (k.big) { O('#1c2a33', g * x, -1.3, 0.17, 0.23, g * 0.3); O('#ffffff', g * x + 0.05, -1.38, 0.05, 0.06); } else O(k.eye || '#1c2a33', g * x, -1.3, 0.1, 0.1);
+    if (!k.eye) O('#f59b8a', g * 0.5, -1.12, 0.09, 0.09);
+    if (k.s !== 0) { const c = k.s || '#e8453c'; ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(-0.85, -0.82, 1.7, 0.32, 0.14); ctx.fill(); ctx.beginPath(); ctx.moveTo(-g * 0.6, -0.75); ctx.quadraticCurveTo(-g * 1.4, -0.9, -g * 1.7, -0.4); ctx.lineTo(-g * 1.45, -0.3); ctx.quadraticCurveTo(-g * 1.1, -0.6, -g * 0.55, -0.55); ctx.closePath(); ctx.fill(); }
+    if (FRONT[k.on] && k.on !== 'patch') FRONT[k.on](k, t, g); ctx.restore();
+  }
+  function drawItem(i, time) {                                     // 階段に落ちているスキン：光るカプセルに入っている
+    const n = items[i], { sw, sh } = sizes(), x = sx(steps[i]), y = sy(i) + sh * 0.1, r = sw * 0.27, cy = y - r * 1.05 - (reduce ? 0 : Math.abs(Math.sin(time * 3 + i)) * sh * 0.08), c = RARITY[rarity(n)][2]; if (y < -sw || y > H + sw) return;
+    const q = ctx.createRadialGradient(x, cy, r * 0.6, x, cy, r * 2); q.addColorStop(0, c + 'cc'); q.addColorStop(1, c + '00'); ctx.fillStyle = q; ctx.beginPath(); ctx.arc(x, cy, r * 2, 0, 7); ctx.fill();
+    disc(x, cy, r, 'rgba(255,255,255,.82)'); ctx.save(); ctx.translate(x, cy + r * 0.72); drawSkin(n, r * 0.62, 1, time); ctx.restore();
+    ctx.strokeStyle = c; ctx.lineWidth = Math.max(2, r * 0.14); ctx.beginPath(); ctx.arc(x, cy, r, 0, 7); ctx.stroke(); oval(x - r * 0.45, cy - r * 0.55, r * 0.22, r * 0.12, 'rgba(255,255,255,.95)');
+    if (rarity(n) && !reduce) for (let k = 0; k < 3; k++) { const a = time * 1.6 + k * 2.09; ctx.save(); ctx.translate(x + Math.cos(a) * r * 1.4, cy + Math.sin(a) * r * 1.2); starP('#ffffff', 0, 0, r * 0.2); ctx.restore(); }
+  }
+  // スキンをえらぶ画面
+  const skinPic = (c, n, ok) => { const keep = ctx, q = c.getContext('2d'); c.width = c.height = 144; ctx = q; q.translate(72, 128); drawSkin(n, 38, 1, 0.4); if (!ok) { q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#8f8a86'; q.fillRect(0, 0, 144, 144); } ctx = keep; };
+  function showSkinBtn() { document.querySelectorAll('.wear').forEach(b => { b.textContent = 'きせかえ ' + skinCount() + '/' + SKINS.length; }); }
+  function showSkins() {
+    const cell = n => { const ok = hasSkin(n), b = document.createElement('button'), c = document.createElement('canvas'), m = document.createElement('small'), t = document.createElement('span'); b.type = 'button'; b.disabled = !ok; b.className = n ? 'k' + rarity(n) : ''; b.setAttribute('aria-pressed', String(wear === n)); skinPic(c, n, ok); t.textContent = ok ? SKINS[n].name : '？？？'; m.textContent = n ? RARITY[rarity(n)][0] : 'はじめから'; b.append(c, t, m); b.addEventListener('click', () => { wear = n; if (owned[n] || !n) try { localStorage.setItem(KEY_ON, String(n)); } catch (e) {} const y = $('skins').scrollTop; showSkins(); $('skins').scrollTop = y; wakeSound(); soundStep(); }); return b; };
+    const part = (name, list) => { const h = document.createElement('h3'), d = document.createElement('div'); h.textContent = name; d.className = 'cells'; d.append(...list.map(cell)); return [h, d]; };
+    $('skinP').textContent = '持っているスキン ' + skinCount() + '/' + SKINS.length + '。階段に落ちている光る玉を拾うと、手に入ります。場面ごとに、落ちているスキンがちがいます。';
+    $('skinL').replaceChildren(...part('はじめから', [0]), ...PLACES.flatMap((p, z) => part(p, [1, 2, 3].map(k => z * 3 + k))));
+  }
+  for (const b of document.querySelectorAll('.wear')) b.addEventListener('click', () => { showSkins(); $('skins').showModal(); $('skins').scrollTop = 0; });
+  $('skinX').addEventListener('click', () => $('skins').close());
+  { const d = $('skins'), out = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); }; let down = false; d.addEventListener('pointerdown', e => { down = out(e); }); d.addEventListener('click', e => { if (down && out(e)) d.close(); down = false; }); }      // 外がわを押したら閉じる
 
   // ---- 色の計算 ----
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -887,39 +1025,8 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
     }
   }
 
-  function drawClimber(x, y, rot, scale) {
-    const { sw } = sizes();
-    const r = sw * 0.24 * scale;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rot);
-    // 足
-    ctx.fillStyle = '#3a2c25';
-    ctx.beginPath(); ctx.ellipse(-r * 0.4, -r * 0.08, r * 0.28, r * 0.16, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(r * 0.4, -r * 0.08, r * 0.28, r * 0.16, 0, 0, Math.PI * 2); ctx.fill();
-    // からだ
-    ctx.fillStyle = '#2f7f86';
-    ctx.beginPath(); ctx.ellipse(0, -r * 1.05, r * 0.95, r * 1.0, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#4aa3a6';
-    ctx.beginPath(); ctx.ellipse(-r * 0.3, -r * 1.35, r * 0.45, r * 0.5, -0.4, 0, Math.PI * 2); ctx.fill();
-    // 顔
-    ctx.fillStyle = '#fff3e0';
-    ctx.beginPath(); ctx.ellipse(face * r * 0.18, -r * 1.25, r * 0.62, r * 0.52, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#1c2a33';
-    ctx.beginPath(); ctx.arc(face * r * 0.38, -r * 1.3, r * 0.1, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(face * r * 0.02, -r * 1.3, r * 0.1, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#f59b8a';
-    ctx.beginPath(); ctx.arc(face * r * 0.5, -r * 1.12, r * 0.09, 0, Math.PI * 2); ctx.fill();
-    // マフラー
-    ctx.fillStyle = '#e8453c';
-    rr(-r * 0.85, -r * 0.82, r * 1.7, r * 0.32, r * 0.14); ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-face * r * 0.6, -r * 0.75);
-    ctx.quadraticCurveTo(-face * r * 1.4, -r * 0.9, -face * r * 1.7, -r * 0.4);
-    ctx.lineTo(-face * r * 1.45, -r * 0.3);
-    ctx.quadraticCurveTo(-face * r * 1.1, -r * 0.6, -face * r * 0.55, -r * 0.55);
-    ctx.closePath(); ctx.fill();
-    ctx.restore();
+  function drawClimber(x, y, rot, scale, time) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); drawSkin(hasSkin(wear) ? wear : 0, sizes().sw * 0.24 * scale, face, reduce ? 0 : time); ctx.restore();
   }
 
   function draw(time) {
@@ -927,10 +1034,10 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
     if (shake > 0) ctx.translate((Math.random() - 0.5) * 10 * shake, (Math.random() - 0.5) * 10 * shake);
     drawSky(time);
     const { sh } = sizes();
-    for (let i = Math.min(steps.length - 1, pos + 16); i >= Math.max(0, pos - 8); i--) drawStep(i);
+    for (let i = Math.min(steps.length - 1, pos + 16); i >= Math.max(0, pos - 8); i--) { drawStep(i); if (items[i] && i > pos) drawItem(i, time); }
 
     if (fall) {
-      drawClimber(sx(fall.x), sy(fall.y), fall.rot, 1);
+      drawClimber(sx(fall.x), sy(fall.y), fall.rot, 1, time);
     } else {  // 遊んでいるとき・ボタンの画面（次の回の階段のいちばん下に立つ）
       const e = 1 - Math.pow(1 - hop, 2);
       const col = fromCol + (steps[pos] - fromCol) * (hop < 1 ? e : 1);
@@ -939,7 +1046,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
       const x = sx(col), y = sy(idx) + sh * 0.12 - lift;
       ctx.fillStyle = 'rgba(20,30,50,.22)';
       ctx.beginPath(); ctx.ellipse(sx(steps[pos]), sy(pos) + sh * 0.14, sizes().sw * 0.2, sh * 0.07, 0, 0, Math.PI * 2); ctx.fill();
-      drawClimber(x, y, 0, 1);
+      drawClimber(x, y, 0, 1, time);
     }
 
     if (pop) {
@@ -1021,6 +1128,8 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
       if (state === 'play' && dev[key]) { dev.used = true; devTag(); }   // 途中で使っても、その回は記録に残さない
     });
   }
+  $('devSkins').addEventListener('change', e => { dev.skins = e.target.checked; });
+  $('devItem').addEventListener('click', () => { if (state !== 'play') start(); if (state !== 'play') return; dev.used = true; devTag(); [1, 2, 3].forEach((k, i) => { const n = zoneNo(pos) * 3 + k; if (!owned[n]) items[pos + 3 + i * 3] = n; }); $('dev').close(); });
   ['地上', '空', '雲の上', '宇宙', '月', '銀河', 'ブラックホール', 'トンネル', 'まほうの国', '夜の町', 'おかしの国', '春の空', '星空の海', '雪とオーロラ', '天空の宮殿'].forEach((name, i) => {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = name;
@@ -1041,7 +1150,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
   function frame(t) {
     const dt = Math.min(0.05, (t - last) / 1000);
     last = t;
-    if (W > 0) { if (!dev.open) update(dt); draw(t / 1000); }
+    if (W > 0) { if (!dev.open && !$('skins').open) update(dt); draw(t / 1000); }
     requestAnimationFrame(frame);
   }
 
@@ -1050,7 +1159,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
   function boot(d) {
     if (d && Number(d.best) > best) best = Number(d.best);
     resize();
-    reset();
+    reset(); showSkinBtn();
     requestAnimationFrame(frame);
   }
   window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});

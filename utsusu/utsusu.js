@@ -12,7 +12,7 @@ window.Utsusu = (() => {
   const each = (a, b, f) => { const o = { ...a }; for (const k in b || {}) if (!bad(k)) o[k] = a && a[k] !== undefined ? f(a[k], b[k]) : b[k]; return o; };
   const RULE = {
     'sora-kaidan-best': 0, 'iro-wake-best': 0, 'zakuzaku-count': 0, 'shinkai-kinds': 0, 'hana-stage': 0, 'doko-stage': 0, 'kart-win': 0, 'mure-stage': 0, 'yoru-night': 0,                              // 0＝数（大きいほう）
-    'sora-kaidan-total': mix, 'zakuzaku-save': mix, 'shinkai-save': mix, 'doko-save': mix,
+    'sora-kaidan-total': mix, 'sora-kaidan-skins': mix, 'zakuzaku-save': mix, 'shinkai-save': mix, 'doko-save': mix,
     'korokoro-save': (a, b) => { const o = mix(a, b), s = r => r ? (r.world || 0) * 28 + Math.log10(r.R || 1e-9) : -1e9; o.run = s(a.run) >= s(b.run) ? a.run || null : b.run; return o; },
     'hana-save': (a, b) => keep(mix(a, b), a, 'miss'),
     'kart-save': (a, b) => keep({ ...mix(a, b), cup: each(a.cup || {}, b.cup, Math.min), rec: each(a.rec || {}, b.rec, (x, y) => x && x.t > 0 && !(y && y.t < x.t) ? x : y) }, a, 'char', 'lv', 'feel', 'pad'),
