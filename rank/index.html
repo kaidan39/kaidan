@@ -70,8 +70,15 @@ li.me{background:var(--me);border-radius:10px}
 .tt svg{width:15px;height:15px;vertical-align:-2px;margin-right:3px}
 .titles h3{margin:16px 0 2px;font-size:14px;color:var(--soft)}
 #cnt{font-size:16px;color:var(--soft);margin-left:4px}
-.use{min-height:44px;min-width:84px;padding:0 10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-weight:800;font-size:14px;cursor:pointer}
-.use[aria-pressed=true]{background:var(--go);border-color:var(--go);color:#fff}
+.now{display:flex;align-items:center;gap:12px;margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:var(--me)}
+.now span{flex:1}.now small{display:block;font-size:13px;line-height:1.4}.now b{font-size:18px;line-height:1.4}.now svg{width:20px;height:20px;vertical-align:-3px;margin-right:4px}
+dialog{width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 40px);padding:0 16px 16px;border:2px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog .top{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 8px;background:var(--card)}
+dialog .link{flex:none;white-space:nowrap}dialog h2{margin:0;font-size:18px;line-height:1.4}dialog h3{margin:14px 0 6px;font-size:14px;color:var(--soft)}
+.op{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;margin-top:6px;padding:6px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-weight:800;text-align:left;cursor:pointer}
+.op svg{width:22px;height:22px;flex:none}.op span{flex:1}.op em{font-style:normal;font-size:14px}
+.op[aria-pressed=true]{border-color:var(--go);background:var(--me)}
 .titles li.yet em{color:var(--soft)}
 .empty{color:var(--soft);font-size:14px;font-weight:800;margin:0}
 :focus-visible{outline:3px solid #7b5cff;outline-offset:2px}
@@ -96,8 +103,9 @@ li.me{background:var(--me);border-radius:10px}
   <div class="tabs"><button type="button" id="t0" aria-pressed="false">今週</button><button type="button" id="t1" aria-pressed="true">これまで</button></div>
   <section class="pick" id="kindL"><label>種目<select id="kind"></select></label></section>
   <section class="card"><div id="wk" hidden><div class="week"><span id="wkD"></span><small id="wkL"></small></div><p class="rule" id="wkR"></p><div id="champ"></div></div><div class="mine" id="mine" hidden></div><ol id="list"></ol><p class="note" id="note" role="status">読みこんでいます……</p></section>
-  <section class="card titles" id="titles" hidden><h2>あなたの称号 <span id="cnt"></span></h2><p>もらった称号から1つえらぶと、順位表の名前の下に出ます。星の色は、銅・銀・金・虹の順に難しくなります。</p><ul id="tl"></ul></section>
+  <section class="card titles" id="titles" hidden><h2>あなたの称号 <span id="cnt"></span></h2><div class="now" id="now"><span><small>いま出している称号</small><b id="nowT"></b></span><button class="btn" id="chg" type="button">変える</button></div><p>星の色は、銅・銀・金・虹の順に難しくなります。</p><ul id="tl"></ul></section>
 </main>
+<dialog id="dlg" aria-labelledby="dlgT"><div class="top"><h2 id="dlgT"></h2><button class="link" id="dlgX" type="button">とじる</button></div><div id="dlgL"></div></dialog>
 <script src="../rank.js"></script>
 <script>
 {
@@ -135,16 +143,21 @@ li.me{background:var(--me);border-radius:10px}
   }
   function table(d, b, none) {                                    // 1行：[順位, 名前, 記録, 自分か, 称号の番号, 先週の順位（1〜3）]
     if (!d || !d.top.length) { note(none); return; } if (d.me) { $('mine').hidden = false; $('mine').replaceChildren(el('span', '', 'あなたは ' + d.me[0] + '位（' + d.n + '人中）'), el('span', '', Rank.text(b, d.me[1]))); }
-    $('list').replaceChildren(...d.top.map(([p, n, v, own, t, m]) => { const li = el('li', (p < 4 ? 'p' + p : '') + (own ? ' me' : '')), s = el('span'), q = el('span', 'nm'), mt = own && T && def() ? T.shown(def().id, T.all().list) : null, k = mt || (T && t && T.find(t)); if (MEDAL[m]) q.innerHTML = MEDAL[m]; q.append(el('span', '', n)); s.append(q); if (k) { const x = el('span', 'tt'); x.innerHTML = star(k.lv); x.append(k.name); s.append(x); } li.append(el('i', '', p), s, el('b', '', Rank.text(b, v))); return li; }));
+    $('list').replaceChildren(...d.top.map(([p, n, v, own, t, m]) => { const li = el('li', (p < 4 ? 'p' + p : '') + (own ? ' me' : '')), s = el('span'), q = el('span', 'nm'), mt = own && T && def() ? T.shown(def().id, T.all().list) : null, k = mt ? (mt.none ? null : mt) : T && t && T.find(t); if (MEDAL[m]) q.innerHTML = MEDAL[m]; q.append(el('span', '', n)); s.append(q); if (k) { const x = el('span', 'tt'); x.innerHTML = star(k.lv); x.append(k.name); s.append(x); } li.append(el('i', '', p), s, el('b', '', Rank.text(b, v))); return li; }));
   }
   function drawTitles() {
     const w = def(); $('titles').hidden = !T || !w; if (!T || !w) return; const list = T.all().list, mine = list.filter(t => t.g === w.id || t.g === 'all'), on = T.shown(w.id, list), out = []; let g = ''; $('cnt').textContent = mine.filter(t => t.own).length + '／' + mine.length;
     for (const t of mine) {
       if (t.group !== g) { g = t.group; out.push(el('h3', '', g)); } const hide = t.secret && !t.own, li = el('li', t.own ? '' : 'yet'), s = el('span'); li.innerHTML = star(t.lv); s.append(el('strong', '', hide ? '？？？' : t.name), el('small', '', hide ? 'もらうまで、条件はひみつです' : t.cond)); li.append(s);
-      if (t.own && Rank.name()) { const b = el('button', 'use', on && on.id === t.id ? '表示中' : '表示する'); b.type = 'button'; b.setAttribute('aria-pressed', !!on && on.id === t.id); b.addEventListener('click', () => choose(w.id, t.id)); li.append(b); }
-      else li.append(el('em', '', t.own ? 'もらいました' : hide ? '' : t.low ? (t.now ? 'いま ' + Rank.text({ fmt: 'time' }, t.now) : 'まだ') : t.goal === 1 && t.now < .01 ? 'まだ' : 'あと' + Math.ceil(t.goal - t.now).toLocaleString('ja-JP'))); out.push(li);
+      li.append(el('em', '', t.own ? on && on.id === t.id && Rank.name() ? '表示中' : 'もらいました' : hide ? '' : t.low ? (t.now ? 'いま ' + Rank.text({ fmt: 'time' }, t.now) : 'まだ') : t.goal === 1 && t.now < .01 ? 'まだ' : 'あと' + Math.ceil(t.goal - t.now).toLocaleString('ja-JP'))); out.push(li);
     }
-    $('tl').replaceChildren(...out);
+    $('tl').replaceChildren(...out); const has = list.some(t => t.own), nm = Rank.name(); $('chg').hidden = !nm || !has; $('nowT').innerHTML = nm && on && !on.none ? star(on.lv) : ''; $('nowT').append(!nm ? '名前を決めると、出せます' : !on ? 'まだありません' : on.none ? '出していません' : on.name);
+  }
+  function openPick() {                                           // もらった称号だけを並べて、1つえらんでもらう
+    const w = def(), list = T.all().list.filter(t => t.own), on = T.shown(w.id, list), out = []; $('dlgT').textContent = w.game + 'に出す称号';
+    const add = (id, name, lv) => { const b = el('button', 'op'), now = !!on && on.id === id; b.type = 'button'; b.setAttribute('aria-pressed', now); if (lv) b.innerHTML = star(lv); b.append(el('span', '', name)); if (now) b.append(el('em', '', '表示中')); b.addEventListener('click', () => { $('dlg').close(); choose(w.id, id); }); out.push(b); };
+    add(T.NONE, '称号を出さない', 0); for (const q of [w, ...conf.weeks.filter(q => q !== w), { id: 'all', game: '全部のゲームで共通' }]) { const l = list.filter(t => t.g === q.id); if (l.length) out.push(el('h3', '', q.game)); for (const t of l) add(t.id, t.name, t.lv); }
+    $('dlgL').replaceChildren(...out); $('dlg').showModal(); $('dlg').scrollTop = 0;
   }
   let timer = 0; function choose(g, t) {                          // 称号をえらぶ。続けて押したときは、最後の1つだけ送る
     const all = Rank.obj('rank-pick'); all[g] = t; Rank.save('rank-pick', all); draw(); clearTimeout(timer); timer = setTimeout(async () => { try { const r = await send(Rank.name()); if (r.ok) await top(); } catch (e) {} }, 900);
@@ -162,6 +175,7 @@ li.me{background:var(--me);border-radius:10px}
   $('again').addEventListener('click', async () => {
     $('again').disabled = true; say('送っています……'); try { const r = await send(Rank.name(), true); if (r.ok) { say('今までの記録を送りました。'); await top(); } else if (r.error === 'name') { me(true); say(WHY[r.why]); } else say('こみ合っています。少し待ってから、もう一度押してください。'); } catch (e) { say('送れませんでした。電波の良い所で、もう一度押してください。'); } $('again').disabled = false;
   });
+  $('chg').addEventListener('click', openPick); $('dlgX').addEventListener('click', () => $('dlg').close()); $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
   $('edit').addEventListener('click', () => { say(''); me(true); });
   $('bye').addEventListener('click', async () => {
     if (!confirm('ランキングから、あなたの名前と記録を全部消します。よいですか？（ゲームの中の記録は残ります）')) return; say('消しています……');

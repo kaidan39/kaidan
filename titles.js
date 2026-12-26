@@ -52,7 +52,8 @@ window.Titles = (() => {
     return { list, fresh: first ? [] : list.filter(t => fresh.includes(t.id)) };
   }
   let names = null; const find = id => { if (!names) { names = {}; const m = make(); for (const g in m) for (const [, ...ts] of m[g]) for (const t of ts) names[g + '-' + t[0]] = { id: g + '-' + t[0], name: t[1], lv: t[3] }; } return names[id] || null; };
-  // そのゲームの順位表に出す称号：自分でえらんだもの。えらんでいなければ、いちばん難しいもの
-  function shown(g, list) { const own = list.filter(t => t.own && (t.g === g || t.g === 'all')), pick = obj('rank-pick')[g]; return own.find(t => t.id === pick) || own.filter(t => t.g === g).sort((a, b) => a.lv - b.lv).pop() || null; }
-  return { all, find, shown };
+  // そのゲームの順位表に出す称号：自分でえらんだもの（ほかのゲームの称号でもよい）。えらんでいなければ、そのゲームのいちばん難しいもの。NONE＝称号を出さない
+  const NONE = 'all-0';
+  function shown(g, list) { const own = list.filter(t => t.own), pick = obj('rank-pick')[g]; return pick === NONE ? { id: NONE, none: true } : own.find(t => t.id === pick) || own.filter(t => t.g === g).sort((a, b) => a.lv - b.lv).pop() || null; }
+  return { all, find, shown, NONE };
 })();
