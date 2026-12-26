@@ -19,7 +19,9 @@ header{width:100%;max-width:560px;display:flex;align-items:flex-end;justify-cont
 h1{margin:0;font-size:clamp(28px,6vw,38px);line-height:1.05;font-weight:800}
 .score{display:flex;gap:18px}
 .score div{display:flex;flex-direction:column;align-items:flex-end;font-size:13px;color:var(--soft);line-height:1.2}
+.snd{align-self:center;min-width:44px;height:44px;padding:0 8px;border:2px solid var(--line);border-radius:12px;background:var(--btn);color:var(--ink);font-family:inherit;font-weight:800;font-size:14px;line-height:1.1;cursor:pointer}.snd[aria-pressed=false]{color:var(--soft);text-decoration:line-through}.snd:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .score b{font-size:28px;color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
+@media (max-width:430px){header{gap:8px}h1{font-size:25px}.score{gap:10px}.score b{font-size:23px}}
 #stage{position:relative;width:100%;max-width:560px;flex:1;min-height:240px;border-radius:22px;overflow:hidden;background:#3aa9c9;outline:none;touch-action:manipulation;cursor:pointer}
 #stage:focus-visible{box-shadow:0 0 0 3px var(--accent)}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -68,6 +70,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
   <script>/* GitHub のページで開いたときだけ、メニューへもどるリンクを出す */ if (location.hostname.endsWith('github.io')) document.getElementById('back').hidden = false;</script>
   <h1 id="title">空の階段</h1>
   <div class="score">
+    <button class="snd" id="snd" type="button" aria-pressed="true">音</button>
     <div>いま<b id="now">0</b></div>
     <div>さいこう<b id="best">0</b></div>
   </div>
@@ -135,6 +138,41 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
   const stageObserver = new ResizeObserver(resize);
   stageObserver.observe(stage);
 
+  // ---- 音（ファイルは使わず、その場で作る） ----
+  const KEY_SND = 'sora-kaidan-snd', SOUND = { on: true, kind: 2, vol: 0.5 };      // kind：0＝ぴょん、1＝ぽよん、2＝ぴょこ。vol＝全体の大きさ
+  try { SOUND.on = localStorage.getItem(KEY_SND) !== '0'; } catch (e) {}
+  let ac = null, out = null, lastStep = 0;
+  function wakeSound() {
+    if (!SOUND.on) return;
+    try {
+      if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = SOUND.vol; out.connect(ac.createDynamicsCompressor()).connect(ac.destination); }
+      if (ac.state !== 'running') ac.resume();
+    } catch (e) { ac = null; }
+  }
+  const pitch = n => 392 * Math.pow(2, ([0, 2, 4, 7, 9][n % 5] + 12 * Math.floor(n / 5)) / 12);
+  function tone(f, vol, len, type, wait, to) {
+    const t = ac.currentTime + (wait || 0), o = ac.createOscillator(), v = ac.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(vol, t + 0.006); v.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(v).connect(out); o.start(t); o.stop(t + len + 0.02);
+  }
+  const canSound = () => SOUND.on && ac && ac.state === 'running';
+  function soundStep() {                                           // 1段のぼるたび：いつも同じ高さ（機械っぽくならないよう、ほんの少しだけゆらす）
+    if (!canSound() || ac.currentTime - lastStep < 0.045) return; lastStep = ac.currentTime;
+    const z = 0.985 + Math.random() * 0.03, B = [
+      [[0, 340], [0.07, 900], [0.12, 1050]],                       // ぴょん：低い所から、すばやく上がる
+      [[0, 520], [0.045, 300], [0.12, 760], [0.19, 600]],          // ぽよん：一度しずんでから、はずむ
+      [[0, 700], [0.035, 1150], [0.075, 950]]                      // ぴょこ：短くて小さい
+    ][SOUND.kind], len = B[B.length - 1][0], t = ac.currentTime, o = ac.createOscillator(), v = ac.createGain();
+    o.type = 'sine'; B.forEach(([d, f], i) => i ? o.frequency.exponentialRampToValueAtTime(f * z, t + d) : o.frequency.setValueAtTime(f * z, t));
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime([0.24, 0.26, 0.2][SOUND.kind], t + 0.012); v.gain.setValueAtTime([0.24, 0.26, 0.2][SOUND.kind], t + len * 0.45); v.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.03);
+    o.connect(v).connect(out); o.start(t); o.stop(t + len + 0.05);
+  }
+  function soundUp() { if (canSound()) [5, 7, 9].forEach((n, i) => tone(pitch(n), 0.13, 0.3, 'triangle', 0.04 + i * 0.08)); }      // 50段ごと・新しい場面
+  function soundFall() { if (canSound()) tone(520, 0.2, 0.55, 'sine', 0, 130); }
+  function showSnd() { $('snd').setAttribute('aria-pressed', String(SOUND.on)); }
+  showSnd();
+  $('snd').addEventListener('click', () => { SOUND.on = !SOUND.on; try { localStorage.setItem(KEY_SND, SOUND.on ? '1' : '0'); } catch (e) {} showSnd(); wakeSound(); if (SOUND.on) setTimeout(soundStep, 60); });
+  for (const n of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, wakeSound, { capture: true, passive: true });      // 指やキーで動かしたときに、音を使えるようにする
+
   // ---- ゲームの状態 ----
   let best = 0;
   try { best = Number(localStorage.getItem(KEY)) || 0; } catch (e) {}
@@ -147,7 +185,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
   let steps = [0];              // 各段の位置（左右の列）
   let pos = 0;                  // 今いる段
   let limit = 2.0, left = 2.0;  // この段で考えられる時間（秒）
-  let camX = 0, camY = 0;
+  let camX = 0, camY = 0, camVX = 0, camVY = 0;      // 画面の中心と、その動く速さ
   let hop = 1, fromCol = 0, fromIdx = 0, face = 1;
   let fall = null, shake = 0, canRestart = true, pop = null;
   let prepared = false;         // 次の回の階段を、もう用意して画面に見せているか
@@ -167,7 +205,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
     steps = [0];
     for (let i = 0; i < 40; i++) addStep();
     pos = 0; limit = left = timeFor(0);
-    camX = 0; camY = 0; flyers = []; nextFly = 0.4; hop = 1; fromCol = 0; fromIdx = 0; face = 1;
+    camX = 0; camY = 0; camVX = camVY = 0; flyers = []; nextFly = 0.4; hop = 1; fromCol = 0; fromIdx = 0; face = 1;
     fall = null; pop = null;
     prepared = true;
     showScore();
@@ -199,6 +237,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
       pos++; hop = 0; dev.warped = false;
       while (steps.length < pos + 40) addStep();
       limit = left = timeFor(pos);
+      soundStep(); if (pos % 50 === 0) soundUp();
       if (pos % 50 === 0) pop = { text: pos + '段！', t: 0 };
       if (pos >= LOOP_FROM) {
         const z = zoneAt(pos), lap = lapOf(pos);
@@ -207,7 +246,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
       }
       showScore();
     } else if (dev.safe) {
-      shake = reduce ? 0 : 0.15;
+      shake = reduce ? 0 : 0.08;
     } else {
       fail(dir);
     }
@@ -215,10 +254,10 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
 
   function fail(dir) {
     state = 'over';
-    canRestart = false;
+    canRestart = false; soundFall();
     const col = hop < 1 ? steps[pos] : steps[pos];
     fall = { x: col, y: pos, vx: dir * 1.6, vy: 3.2, rot: 0, spin: dir === 0 ? 4 : dir * 7, t: 0 };
-    shake = reduce ? 0 : 0.35;
+    shake = reduce ? 0 : 0.12;
     const isNew = pos > best && !dev.used;
     if (isNew) {
       best = pos;
@@ -236,7 +275,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
 
   // ---- 入力 ----
   addEventListener('keydown', e => {
-    if (dev.open) return;
+    if (dev.open || (e.target.id === 'snd' && (e.key === ' ' || e.key === 'Enter'))) return;
     const k = e.key;
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); if (!e.repeat) move(-1); }
     else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); if (!e.repeat) move(1); }
@@ -896,7 +935,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
       const e = 1 - Math.pow(1 - hop, 2);
       const col = fromCol + (steps[pos] - fromCol) * (hop < 1 ? e : 1);
       const idx = fromIdx + (pos - fromIdx) * (hop < 1 ? e : 1);
-      const lift = hop < 1 ? Math.sin(hop * Math.PI) * sh * 0.5 : 0;
+      const lift = hop < 1 ? Math.sin(hop * Math.PI) * sh * 0.3 : 0;
       const x = sx(col), y = sy(idx) + sh * 0.12 - lift;
       ctx.fillStyle = 'rgba(20,30,50,.22)';
       ctx.beginPath(); ctx.ellipse(sx(steps[pos]), sy(pos) + sh * 0.14, sizes().sw * 0.2, sh * 0.07, 0, 0, Math.PI * 2); ctx.fill();
@@ -924,9 +963,10 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
     if (state === 'play' && dev.auto && (dev.wait -= dt) <= 0) { dev.wait = 0.1; move(steps[pos + 1] - steps[pos], true); }
     hop = Math.min(1, hop + dt / 0.12);
     const tx = state === 'over' && fall ? camX : steps[pos];
-    const k = Math.min(1, dt * 10);
-    camX += (tx - camX) * k;
-    const dy = (pos - camY) * k;
+    // 1段ごとに画面がガクッと動かないように、ばねのようになめらかに追いかける。横は小さな左右の動きをならし、はなれすぎたときだけ速く追う
+    const wx = 5.5 + 3.5 * Math.max(0, Math.abs(tx - camX) - 1), wy = 14;
+    camVX += (wx * wx * (tx - camX) - 2 * wx * camVX) * dt; camX += camVX * dt;
+    camVY += (wy * wy * (pos - camY) - 2 * wy * camVY) * dt; const dy = camVY * dt;
     camY += dy;
     updateFlyers(dt, Math.max(0, dy));
     if (fall) {
@@ -989,7 +1029,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
       const n = ZONES[i].from;
       reset();
       while (steps.length < n + 45) addStep();
-      pos = fromIdx = n; camY = n; camX = fromCol = steps[n];
+      pos = fromIdx = n; camY = n; camVX = camVY = 0; camX = fromCol = steps[n];
       showScore(); start();
       limit = left = timeFor(n); dev.used = true; dev.warped = true; devTag();   // 1段のぼるまでは時間を減らさない
       $('dev').close();
