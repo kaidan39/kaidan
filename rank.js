@@ -49,10 +49,15 @@ window.Rank = (() => {
       const b = say[0], p = b && r.rank[b.id]; if (p && p <= 100) toast((b.game === '空の階段' || b.game === '色わけボール' || b.game === 'ころころ大宇宙' ? '' : b.name + '：') + 'ランキング ' + p + '位！', '見る', b.id);
     } catch (e) { for (const k of keys) dirty.add(k); } finally { busy = false; }
   }
+  // 名前をまだ決めていない人に、今までの記録も出せることを知らせる（ブラウザを開いている間に、ゲームごとに1回だけ）
+  async function invite() {
+    if (name() || get('rank-off') === '1') return; const g = location.pathname.replace(/index\.html$/, '').split('/').filter(Boolean).pop() + '-', key = 'rank-ask-' + g;
+    try { const c = await load(), b = c.api && c.boards.find(q => q.id.startsWith(g) && first[q.id] !== undefined); if (!b || sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); toast('今までの記録を、ランキングに出せます', '名前を決める', b.id, true); } catch (e) {}
+  }
   const later = ms => { if (!timer) timer = setTimeout(check, ms); };
   if (!HERE) {
     first = read(); const old = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { old.call(this, k, v); if (this === localStorage && READ[k]) { dirty.add(k); later(1200); } };
-    for (const k in READ) dirty.add(k); if (name()) later(4000); else dirty.clear();
+    for (const k in READ) dirty.add(k); if (name()) later(4000); else { dirty.clear(); setTimeout(invite, 1500); }
   }
   // 画面の上に、短いお知らせを出す（遊ぶじゃまにならないように、数秒で消える）
   function toast(msg, act, board, off) {

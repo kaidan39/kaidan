@@ -28,6 +28,13 @@ input{flex:1;min-height:48px;padding:6px 14px;border:2px solid var(--line);borde
 .who b{font-size:20px;flex:1}
 #say{margin:8px 0 0;color:var(--ink);font-weight:800}
 #say:empty{display:none}
+#past{margin-top:14px;border-top:1px solid var(--line)}
+#past summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;cursor:pointer;list-style:none}
+#past summary::-webkit-details-marker{display:none}
+#past summary::before{content:"";width:8px;height:8px;border:solid var(--soft);border-width:0 3px 3px 0;transform:rotate(-45deg);margin:0 3px}
+#past[open] summary::before{transform:rotate(45deg)}
+#past ul{list-style:none;margin:0;padding:0;font-size:14px}
+#past ul li{display:flex;justify-content:space-between;gap:12px;min-height:0;padding:5px 2px}
 select{width:100%;min-height:50px;padding:6px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-weight:800;font-size:17px}
 .pick{display:grid;gap:8px}
 .pick label{font-size:14px;font-weight:800;color:var(--soft);display:grid;gap:2px}
@@ -57,6 +64,7 @@ li.me{background:var(--me);border-radius:10px}
       <div class="row"><input id="name" maxlength="10" autocomplete="off" spellcheck="false"><button class="btn" id="ok" type="submit">決める</button></div>
     </form>
     <p id="say" role="status"></p>
+    <details id="past" hidden><summary id="pastT"></summary><ul id="pastL"></ul><button class="link" id="again" type="button" hidden>今までの記録を送り直す</button></details>
   </section>
   <section class="pick"><label>ゲーム<select id="game"></select></label><label id="kindL">種目<select id="kind"></select></label></section>
   <section class="card"><div class="mine" id="mine" hidden></div><ol id="list"></ol><p class="note" id="note" role="status">読みこんでいます……</p></section>
@@ -68,6 +76,11 @@ li.me{background:var(--me);border-radius:10px}
   let conf = null, data = null, board = null;
   const say = t => { $('say').textContent = t; };
   function me(edit) { const n = Rank.name(); $('who').hidden = !n || edit; $('form').hidden = !!n && !edit; $('nick').textContent = n; $('name').value = n; if (edit) $('name').focus(); }
+  function past() {                                              // このスマホに残っている、今までの記録
+    const all = Rank.read(), has = conf.boards.filter(b => all[b.id] !== undefined), n = Rank.name(); $('past').hidden = !has.length; $('again').hidden = !n; $('past').open = !n && has.length < 7;
+    $('pastT').textContent = n ? '送った記録（' + has.length + '件）' : '名前を決めると送られる、今までの記録（' + has.length + '件）';
+    $('pastL').replaceChildren(...has.map(b => { const li = document.createElement('li'), a = document.createElement('span'), v = document.createElement('b'); a.textContent = b.game + '：' + b.name; v.textContent = Rank.text(b, all[b.id]); li.append(a, v); return li; }));
+  }
   function pick(id) {
     board = conf.boards.find(b => b.id === id) || conf.boards[0]; const mine = conf.boards.filter(b => b.game === board.game); $('game').value = board.game;
     $('kind').replaceChildren(...mine.map(b => new Option(b.name, b.id))); $('kind').value = board.id; $('kindL').hidden = mine.length < 2; history.replaceState(null, '', '#' + board.id); draw();
@@ -85,18 +98,21 @@ li.me{background:var(--me);border-radius:10px}
   }
   $('form').addEventListener('submit', async e => {
     e.preventDefault(); const n = $('name').value.trim(); if (!n) { say(WHY.length); return; } $('ok').disabled = true; say('送っています……');
-    try { const r = await send(n, true); if (r.ok) { Rank.put('rank-name', r.name); me(); say('登録しました。これからは、記録が良くなると自動で送ります。'); await top(); } else say(r.error === 'name' ? WHY[r.why] : 'こみ合っています。少し待ってから、もう一度押してください。'); }
+    try { const r = await send(n, true); if (r.ok) { const c = Object.keys(Rank.read()).length; Rank.put('rank-name', r.name); me(); past(); say('登録しました。' + (c ? '今までの記録も' + c + '件送りました。' : '') + 'これからは、記録が良くなると自動で送ります。'); await top(); } else say(r.error === 'name' ? WHY[r.why] : 'こみ合っています。少し待ってから、もう一度押してください。'); }
     catch (err) { say('送れませんでした。電波の良い所で、もう一度押してください。'); } $('ok').disabled = false;
+  });
+  $('again').addEventListener('click', async () => {
+    $('again').disabled = true; say('送っています……'); try { const r = await send(Rank.name(), true); if (r.ok) { say('今までの記録を送りました。'); await top(); } else if (r.error === 'name') { me(true); say(WHY[r.why]); } else say('こみ合っています。少し待ってから、もう一度押してください。'); } catch (e) { say('送れませんでした。電波の良い所で、もう一度押してください。'); } $('again').disabled = false;
   });
   $('edit').addEventListener('click', () => { say(''); me(true); });
   $('bye').addEventListener('click', async () => {
     if (!confirm('ランキングから、あなたの名前と記録を全部消します。よいですか？（ゲームの中の記録は残ります）')) return; say('消しています……');
-    try { const r = await Rank.call({ a: 'bye', id: Rank.id() }); if (!r.ok) throw 0; for (const k of ['rank-name', 'rank-sent', 'rank-id']) localStorage.removeItem(k); me(); say('ランキングから抜けました。'); await top(); } catch (err) { say('消せませんでした。少し待ってから、もう一度押してください。'); }
+    try { const r = await Rank.call({ a: 'bye', id: Rank.id() }); if (!r.ok) throw 0; for (const k of ['rank-name', 'rank-sent', 'rank-id']) localStorage.removeItem(k); me(); past(); say('ランキングから抜けました。'); await top(); } catch (err) { say('消せませんでした。少し待ってから、もう一度押してください。'); }
   });
   $('game').addEventListener('change', () => pick(conf.boards.find(b => b.game === $('game').value).id)); $('kind').addEventListener('change', () => pick($('kind').value));
   (async () => {
     try {
-      conf = await Rank.load(); $('game').replaceChildren(...[...new Set(conf.boards.map(b => b.game))].map(g => new Option(g))); pick(location.hash.slice(1)); if (!conf.api) { $('note').textContent = 'ランキングは準備中です。'; $('note').hidden = false; return; } me();
+      conf = await Rank.load(); $('game').replaceChildren(...[...new Set(conf.boards.map(b => b.game))].map(g => new Option(g))); pick(location.hash.slice(1)); if (!conf.api) { $('note').textContent = 'ランキングは準備中です。'; $('note').hidden = false; return; } me(); past();
       if (Rank.name()) { const r = await send(Rank.name()).catch(() => null); if (r && r.error === 'name') { me(true); say(WHY[r.why]); } } await top();
     } catch (e) { $('note').textContent = '読みこめませんでした。少し待ってから、開き直してください。'; $('note').hidden = false; }
   })();
