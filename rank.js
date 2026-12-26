@@ -40,7 +40,7 @@ window.Rank = (() => {
   function done(r) { const s = obj('rank-sent'); put('rank-sent', JSON.stringify(Object.assign(s, r))); }
 
   // ---- 今週のランキング（月曜の0時、日本時間で切りかわる） ----
-  const START = 2973, weekNo = t => Math.floor(((t === undefined ? Date.now() : t) + 9 * 36e5 - 4 * 864e5) / (7 * 864e5)), day = () => Math.floor((Date.now() + 9 * 36e5) / 864e5);   // START＝始まる週（2026年12月28日の週）
+  const START = 2972, weekNo = t => Math.floor(((t === undefined ? Date.now() : t) + 9 * 36e5 - 4 * 864e5) / (7 * 864e5)), day = () => Math.floor((Date.now() + 9 * 36e5) / 864e5);   // START＝始まる週（2026年12月21日の週。26日の土曜に始めた）
   const save = (k, o) => put(k, JSON.stringify(o)), monday = w => new Date((w * 7 + 4) * 864e5);                                                                // monday＝その週の月曜（getUTC〜で読む）
   function week() { const w = weekNo(), o = obj('rank-week'); return o.w === w && o.v && o.sent ? o : { w, v: {}, sent: {}, seen: [] }; }
   const pick = n => weekNo() < START ? -1 : weekNo() % n;                                                                                                       // 今週のコース・舞台が何番目か
