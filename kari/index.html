@@ -23,19 +23,39 @@ header{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-
 .tog[aria-pressed=false]{background:#e9dcc2;color:#8a765e;text-decoration:line-through}
 #field{position:relative;flex:1;min-height:0;overflow:hidden}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
-.shop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#fff6e0}
-.shop button{min-height:76px;padding:6px 4px;border:0;border-bottom:4px solid #2f7d32;border-radius:14px;background:#43a047;color:#fff;font-family:inherit;cursor:pointer;line-height:1.3}
+.shop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 10px calc(8px + env(safe-area-inset-bottom));background:#fff6e0}
+.bar{display:grid;grid-template-columns:1.5fr 1fr;gap:6px;padding:8px 10px 6px;background:#fff6e0}
+.bar button{min-height:44px;border:2px solid #dcc9a4;border-radius:12px;background:#fff;color:#3a2718;font-family:inherit;font-weight:800;font-size:15px;line-height:1.2;cursor:pointer;white-space:nowrap}
+.bar button.can{border-color:#e8590c;background:#ffe9d6}
+.shop button{min-height:66px;padding:6px 4px;border:0;border-bottom:4px solid #2f7d32;border-radius:14px;background:#43a047;color:#fff;font-family:inherit;cursor:pointer;line-height:1.3}
 .shop button:active:not(:disabled){transform:translateY(2px);border-bottom-width:2px}
 .shop button:disabled{background:#d9caac;border-color:#c2b08e;color:#5f4c39;cursor:default}
 .shop b{display:block;font-size:15px}
 .shop span{display:block;font-size:12px}
 .shop em{display:block;font-style:normal;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+#fev{position:absolute;left:12px;right:12px;top:10px;height:22px;border-radius:99px;background:rgba(40,24,12,.6);overflow:hidden;pointer-events:none}
+#fev i{position:absolute;inset:0;background:#e8a200;transform-origin:left;transform:scaleX(0)}
+#fev b{position:absolute;inset:0;color:#fff;font-size:13px;line-height:22px;text-align:center;text-shadow:0 1px 2px #3a2718}
+#fev.on i{background:#e8590c}
+.list{width:min(94vw,440px);max-height:88dvh;overflow:auto;border:0;border-radius:22px;padding:18px;background:#fffaf0;color:#33261b;font:inherit}
+.list,.list *{touch-action:pan-y!important}
+.list::backdrop{background:rgba(8,20,32,.6)}
+.list h2{margin:0 0 4px;font-size:22px;line-height:1.3}.list h3{margin:16px 0 6px;font-size:16px;line-height:1.3}.list p{margin:0 0 10px;font-size:14px;color:#6b5746}
+.list button{min-height:46px;padding:6px 14px;border:0;border-radius:14px;background:#a8480f;color:#fff;font-family:inherit;font-weight:800;font-size:16px;line-height:1.25;cursor:pointer;white-space:nowrap}
+.list button:disabled{background:#e9dcc2;color:#6b5746;cursor:default}
+.list .end{width:100%;margin-top:14px}
+.land{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #e6d8bf}.land div{flex:1}.land b{display:block;font-size:17px}.land span{display:block;font-size:13px;color:#6b5746}
+.land i{width:44px;height:44px;border-radius:12px;flex:none}
+.zu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.zu div{border-radius:12px;background:#f3e8d2;text-align:center;padding:4px 2px 6px;font-size:13px;line-height:1.3;font-weight:800;text-wrap:balance}
+.zu div.r1{background:#ffeec2}.zu div.r2{background:#e4e2ff}.zu div.r3{background:#ffdfe9}
+.zu canvas{display:block;width:60px;height:60px;margin:0 auto}.zu small{display:block;font-size:12px;font-weight:500;color:#6b5746}
 #start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(40,60,20,.35)}
 .panel{background:#fff6e0;border-radius:24px;padding:22px 24px;text-align:center;max-width:340px}
 h1{margin:0 0 6px;font-size:30px;line-height:1.2;color:#2f7d32}
 .panel p{margin:0 0 14px}
 .go{min-height:52px;padding:10px 34px;border:0;border-radius:99px;background:#e8590c;color:#fff;font-family:inherit;font-weight:800;font-size:19px;line-height:1;cursor:pointer}
-#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#fff6e0;border-radius:99px;padding:6px 18px;font-weight:800;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast{position:absolute;left:50%;top:40px;transform:translateX(-50%);background:#fff6e0;border-radius:99px;padding:6px 18px;font-weight:800;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.on{opacity:1}
 button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2px}
 .haptic{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
@@ -51,7 +71,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
 #dev button{min-height:46px;padding:4px 6px;border:2px solid #dccbb2;border-radius:14px;background:#ffffff;color:inherit;font-family:inherit;font-weight:800;font-size:15px;line-height:1.2;cursor:pointer}
 #dev button.main{width:100%;margin-top:12px;background:#a8480f;border-color:#a8480f;color:#fff}
 #dev :focus-visible{outline:3px solid #7b5cff;outline-offset:2px}
-#devTag{position:absolute;left:12px;top:10px;padding:2px 10px;border-radius:99px;background:rgba(8,20,32,.65);color:#ffe27a;font-size:13px;font-weight:800;pointer-events:none}
+#devTag{position:absolute;left:12px;bottom:10px;padding:2px 10px;border-radius:99px;background:rgba(8,20,32,.65);color:#ffe27a;font-size:13px;font-weight:800;pointer-events:none}
 #dev #devBack{width:100%}
 #dev [aria-pressed=true]{background:#a8480f;border-color:#a8480f;color:#fff}
 #devTag[hidden]{display:none}
@@ -73,18 +93,23 @@ body{touch-action:pan-y}
   </header>
   <div id="field">
     <canvas id="cv" aria-label="畑。なぞると刈り取れます"></canvas>
+    <div id="fev"><i></i><b>フィーバー</b></div>
     <div id="devTag" hidden>記録は残りません</div>
     <div id="toast" role="status"></div>
     <div id="start"><div class="panel">
       <h1>ザクザク収穫</h1>
-      <p>畑を指でなぞって、草や果物を刈り取りましょう。時間制限はありません。</p>
+      <p>畑を指でなぞって、草や果物を刈り取りましょう。続けて刈るとフィーバーになります。時間制限はありません。</p>
       <button class="go" id="go">刈りはじめる</button>
     </div></div>
   </div>
+  <div class="bar"><button id="toLand" type="button"></button><button id="toZu" type="button"></button></div>
   <div class="shop">
     <button id="b-sickle"></button><button id="b-soil"></button><button id="b-seed"></button>
+    <button id="b-price"></button><button id="b-luck"></button><button id="b-fever"></button>
   </div>
 </div>
+<dialog class="list" id="land" aria-labelledby="landT"><h2 id="landT">畑をえらぶ</h2><p>畑ごとに、育つ作物がちがいます。いつでも行き来できます。</p><div id="lands"></div><button class="end" id="landX" type="button">とじる</button></dialog>
+<dialog class="list" id="zu" aria-labelledby="zuT"><h2 id="zuT">作物図鑑</h2><p id="zuP"></p><div id="zus"></div><button class="end" id="zuX" type="button">とじる</button></dialog>
 <dialog id="dev" aria-labelledby="devTitle">
   <form id="devLock">
     <h2 id="devTitle">合言葉は？</h2>
@@ -97,6 +122,7 @@ body{touch-action:pan-y}
     <div class="row" id="devGive"></div>
     <label><input type="checkbox" id="devFast">すぐに育つ</label>
     <label><input type="checkbox" id="devAuto">自動で刈る</label>
+    <div class="row" id="devMore"></div>
     <p>育てるものを1つにする</p>
     <div class="row" id="devOnly"></div>
     <p>使いはじめると、ページを開きなおすまで記録は保存されません。使う前の記録は、そのまま残っています。</p>
@@ -115,32 +141,57 @@ body{touch-action:pan-y}
   const GROW = 7;           // 育つまでの秒数（肥料で短くなる）
   const PLANTS = [          // value＝もらえるお金、hp＝刈るのに必要な回数、pitch＝音の高さ
     { name: '草',       value: 1,  hp: 1, color: '#7ccf4a', pitch: 0 },
-    { name: '小麦',     value: 3,  hp: 1, color: '#f0c040', pitch: 2 },
-    { name: 'いちご',   value: 7,  hp: 1, color: '#e8334a', pitch: 4 },
-    { name: 'トマト',   value: 14, hp: 1, color: '#f0502c', pitch: 5 },
-    { name: 'ぶどう',   value: 28, hp: 1, color: '#8447c9', pitch: 7 },
-    { name: 'すいか',   value: 90, hp: 3, color: '#f4596a', pitch: 9 }
+    { name: '小麦',     value: 2,  hp: 1, color: '#f0c040', pitch: 2 },
+    { name: 'いちご',   value: 4,  hp: 1, color: '#e8334a', pitch: 4 },
+    { name: 'トマト',   value: 7,  hp: 1, color: '#f0502c', pitch: 5 },
+    { name: 'ぶどう',   value: 12, hp: 1, color: '#8447c9', pitch: 7 },
+    { name: 'すいか',   value: 30, hp: 3, color: '#f4596a', pitch: 9 }
   ];
+  // 新しい畑。price＝畑を開くお金、crops＝[名前, 色]（右へ行くほど高い。最後の1つは3回で刈れる）、rare＝めずらしい作物、最後は激レア
+  const LANDS = [
+    { name: 'はじめの畑', price: 0, soil: '#8b5e3c', row: '#7d5233', rare: [['金のいちご', '#f2b90c'], ['にじ色のすいか', '#ff7ab8']] },
+    { name: '果樹園', price: 12000, soil: '#7fae55', row: '#739f4b', base: 3, crops: [['みかん', '#f58a1f'], ['りんご', '#d92b3a'], ['もも', '#ff9fb0'], ['さくらんぼ', '#c4163a'], ['パイナップル', '#f0b429']], rare: [['金のりんご', '#f2b90c'], ['にじ色のもも', '#ff7ab8']] },
+    { name: '雪の畑', price: 40000, soil: '#dfe9f2', row: '#cddbe8', base: 5, crops: [['だいこん', '#ffffff'], ['にんじん', '#f07c22'], ['白菜', '#a9d66b'], ['雪の花', '#6fb4ee'], ['氷のメロン', '#7fd6e0']], rare: [['水晶のだいこん', '#8fd8ff'], ['オーロラの花', '#8f7bff']] },
+    { name: '海の畑', price: 90000, soil: '#2c7fa6', row: '#27739a', base: 8, crops: [['わかめ', '#3f9a56'], ['こんぶ', '#6d7a2c'], ['さんご', '#ff7d6b'], ['ウニ', '#3c2a5c'], ['しんじゅ貝', '#f6d9e2']], rare: [['金のさんご', '#f2b90c'], ['人魚のしんじゅ', '#ff9fe0']] },
+    { name: '宇宙の畑', price: 180000, soil: '#2b2450', row: '#342c5e', base: 12, crops: [['星の草', '#ffe27a'], ['三日月バナナ', '#ffd23f'], ['わっかの実', '#ff8f5a'], ['いん石いも', '#a08a80'], ['銀河すいか', '#8a5cf0']], rare: [['流れ星の実', '#fff3b0'], ['ブラックホールの実', '#b07cff']] }
+  ];
+  const SCALE = [1, 1.75, 3, 5.5, 16], RATE = [1 / 400, 1 / 2500, 1 / 15000];      // めずらしい・激レア・まぼろし（どの畑にも出る1種類）の出やすさ
+  LANDS.forEach((l, n) => {                                                        // 図鑑の番号になるので、並びはあとから変えない（足すときは最後に）
+    l.own = n ? l.crops.map(([name, color], i) => PLANTS.push({ name, color, value: Math.round(l.base * SCALE[i]), hp: i === 4 ? 3 : 1, pitch: i * 2 }) - 1) : [0, 1, 2, 3, 4, 5];
+    const top = PLANTS[l.own[l.own.length - 1]].value;
+    l.sp = l.rare.map(([name, color], i) => PLANTS.push({ name, color, value: top * [5, 20][i], hp: 1, pitch: 12, rare: i + 1 }) - 1);
+  });
+  const MABO = PLANTS.push({ name: '世界樹の芽', color: '#7dffb0', value: 0, hp: 1, pitch: 12, rare: 3 }) - 1, RARE = ['', 'めずらしい', '激レア', 'まぼろし'];
+  const FEVER_X = 2, seedMax = () => LANDS[S.land].own.length - 1, seedNow = () => S.land ? S.seeds[S.land] || 0 : S.seed;
   const SHOP = {
-    sickle: { name: '大きな鎌', max: 8, cost: n => Math.round(40 * Math.pow(2.3, n)), note: n => '刈る広さ ' + (n + 1) },
-    soil:   { name: 'よい肥料', max: 8, cost: n => Math.round(60 * Math.pow(2.2, n)), note: n => '育つ速さ ' + (n + 1) },
-    seed:   { name: '新しい種', max: 5, cost: n => [80, 450, 2000, 8000, 30000][n], note: n => n < 5 ? PLANTS[n + 1].name + 'が育つ' : '全部そろった' }
+    sickle: { name: '大きな鎌', max: 12, cost: n => Math.round(40 * Math.pow(2, n)), note: n => '刈る広さ ' + (n + 1) },
+    soil:   { name: 'よい肥料', max: 12, cost: n => Math.round(60 * Math.pow(1.95, n)), note: n => '育つ速さ ' + (n + 1) },
+    seed:   { name: '新しい種', max: 5, cost: n => S.land ? Math.round(LANDS[S.land].price * [0.2, 0.4, 0.7, 1.2][n]) : [80, 300, 1000, 3000, 8000][n], note: n => n < seedMax() ? PLANTS[LANDS[S.land].own[n + 1]].name + 'が育つ' : '全部そろった' },
+    price:  { name: '高く売る', max: 10, cost: n => Math.round(300 * Math.pow(1.9, n)), note: n => 'お金 +' + n * 5 + '%' },
+    luck:   { name: '幸運の水', max: 8, cost: n => Math.round(500 * Math.pow(2, n)), note: n => 'めずらしさ ' + (n + 1) },
+    fever:  { name: 'フィーバー', max: 8, cost: n => Math.round(400 * Math.pow(2, n)), note: n => (10 + n) + '秒つづく' }
   };
 
   const $ = id => document.getElementById(id);
-  const cv = $('cv'), g = cv.getContext('2d');
+  const cv = $('cv'); let g = cv.getContext('2d');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ===== 記録 =====
-  const S = { coins: 0, count: 0, sickle: 0, soil: 0, seed: 0, snd: true, vib: true };
+  const S = { coins: 0, count: 0, sickle: 0, soil: 0, seed: 0, price: 0, luck: 0, fever: 0, land: 0, open: 1, seeds: {}, got: {}, snd: true, vib: true };
   try {
     const old = JSON.parse(localStorage.getItem(KEY)) || {};
-    for (const k in S) if (typeof old[k] === typeof S[k]) S[k] = old[k];
+    for (const k in S) if (old[k] !== null && typeof old[k] === typeof S[k]) S[k] = old[k];
   } catch (e) {}
   for (const k in SHOP) S[k] = Math.max(0, Math.min(SHOP[k].max, Math.floor(S[k]) || 0));
+  S.open = Math.max(1, Math.min(LANDS.length, Math.floor(S.open) || 1)); S.land = Math.max(0, Math.min(S.open - 1, Math.floor(S.land) || 0));
+  for (let i = 1; i < LANDS.length; i++) S.seeds[i] = Math.max(0, Math.min(4, Math.floor(S.seeds[i]) || 0));
+  const has = i => S.got[i] > 0, kinds = l => [...l.own, ...l.sp], filled = l => kinds(l).every(has);       // 図鑑
+  const level = k => k === 'seed' ? seedNow() : S[k], full = k => level(k) >= (k === 'seed' ? seedMax() : SHOP[k].max);
+  let bonus = 1; const setBonus = () => { bonus = (1 + S.price * 0.05) * (1 + LANDS.filter(filled).length * 0.05); };      // 高く売る ＋ 図鑑がうまった畑1つにつき5%
+  setBonus();
   let dirty = false;
   // ひみつのメニューの状態。使いはじめたら（used）、記録を保存しない
-  const dev = { open: false, fast: false, auto: false, only: -1, used: false, t: 0 };
+  const dev = { open: false, fast: false, auto: false, only: -1, used: false, t: 0, rare: 0 };
   function devUse() { if (!dev.used) { save(); dev.used = true; $('devTag').hidden = false; } }
   function save() {
     if (!dirty || dev.used) return;
@@ -207,16 +258,19 @@ body{touch-action:pan-y}
 
   // ===== 畑 =====
   let W = 0, H = 0, plants = [], bits = [], marks = [], playing = false, time = 0;
-  const radius = () => 24 + S.sickle * 7;
-  const growTime = () => dev.fast ? 0.25 : GROW * Math.pow(0.82, S.soil);
+  const radius = () => 24 + Math.min(8, S.sickle) * 7 + Math.max(0, S.sickle - 8) * 4;
+  const growTime = () => dev.fast ? 0.25 : GROW * Math.pow(0.82, Math.min(8, S.soil)) * Math.pow(0.9, Math.max(0, S.soil - 8)) / (heat > 0 ? 1.6 : 1);
   function pick() {                 // 次に育つ植物を選ぶ（新しい種ほど少なめ）
     if (dev.only >= 0) return dev.only;
-    if (S.seed === 0 || Math.random() < 0.4) return 0;
+    const l = LANDS[S.land], n = seedNow(), luck = 1 + S.luck * 0.2;
+    if (dev.rare > 0) { dev.rare--; return [...l.sp, MABO][dev.rare % 3]; }
+    const q = Math.random() / luck; if (playing) { if (q < RATE[2]) return MABO; if (q < RATE[2] + RATE[1]) return l.sp[1]; if (q < RATE[2] + RATE[1] + RATE[0]) return l.sp[0]; }
+    if (n === 0 || Math.random() < 0.4) return l.own[0];
     let total = 0;
-    for (let i = 1; i <= S.seed; i++) total += 1 / (i + 1);
+    for (let i = 1; i <= n; i++) total += 1 / (i + 1);
     let r = Math.random() * total;
-    for (let i = 1; i <= S.seed; i++) { r -= 1 / (i + 1); if (r <= 0) return i; }
-    return S.seed;
+    for (let i = 1; i <= n; i++) { r -= 1 / (i + 1); if (r <= 0) return l.own[i]; }
+    return l.own[n];
   }
   function sow(p, grown) {
     p.kind = pick(); p.hp = PLANTS[p.kind].hp; p.wait = 0;
@@ -228,12 +282,12 @@ body{touch-action:pan-y}
     W = r.width; H = r.height;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const nx = Math.max(3, Math.floor(W / CELL)), ny = Math.max(3, Math.floor(H / CELL));
+    const nx = Math.max(3, Math.floor(W / CELL)), top = 30, ny = Math.max(3, Math.floor((H - top) / CELL));      // top＝フィーバーのゲージの分
     plants = [];
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
       const p = {
         x: (x + 0.5) * W / nx + (Math.random() - 0.5) * 12,
-        y: (y + 0.5) * H / ny + (Math.random() - 0.5) * 10 + 8,
+        y: top + (y + 0.5) * (H - top) / ny + (Math.random() - 0.5) * 10 + 8,
         sway: Math.random() * 6, hit: 0
       };
       sow(p, true);
@@ -260,19 +314,45 @@ body{touch-action:pan-y}
         const now = performance.now();
         combo = now - lastCut < 700 ? combo + 1 : 0;
         lastCut = now;
-        S.coins += t.value; S.count++; got += t.value;
-        if (p.kind > 0) marks.push({ x: p.x, y: p.y - 26, t: 0, text: '+' + t.value });
+        const pay = Math.round((p.kind === MABO ? PLANTS[LANDS[S.land].own.at(-1)].value * 50 : t.value) * bonus * (heat > 0 ? FEVER_X : 1));
+        S.coins += pay; S.count++; got += pay; heatUp();
+        const fresh = !has(p.kind); S.got[p.kind] = (S.got[p.kind] || 0) + 1;
+        if (p.kind > 0) marks.push({ x: Math.max(34, Math.min(W - 34, p.x)), y: p.y - 26, t: 0, text: '+' + short(pay) });
+        if (fresh || t.rare) found(p, t, fresh);
         soundCut(p.kind, true);
         p.grow = 0; p.kindOld = p.kind; sow(p, false);
       } else {
         p.wait = 0.22;
         soundCut(p.kind, false);
       }
-      big = Math.max(big, done ? (t.hp > 1 ? 3 : p.kindOld > 0 ? 2 : 1) : 2);
+      big = Math.max(big, done ? (t.hp > 1 || t.rare ? 3 : p.kindOld > 0 ? 2 : 1) : 2);
       best = p;
     }
     if (best) buzz(big === 3 ? [35, 25, 60] : big === 2 ? 22 : 12, big === 3);
     if (got) { dirty = true; showNumbers(); }
+  }
+  // ===== フィーバー：続けて刈るとたまり、いっぱいになると畑じゅうが金色になる =====
+  let gauge = 0, heat = 0, glow = 0, idle = 0, feverShown = '';
+  const need = () => 110 + (S.sickle + S.soil) * 22;
+  function heatUp() { idle = 0; if (heat > 0 || !playing) return; gauge += 1 / need(); if (gauge >= 1) feverStart(); }
+  function feverStart() {
+    gauge = 1; heat = 10 + S.fever; toast('フィーバー！ お金が' + FEVER_X + '倍'); buzz([40, 40, 40, 40, 90], true);
+    if (S.snd && ac) [0, 2, 4, 5, 7, 9].forEach((n, i) => pon(n + 2, 0.17, i * 0.08));
+  }
+  function feverStep(dt) {
+    idle += dt;
+    if (heat > 0) { heat = Math.max(0, heat - dt); gauge = heat / (10 + S.fever); } else if (idle > 1.5) gauge = Math.max(0, gauge - dt * 0.05);
+    glow += ((heat > 0 ? 1 : 0) - glow) * Math.min(1, dt * 5);
+    const text = heat > 0 ? 'フィーバー中 あと' + Math.ceil(heat) + '秒' : 'フィーバー';
+    if (text !== feverShown) { feverShown = text; $('fev').lastElementChild.textContent = text; $('fev').classList.toggle('on', heat > 0); }
+    $('fev').firstElementChild.style.transform = 'scaleX(' + gauge.toFixed(3) + ')';
+  }
+  function found(p, t, fresh) {                                                     // 図鑑にのる・めずらしい作物が取れた
+    if (fresh) {
+      const l = LANDS.find(q => kinds(q).includes(p.kind)); setBonus(); showBar();
+      if (l && filled(l)) toast(l.name + 'の図鑑が完成！ お金 +5%'); else toast((t.rare ? RARE[t.rare] + '！ ' : 'NEW ') + t.name);
+    } else toast(RARE[t.rare] + '！ ' + t.name);
+    if (t.rare && S.snd && ac) [4, 7, 9, 11].slice(0, 2 + t.rare).forEach((n, i) => pon(n, 0.15, 0.05 + i * 0.09));
   }
   function spray(p, n) {
     if (bits.length > 260) return;
@@ -317,12 +397,13 @@ body{touch-action:pan-y}
   function showNumbers() {
     $('coins').textContent = short(S.coins);
     $('count').textContent = S.count.toLocaleString('ja-JP');
-    for (const k in SHOP) $('b-' + k).disabled = S[k] >= SHOP[k].max || S.coins < SHOP[k].cost(S[k]);
+    for (const k in SHOP) $('b-' + k).disabled = full(k) || S.coins < SHOP[k].cost(level(k));
+    $('toLand').classList.toggle('can', S.open < LANDS.length && S.coins >= LANDS[S.open].price);
   }
   function showShop() {
     for (const k in SHOP) {
-      const s = SHOP[k], full = S[k] >= s.max;
-      $('b-' + k).innerHTML = '<b>' + s.name + '</b><span>' + s.note(S[k]) + '</span><em>' + (full ? '完成' : short(s.cost(S[k]))) + '</em>';
+      const s = SHOP[k];
+      $('b-' + k).innerHTML = '<b>' + s.name + '</b><span>' + s.note(level(k)) + '</span><em>' + (full(k) ? '完成' : short(s.cost(level(k)))) + '</em>';
     }
     showNumbers();
   }
@@ -333,18 +414,44 @@ body{touch-action:pan-y}
   }
   for (const k in SHOP) $('b-' + k).addEventListener('click', () => {
     const s = SHOP[k];
-    if (S[k] >= s.max || S.coins < s.cost(S[k])) return;
-    S.coins -= s.cost(S[k]); S[k]++; dirty = true;
+    if (full(k) || S.coins < s.cost(level(k))) return;
+    S.coins -= s.cost(level(k)); if (k === 'seed' && S.land) S.seeds[S.land]++; else S[k]++; dirty = true; setBonus();
     wakeSound();
     if (S.snd && ac) [0, 2, 4, 5].forEach((n, i) => pon(n + 2, 0.18, i * 0.07));
     buzz([20, 40, 40], true);
     if (k === 'seed') {
-      toast(PLANTS[S.seed].name + 'が育つようになりました');
-      plants.filter(p => p.kind === 0).slice(0).sort(() => Math.random() - 0.5).slice(0, 8)
-        .forEach(p => { p.kind = S.seed; p.hp = PLANTS[S.seed].hp; });   // すぐに見えるように、いくつか植えかえる
+      const own = LANDS[S.land].own, now = own[seedNow()];
+      toast(PLANTS[now].name + 'が育つようになりました');
+      plants.filter(p => p.kind === own[0]).slice(0).sort(() => Math.random() - 0.5).slice(0, 8)
+        .forEach(p => { p.kind = now; p.hp = PLANTS[now].hp; });   // すぐに見えるように、いくつか植えかえる
     } else toast(s.name + '：' + s.note(S[k]));
     showShop();
   });
+  // ===== 畑をえらぶ・図鑑 =====
+  const every = PLANTS.length;
+  function showBar() { $('toLand').textContent = '畑：' + LANDS[S.land].name; $('toZu').textContent = '図鑑 ' + PLANTS.filter((p, i) => has(i)).length + '/' + every; }
+  function goLand(i) { S.land = i; dirty = true; marks = []; bits = []; if (!dev.used) dev.only = -1; layout(); showShop(); showBar(); }
+  function showLands() {
+    $('lands').replaceChildren(...LANDS.map((l, i) => {
+      const d = document.createElement('div'), c = document.createElement('i'), t = document.createElement('div'), b = document.createElement('button'), open = i < S.open, next = i === S.open; d.className = 'land'; c.style.background = l.soil; b.type = 'button';
+      const n = document.createElement('b'), q = document.createElement('span'); n.textContent = l.name; q.textContent = open ? '図鑑 ' + kinds(l).filter(has).length + '/' + kinds(l).length + (filled(l) ? '（完成）' : '') : next ? PLANTS[l.own[0]].name + 'や' + PLANTS[l.own[1]].name + 'が育つ' : '前の畑を開くと、えらべます'; t.append(n, q);
+      b.textContent = open ? i === S.land ? '今ここ' : '行く' : short(l.price); b.disabled = open ? i === S.land : !next || S.coins < l.price; if (!open) b.setAttribute('aria-label', l.name + 'を' + short(l.price) + 'で開く');
+      b.addEventListener('click', () => { if (!open) { if (S.coins < l.price) return; S.coins -= l.price; S.open = i + 1; toast(l.name + 'を開きました'); wakeSound(); if (S.snd && ac) [0, 2, 4, 5, 7].forEach((n, k) => pon(n + 2, 0.18, k * 0.08)); buzz([20, 40, 60], true); } goLand(i); $('land').close(); });
+      d.append(c, t, b); return d;
+    }));
+  }
+  function showZu() {
+    $('zuP').textContent = PLANTS.filter((p, i) => has(i)).length + '/' + every + '種類。畑の図鑑が1つうまるごとに、もらえるお金が5%ふえます。';
+    const cell = i => {
+      const t = PLANTS[i], d = document.createElement('div'), c = document.createElement('canvas'), q = c.getContext('2d'), n = document.createElement('small'); d.className = t.rare ? 'r' + t.rare : ''; c.width = c.height = 120; q.setTransform(2, 0, 0, 2, 60, 100);
+      const keep = g; g = q; if (!has(i)) q.globalAlpha = 0.9; DRAW[i]({ hp: t.hp }); if (!has(i)) { q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#c9b792'; q.fillRect(0, 0, 120, 120); } g = keep;
+      n.textContent = has(i) ? short(S.got[i]) + '個' : t.rare ? RARE[t.rare] : 'まだ'; d.append(c, has(i) ? t.name : '？？？', n); return d;
+    };
+    const part = (name, list) => { const h = document.createElement('h3'), z = document.createElement('div'); h.textContent = name; z.className = 'zu'; z.append(...list.map(cell)); return [h, z]; };
+    $('zus').replaceChildren(...LANDS.flatMap((l, i) => i < S.open ? part(l.name, kinds(l)) : []), ...part('どの畑にも', [MABO]));
+  }
+  $('toLand').addEventListener('click', () => { showLands(); $('land').showModal(); }); $('toZu').addEventListener('click', () => { showZu(); $('zu').showModal(); $('zu').scrollTop = 0; });
+  for (const k of ['land', 'zu']) { $(k + 'X').addEventListener('click', () => $(k).close()); $(k).addEventListener('click', e => { if (e.target === $(k)) $(k).close(); }); }
   function toggle(id, key) {
     const b = $(id);
     const show = () => b.setAttribute('aria-pressed', String(S[key]));
@@ -403,6 +510,48 @@ body{touch-action:pan-y}
       for (let i = 0; i < cuts; i++) { g.strokeStyle = '#ff6b7a'; g.lineWidth = 4; g.beginPath(); g.moveTo(-14, -24 + i * 12); g.lineTo(14, -18 + i * 12); g.stroke(); }
     }
   ];
+  // 新しい畑の作物。色を変えて、めずらしい作物にも使う
+  const rainbow = () => { const c = g.createLinearGradient(-18, -34, 18, 0); ['#ff6b6b', '#ffc24b', '#6fd66f', '#5fb4ff', '#b57bff'].forEach((v, i) => c.addColorStop(i / 4, v)); return c; };
+  const tint = c => c === 'rainbow' ? rainbow() : c, shine = (x, y, r) => blob(x, y, r, 'rgba(255,255,255,.6)');
+  const stem = (h, c, w) => { g.strokeStyle = c || '#3f8a30'; g.lineWidth = w || 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -h); g.stroke(); };
+  const A = {
+    tree: c => { stem(20, '#7a5a3c', 5); blob(-9, -25, 11, '#3f8a30'); blob(9, -25, 11, '#3f8a30'); blob(0, -33, 12, '#4e9f3b'); for (const [x, y] of [[-10, -23], [9, -22], [0, -34]]) { blob(x, y, 6.5, tint(c)); shine(x - 2, y - 2, 1.8); } },
+    peach: c => { leaf(0, -28, -0.5, 18, '#4e9f3b'); leaf(0, -28, -2.6, 18, '#4e9f3b'); g.fillStyle = tint(c); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-24, -4, -20, -32, 0, -27); g.bezierCurveTo(20, -32, 24, -4, 0, 0); g.fill(); g.strokeStyle = 'rgba(170,40,80,.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -27); g.quadraticCurveTo(-7, -14, 0, -2); g.stroke(); shine(-9, -19, 3); },
+    cherry: c => { g.strokeStyle = '#4e8a30'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-9, -10); g.quadraticCurveTo(-6, -28, 3, -36); g.quadraticCurveTo(10, -26, 9, -9); g.stroke(); leaf(3, -36, 0.1, 17, '#58ab43'); for (const x of [-9, 9]) { blob(x, -9, 9, tint(c)); shine(x - 3, -12, 2.4); } },
+    pine: (c, p) => { for (const a of [-2.5, -2.0, -1.57, -1.1, -0.6]) leaf(0, -30, a, 18, '#4e9f3b'); g.fillStyle = c; g.beginPath(); g.ellipse(0, -16, 15, 18, 0, 0, 7); g.fill(); g.strokeStyle = '#b87812'; g.lineWidth = 2; for (const k of [-8, 0, 8]) { g.beginPath(); g.moveTo(k - 7, -27); g.lineTo(k + 7, -5); g.moveTo(k + 7, -27); g.lineTo(k - 7, -5); g.stroke(); } crack(p, '#fff3c4'); },
+    root: c => { for (const a of [-2.3, -1.9, -1.57, -1.2, -0.8]) leaf(0, -20, a, 22, a === -1.57 ? '#63b84b' : '#4e9f3b'); g.fillStyle = tint(c); g.beginPath(); g.moveTo(-10, -18); g.quadraticCurveTo(0, -27, 10, -18); g.quadraticCurveTo(8, -5, 0, 5); g.quadraticCurveTo(-8, -5, -10, -18); g.fill(); g.strokeStyle = 'rgba(70,90,120,.35)'; g.lineWidth = 1.5; g.stroke(); shine(-4, -16, 2.2); },
+    leafy: c => { for (const [x, a, l] of [[-9, -2.0, 30], [9, -1.14, 30], [-4, -1.75, 34], [4, -1.39, 34]]) leaf(x, 0, a, l, c); g.fillStyle = '#f4f9e2'; g.beginPath(); g.moveTo(-9, 0); g.quadraticCurveTo(0, -38, 9, 0); g.fill(); leaf(0, -4, -1.57, 28, '#cde892'); },
+    flower: c => { stem(20, '#4a8f6a'); leaf(0, -6, -0.4, 15, '#58ab83'); leaf(0, -6, -2.7, 15, '#58ab83'); for (let i = 0; i < 6; i++) { const a = i * 1.047; g.fillStyle = tint(c); g.beginPath(); g.ellipse(Math.cos(a) * 9, -25 + Math.sin(a) * 9, 8, 5, a, 0, 7); g.fill(); } blob(0, -25, 5, '#fff6cf'); },
+    melon: (c, p) => { leaf(-8, -6, -2.7, 18, '#4e9f3b'); leaf(8, -6, -0.4, 18, '#4e9f3b'); blob(0, -17, 18, tint(c)); g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = 2; for (const k of [-10, 0, 10]) { g.beginPath(); g.ellipse(0, -17, Math.abs(k) + 1, 17.5, 0, 0, 7); g.moveTo(-16, -17 + k); g.lineTo(16, -17 + k); g.stroke(); } crack(p, '#2c8fa0'); shine(-7, -25, 3.5); },
+    weed: (c, w) => { g.strokeStyle = c; g.lineCap = 'round'; g.lineWidth = w || 5; for (const i of [-1, 0, 1]) { g.beginPath(); g.moveTo(i * 5, 0); g.bezierCurveTo(i * 5 - 9, -12, i * 12 + 9, -22, i * 11, -36 + Math.abs(i) * 6); g.stroke(); } },
+    coral: c => { g.strokeStyle = tint(c); g.lineCap = 'round'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -33); g.moveTo(0, -9); g.quadraticCurveTo(-14, -12, -14, -26); g.moveTo(0, -14); g.quadraticCurveTo(14, -16, 13, -30); g.stroke(); shine(0, -32, 1.6); },
+    urchin: c => { g.strokeStyle = c; g.lineWidth = 2.5; g.beginPath(); for (let i = 0; i < 14; i++) { const a = i * 0.449; g.moveTo(0, -14); g.lineTo(Math.cos(a) * 19, -14 + Math.sin(a) * 17); } g.stroke(); blob(0, -14, 11, c); blob(-4, -18, 2.5, '#9a86c8'); },
+    shell: (c, p, gem) => { g.fillStyle = '#d9a3b8'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-20, -20); g.quadraticCurveTo(-12, -36, 0, -33); g.quadraticCurveTo(12, -36, 20, -20); g.fill(); g.strokeStyle = '#b97c94'; g.lineWidth = 2; for (const k of [-12, -4, 4, 12]) { g.beginPath(); g.moveTo(0, -2); g.lineTo(k, -30); g.stroke(); } g.fillStyle = c; g.beginPath(); g.ellipse(0, -4, 19, 7, 0, 0, 7); g.fill(); blob(0, -9, gem ? 9 : 6, gem ? tint(gem) : '#ffffff'); shine(-2, -11, 2); if (p) crack(p, '#8f4a66'); },
+    star: (c, y, R) => { g.fillStyle = tint(c); g.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.571 + i * 0.6283, q = i % 2 ? R * 0.48 : R; g.lineTo(Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.lineJoin = 'round'; g.fill(); },
+    moon: c => { stem(12, '#6a5ab0'); g.fillStyle = c; g.beginPath(); g.arc(0, -22, 16, 0.6, 4.1); g.quadraticCurveTo(-4, -18, 13.2, -13); g.fill(); shine(-9, -20, 2); },
+    ring: c => { stem(10, '#6a5ab0'); blob(0, -22, 12, c); blob(-3, -26, 3.5, 'rgba(255,255,255,.4)'); g.strokeStyle = '#ffe2b0'; g.lineWidth = 3; g.beginPath(); g.ellipse(0, -22, 21, 6, -0.35, -0.2, 3.4); g.stroke(); },
+    rock: c => { g.fillStyle = c; g.beginPath(); for (const [x, y] of [[-15, -4], [-18, -16], [-8, -27], [6, -28], [17, -18], [15, -4], [3, 1]]) g.lineTo(x, y); g.closePath(); g.fill(); for (const [x, y, q] of [[-7, -16, 4], [6, -20, 3], [6, -8, 3.5]]) blob(x, y, q, '#77645c'); },
+    hole: () => { g.strokeStyle = rainbow(); g.lineWidth = 5; g.beginPath(); g.ellipse(0, -20, 20, 9, -0.3, 0, 7); g.stroke(); blob(0, -20, 11, '#0b0716'); g.strokeStyle = '#d9b8ff'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, -20, 11, 0, 7); g.stroke(); }
+  };
+  function crack(p, c) { for (let i = 0; i < 3 - p.hp; i++) { g.strokeStyle = c; g.lineWidth = 4; g.beginPath(); g.moveTo(-12, -23 + i * 11); g.lineTo(12, -18 + i * 11); g.stroke(); } }
+  const berry = c => { leaf(0, -4, -0.5, 19, '#4e9f3b'); leaf(0, -4, -2.6, 19, '#4e9f3b'); g.fillStyle = tint(c); g.beginPath(); g.moveTo(0, 2); g.bezierCurveTo(-24, -14, -14, -32, 0, -26); g.bezierCurveTo(14, -32, 24, -14, 0, 2); g.fill(); g.fillStyle = '#fff6cf'; for (const [x, y] of [[-7, -18], [0, -19], [7, -18], [-3, -11], [4, -11]]) g.fillRect(x - 1, y - 1, 2, 3); leaf(0, -26, -0.3, 11, '#3f8a30'); leaf(0, -26, -2.8, 11, '#3f8a30'); };
+  const col = i => PLANTS[i].color, [w1, w2, w3, w4] = LANDS.slice(1).map(l => l.own), sp = LANDS.map(l => l.sp);
+  const put = (i, f) => { DRAW[i] = f; };
+  put(sp[0][0], () => berry('#f2b90c')); put(sp[0][1], () => { leaf(-8, -6, -2.7, 18, '#4e9f3b'); leaf(8, -6, -0.4, 18, '#4e9f3b'); g.fillStyle = rainbow(); g.beginPath(); g.ellipse(0, -16, 21, 17, 0, 0, 7); g.fill(); shine(-8, -23, 3.5); });
+  put(w1[0], () => A.tree(col(w1[0]))); put(w1[1], () => { leaf(0, -27, -0.6, 14, '#4e9f3b'); stem(32, '#7a5a3c'); blob(-6, -14, 12, col(w1[1])); blob(6, -14, 12, col(w1[1])); shine(-9, -19, 3); }); put(w1[2], () => A.peach(col(w1[2]))); put(w1[3], () => A.cherry(col(w1[3]))); put(w1[4], p => A.pine(col(w1[4]), p));
+  put(sp[1][0], () => { leaf(0, -27, -0.6, 14, '#4e9f3b'); stem(32, '#7a5a3c'); blob(-6, -14, 12, '#f2b90c'); blob(6, -14, 12, '#f2b90c'); shine(-9, -19, 3.5); }); put(sp[1][1], () => A.peach('rainbow'));
+  put(w2[0], () => A.root('#ffffff')); put(w2[1], () => A.root(col(w2[1]))); put(w2[2], () => A.leafy(col(w2[2]))); put(w2[3], () => A.flower(col(w2[3]))); put(w2[4], p => A.melon(col(w2[4]), p));
+  put(sp[2][0], () => A.root('#8fd8ff')); put(sp[2][1], () => A.flower('rainbow'));
+  put(w3[0], () => A.weed(col(w3[0]), 6)); put(w3[1], () => A.weed(col(w3[1]), 9)); put(w3[2], () => A.coral(col(w3[2]))); put(w3[3], () => A.urchin(col(w3[3]))); put(w3[4], p => A.shell(col(w3[4]), p));
+  put(sp[3][0], () => A.coral('#f2b90c')); put(sp[3][1], () => A.shell('#fff0f6', null, 'rainbow'));
+  put(w4[0], () => { blades(3, 24, '#5a4fa0', '#7466c4'); A.star(col(w4[0]), -27, 8); }); put(w4[1], () => A.moon(col(w4[1]))); put(w4[2], () => A.ring(col(w4[2]))); put(w4[3], () => A.rock(col(w4[3])));
+  put(w4[4], p => { leaf(-8, -6, -2.7, 18, '#6a5ab0'); leaf(8, -6, -0.4, 18, '#6a5ab0'); blob(0, -17, 18, '#6a3fd0'); g.strokeStyle = '#ff9fe0'; g.lineWidth = 3; g.beginPath(); g.arc(0, -17, 5, 0, 4); g.arc(0, -17, 11, 4, 8); g.stroke(); for (const [x, y] of [[-11, -22], [10, -25], [11, -9], [-6, -6], [0, -17]]) blob(x, y, 1.6, '#fff'); crack(p, '#ffe27a'); });
+  put(sp[4][0], () => { g.fillStyle = 'rgba(255,226,122,.55)'; g.beginPath(); g.moveTo(-22, 0); g.lineTo(2, -32); g.lineTo(12, -18); g.fill(); A.star('#ffe27a', -25, 14); }); put(sp[4][1], () => A.hole());
+  put(MABO, () => { stem(24, '#8a6a42', 4); for (const a of [-0.35, -2.8, -1.0, -2.14, -1.57]) leaf(0, -20, a, 22, a === -1.57 ? '#c9ffd9' : '#4fd98a'); A.star('#fff3b0', -38, 7); });
+  function rareGlow(p, t) {                                                          // めずらしい作物は、うしろがやわらかく光る
+    const R = 24 + t.rare * 4, k = 0.6 + (calm ? 0 : Math.sin(time * 2.4 + p.sway) * 0.12), c = g.createRadialGradient(0, -18, 4, 0, -18, R); c.addColorStop(0, 'rgba(255,250,200,' + k.toFixed(2) + ')'); c.addColorStop(1, 'rgba(255,240,160,0)'); g.fillStyle = c; g.beginPath(); g.arc(0, -18, R, 0, 7); g.fill();
+    for (let i = 0; i < t.rare + 1; i++) { const a = (calm ? 0 : time * 0.8) + i * 6.283 / (t.rare + 1); g.save(); g.translate(Math.cos(a) * 22, -18 + Math.sin(a) * 20); A.star('#fff6b8', 0, 4.5); g.restore(); }
+  }
   function drawPlant(p) {
     g.fillStyle = 'rgba(40,22,10,.25)';
     g.beginPath(); g.ellipse(p.x, p.y + 1, 6 + 10 * p.grow, 3 + 2 * p.grow, 0, 0, 7); g.fill();
@@ -416,15 +565,19 @@ body{touch-action:pan-y}
       const s = calm ? 1 : 1 + Math.sin(p.pop * Math.PI) * 0.18;
       g.scale(s, s);
       if (!calm) g.rotate(Math.sin(time * 1.7 + p.sway) * 0.05 + p.hit * 0.25);
+      if (PLANTS[p.kind].rare) rareGlow(p, PLANTS[p.kind]);
       DRAW[p.kind](p);
     }
     g.restore();
   }
   function draw() {
-    g.fillStyle = '#8b5e3c'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#7d5233';
+    g.fillStyle = LANDS[S.land].soil; g.fillRect(0, 0, W, H);
+    g.fillStyle = LANDS[S.land].row;
     for (let y = 18; y < H; y += CELL / 2) g.fillRect(0, y, W, 7);   // 畑のうね
+    if (S.land === 4) for (let i = 0; i < 40; i++) blob((i * 97.3) % W, (i * 61.7) % H, i % 5 ? 1 : 1.8, 'rgba(255,255,255,.5)');      // 宇宙の星
+    if (glow > 0.01) { g.fillStyle = 'rgba(255,196,40,' + (glow * 0.6).toFixed(3) + ')'; g.fillRect(0, 0, W, H); }
     for (const p of plants) drawPlant(p);
+    if (glow > 0.01) { g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(255,190,20,' + (glow * 0.75).toFixed(3) + ')'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
     for (const b of bits) {
       g.save(); g.globalAlpha = Math.max(0, 1 - b.t / 0.6); g.translate(b.x, b.y); g.rotate(b.r + b.t * 9);
       g.fillStyle = b.c; g.fillRect(-b.s, -b.s / 3, b.s * 2, b.s * 0.7); g.restore();
@@ -449,6 +602,7 @@ body{touch-action:pan-y}
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now; time += dt;
+    feverStep(dt);
     const rate = dt / growTime();
     if (dev.auto && playing && !dev.open && W) {              // 自動：畑を行ったり来たりしながら刈る
       dev.t += dt;
@@ -502,15 +656,20 @@ body{touch-action:pan-y}
   }
   devButton('devGive', 'お金 +1万', () => { devUse(); S.coins += 10000; showNumbers(); });
   devButton('devGive', 'お金 +100万', () => { devUse(); S.coins += 1000000; showNumbers(); });
-  devButton('devGive', '全部強化', () => { devUse(); for (const k in SHOP) S[k] = SHOP[k].max; layout(); showShop(); });
+  devButton('devGive', '全部強化', () => { devUse(); for (const k in SHOP) S[k] = SHOP[k].max; for (let i = 1; i < LANDS.length; i++) S.seeds[i] = 4; setBonus(); layout(); showShop(); });
   for (const [id, key] of [['devFast', 'fast'], ['devAuto', 'auto']]) $(id).addEventListener('change', e => { devUse(); dev[key] = e.target.checked; });
+  devButton('devMore', '畑を全部', () => { devUse(); S.open = LANDS.length; showBar(); showNumbers(); });
+  devButton('devMore', 'フィーバー', () => { devUse(); feverStart(); $('dev').close(); });
+  devButton('devMore', '激レアを出す', () => { devUse(); const now = [...LANDS[S.land].sp, MABO]; plants.slice().sort(() => Math.random() - 0.5).slice(0, 6).forEach((p, i) => { p.kind = now[i % 3]; p.hp = 1; p.grow = 1; }); $('dev').close(); });
+  devButton('devMore', 'お金 +1億', () => { devUse(); S.coins += 1e8; showNumbers(); });
+  devButton('devMore', '図鑑を全部', () => { devUse(); PLANTS.forEach((p, i) => { S.got[i] = S.got[i] || 1; }); setBonus(); showBar(); });
   const only = ['全部', ...PLANTS.map(p => p.name)].map((name, i) => devButton('devOnly', name, () => {
     devUse(); dev.only = i - 1; layout(); only.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
   }));
   only[0].setAttribute('aria-pressed', 'true');
   $('devBack').addEventListener('click', () => location.reload());
 
-  layout(); showShop();
+  layout(); showShop(); showBar();
   requestAnimationFrame(frame);
 })();
 </script>
