@@ -428,6 +428,11 @@ body{touch-action:pan-y}
     showShop();
   });
   // ===== 畑をえらぶ・図鑑 =====
+  // 小窓の外がわを押したら閉じる（中から外へ指をずらしただけのときは、閉じない）
+  function closeOutside(d) {
+    const out = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); }; let down = false;
+    d.addEventListener('pointerdown', e => { down = out(e); }); d.addEventListener('click', e => { if (down && out(e)) d.close(); down = false; });
+  }
   const every = PLANTS.length;
   function showBar() { $('toLand').textContent = '畑：' + LANDS[S.land].name; $('toZu').textContent = '図鑑 ' + PLANTS.filter((p, i) => has(i)).length + '/' + every; }
   function goLand(i) { S.land = i; dirty = true; marks = []; bits = []; if (!dev.used) dev.only = -1; layout(); showShop(); showBar(); }
@@ -451,7 +456,7 @@ body{touch-action:pan-y}
     $('zus').replaceChildren(...LANDS.flatMap((l, i) => i < S.open ? part(l.name, kinds(l)) : []), ...part('どの畑にも', [MABO]));
   }
   $('toLand').addEventListener('click', () => { showLands(); $('land').showModal(); }); $('toZu').addEventListener('click', () => { showZu(); $('zu').showModal(); $('zu').scrollTop = 0; });
-  for (const k of ['land', 'zu']) { $(k + 'X').addEventListener('click', () => $(k).close()); $(k).addEventListener('click', e => { if (e.target === $(k)) $(k).close(); }); }
+  for (const k of ['land', 'zu']) { $(k + 'X').addEventListener('click', () => $(k).close()); closeOutside($(k)); }
   function toggle(id, key) {
     const b = $(id);
     const show = () => b.setAttribute('aria-pressed', String(S[key]));

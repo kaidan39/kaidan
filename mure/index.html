@@ -575,7 +575,8 @@ body{touch-action:pan-y}
 
   // ===== メニュー =====
   const box$ = $('box'), panel = $('panel');
-  function show(html, full) { panel.className = full ? 'full' : ''; box$.innerHTML = html; panel.hidden = false; box$.scrollTop = 0; tc.id = null; $('stick').hidden = true; }
+  let outHome = false; panel.addEventListener('click', e => { if (outHome && e.target === panel) home(); });      // 図鑑のときだけ、箱の外を押すと閉じる
+  function show(html, full) { outHome = false; panel.className = full ? 'full' : ''; box$.innerHTML = html; panel.hidden = false; box$.scrollTop = 0; tc.id = null; $('stick').hidden = true; }
   const on = (sel, f) => box$.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => { wake(); f(b); }));
   const tog = (k, n) => '<button class="tog" data-t="' + k + '" aria-pressed="' + S[k] + '">' + n + '</button>', topBar = () => '<div class="top">' + (/github\.io$/.test(location.hostname) ? '<a href="../">← メニュー</a>' : '') + '<b>' + S.coin.toLocaleString('ja-JP') + '</b>' + tog('mus', '音楽') + tog('snd', '音') + tog('vib', '振動') + '</div>';
   const togs = () => on('[data-t]', b => { S[b.dataset.t] = !S[b.dataset.t]; b.setAttribute('aria-pressed', S[b.dataset.t]); save(); if (S[b.dataset.t] && b.dataset.t === 'vib') buzz(40); });
@@ -600,7 +601,7 @@ body{touch-action:pan-y}
   }
   function zukan() {
     const all = STAGES.length * 5, n = Object.keys(S.foe).filter(k => S.foe[k] > 0).length; show('<h2>図鑑　' + n + '／' + all + '</h2><p>これまでにたおした敵：' + S.kills.toLocaleString('ja-JP') + 'ひき</p>' + STAGES.map((s, i) => '<span class="lab">' + (isOpen(i) ? s.name : '？？？') + '</span><div class="zu">' + [0, 1, 2, 3, 4].map(k => { const q = S.foe[i + '-' + k]; return '<div class="' + (q ? '' : 'no') + '"><canvas data-z="' + i + '-' + k + '"></canvas>' + (q ? (k < 4 ? s.foes[k][0] : s.boss[0]) + '<br>' + q.toLocaleString('ja-JP') : '？？？') + '</div>'; }).join('') + '</div>').join('') + '<span class="lab">武器の進化</span><p style="text-align:left">' + Object.values(WEAPONS).map(w => w.name + '＋' + PASSIVES[w.need].name + ' → ' + w.evo).join('<br>') + '</p><button class="go plain" data-b>もどる</button>', true);
-    box$.querySelectorAll('[data-z]').forEach(e => { const [i, k] = e.dataset.z.split('-').map(Number); thumb(e, k < 4 ? STAGES[i].foes[k][1] : STAGES[i].boss[1], k < 4 ? 24 : 30); }); on('[data-b]', home);
+    box$.querySelectorAll('[data-z]').forEach(e => { const [i, k] = e.dataset.z.split('-').map(Number); thumb(e, k < 4 ? STAGES[i].foes[k][1] : STAGES[i].boss[1], k < 4 ? 24 : 30); }); on('[data-b]', home); outHome = true;
   }
   function pause() {
     if (state === 'pause') { back(); return; } if (state !== 'play' || endT) return; state = 'pause'; const mine = [...Object.keys(p.w), ...Object.keys(p.pa)];

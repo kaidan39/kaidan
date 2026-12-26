@@ -1300,6 +1300,12 @@ body{touch-action:pan-y}
     g = ctx; $('book').showModal(); $('book').scrollTop = 0;
   }
   $('bookBtn').addEventListener('click', openBook); $('bookClose').addEventListener('click', () => $('book').close());
+  // 小窓の外がわを押したら閉じる（中から外へ指をずらしただけのときは、閉じない）
+  function closeOutside(d) {
+    const out = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); }; let down = false;
+    d.addEventListener('pointerdown', e => { down = out(e); }); d.addEventListener('click', e => { if (down && out(e)) d.close(); down = false; });
+  }
+  closeOutside($('book')); closeOutside($('aqua'));
 
   // スマホで画面がズームしないようにする（2本指で広げる動き、2回たたき、長押しの虫めがね）
   for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });

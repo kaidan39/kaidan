@@ -557,7 +557,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
     if (t === 'flower') { FLOWERS.forEach((f, i) => { const b = document.createElement('button'), open = i < n; b.style.borderColor = open ? RARE_C[rareOf(i)] : ''; b.disabled = !open; b.innerHTML = open ? '<canvas data-f="' + i + '" data-z="60"></canvas><span>' + f.name + '</span>' : '<i>？</i><span>★' + needStar(i).toLocaleString() + '</span>'; b.onclick = () => showFlower(i); box.append(b); }); paintFlowers(box); }
     else BADGES.forEach(([name, unit, f, goals]) => { const v = f(), k = goals.filter(q => v >= q).length, next = goals[k], d = document.createElement('div'); d.innerHTML = '<b>' + name + '</b><span class="medals" aria-label="' + goals.length + 'こ中' + k + 'こ">' + goals.map((q, i) => '<i class="' + (i < k ? 'm' + Math.min(4, i + 1 + (goals.length === 4 ? 0 : 0)) : '') + '"></i>').join('') + '</span><div class="bar"><div style="width:' + (next ? Math.min(100, v / next * 100) : 100) + '%"></div></div><small>' + (next ? v.toLocaleString() + ' / ' + next.toLocaleString() + ' ' + unit : '全部取りました（' + v.toLocaleString() + ' ' + unit + '）') + '</small>'; box.append(d); });
   }
-  function showFlower(i) { const f = FLOWERS[i], r = rareOf(i); panel('<canvas data-f="' + i + '" data-z="180"></canvas><h2' + (f.name.length > 11 ? ' style="font-size:21px"' : '') + '>' + f.name + '</h2><p><span class="rare" style="background:' + RARE_C[r] + '">' + RARE[r] + '</span></p><p>図鑑 ' + (i + 1) + ' 番<br>' + (f.season === '空想の花' ? '本当にはない、空想の花です。' : '咲く季節：' + f.season) + '</p>', [['とじる', () => { $('panel').hidden = true; }]]); }
+  function showFlower(i) { const f = FLOWERS[i], r = rareOf(i); panel('<canvas data-f="' + i + '" data-z="180"></canvas><h2' + (f.name.length > 11 ? ' style="font-size:21px"' : '') + '>' + f.name + '</h2><p><span class="rare" style="background:' + RARE_C[r] + '">' + RARE[r] + '</span></p><p>図鑑 ' + (i + 1) + ' 番<br>' + (f.season === '空想の花' ? '本当にはない、空想の花です。' : '咲く季節：' + f.season) + '</p>', [['とじる', () => { $('panel').hidden = true; }]]); $('panel').dataset.out = '1'; }
 
   // ===== 画面 =====
   const cv = $('cv'), ctx = cv.getContext('2d');
@@ -589,7 +589,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
     const w = Object.keys(FROM).find(k => FROM[k] === n);
     panel('<h2>ステージ ' + n + (isHard(n) ? '<br>むずかしい面' : '') + '</h2>' + (w ? '<p><b>新しいしかけ：' + NEW[w][0] + '</b><br>' + NEW[w][1] + '</p>' : n === 1 ? '<p>コマをとなりと入れかえて、同じものを3つ以上そろえましょう。</p>' : n === 2 ? '<p>4つそろえるとロケット、T字やL字にそろえると爆弾、5つ並べるとにじの花ができます。となりと入れかえると動きます。</p>' : '') + '<p>' + moves + '手のあいだに、これを全部なくしましょう。</p>', [['はじめる', () => { $('panel').hidden = true; }]], true);
   }
-  function panel(html, buttons, goals) {
+  function panel(html, buttons, goals) { $('panel').dataset.out = '';
     $('box').innerHTML = html; paintFlowers($('box')); if (goals) { const d = document.createElement('div'); d.className = 'goals'; goalChips(d); $('box').append(d); }
     buttons.forEach(([text, f], i) => { const b = document.createElement('button'); b.className = i ? 'go sub' : 'go'; b.textContent = text; b.onclick = () => { wake(); f(); }; $('box').append(b); });
     $('panel').hidden = false; $('box').querySelector('button').focus({ preventScroll: true });
@@ -705,6 +705,13 @@ button:focus-visible,a:focus-visible{outline:3px solid #7b5cff;outline-offset:2p
   for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { from = -1; });
   $('next').onclick = () => { wake(); open(S.top); }; $('pp').onclick = () => { page--; showPage(); }; $('pn').onclick = () => { page++; showPage(); }; $('pp5').onclick = () => { page -= 10; showPage(); }; $('pn5').onclick = () => { page += 10; showPage(); };
   $('toFlower').onclick = $('tab-flower').onclick = () => openBook('flower'); $('toBadge').onclick = $('tab-badge').onclick = () => openBook('badge'); $('bookBack').onclick = home;
+  // 図鑑・バッジの画面で、カードやボタンのない所（まわり・いちばん下の空いた所）を押したら閉じる。花の説明は、箱の外を押したら閉じる
+  document.addEventListener('click', e => {
+    const t = e.target, last = $('bookList').lastElementChild; if (dev.open) return;
+    if (t === $('panel')) { if ($('panel').dataset.out) $('panel').hidden = true; return; }
+    if ($('book').hidden || !$('panel').hidden) return;
+    if ([document.documentElement, document.body, $('app'), $('book'), $('bookSum')].includes(t) || t.matches('header, #name, .space, .tabs') || t === $('bookList') && last && e.clientY > last.getBoundingClientRect().bottom + 8) home();
+  });
   $('quit').onclick = () => { if (over) return; panel('<h2>やめますか？</h2><p>この面は、はじめからになります。</p>', [['つづける', () => { $('panel').hidden = true; }], ['ステージをえらぶ', () => { save(); home(); }]]); };
   $('tShovel').onclick = () => { tool = tool ? '' : 'shovel'; sel = -1; hud(); };
   $('tMix').onclick = () => { if (phase !== 'idle' || over || !S.mix) return; S.mix--; save(); tool = ''; sel = -1; tip = null; mix(G); words.push({ text: 'まぜました', t: 0 }); tone(300, .3, .15, 0, 'sine', 700); hud(); };
