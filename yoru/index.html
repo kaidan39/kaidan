@@ -87,8 +87,10 @@ button:focus-visible,a:focus-visible{outline:3px solid #7fc4b0;outline-offset:2p
 {
   // ===== 調整しやすい数字（速さは1秒に進むマス） =====
   const LAST = 7, KEY = 'yoru-save', KEY_BEST = 'yoru-night';
-  const CREEP = 1.25, WALK = 2.35, RUN = 4, STAMINA = 4.2, BATTERY = 150;     // しのび足・歩く・走る／走れる秒数／電池の秒数
+  const CREEP = 1.25, WALK = 2.35, RUN = 4, STAMINA = 8, BATTERY = 150;     // しのび足・歩く・走る／走れる秒数／電池の秒数
   const NOISE = { creep: .9, walk: 3.4, run: 8.5 };                            // 音が届く広さ（マス）
+  const SHADE = { walk: 1.4, look: 1.8, chase: 2.85, grow: .7, eye: 1.4, near: 3.3 };      // かげの先生：見回り・さがす・追いかける速さ、夜ごとの速くなり方（ほかの相手とくらべて何倍か）、見つける早さ（遠く・近く）
+  const AGAIN = 2;                                                              // 1つの夜で、カギを持ったままやり直せる回数
   // 夜ごとの、カギの数と相手（0＝かげ、1＝うつむく子、2＝きく者）
   const NIGHTS = [[3, [0]], [3, [0, 0]], [4, [0, 1]], [4, [0, 0, 1]], [5, [0, 2]], [5, [0, 1, 2]], [6, [0, 0, 1, 2]]];
   const MEMO = [
@@ -191,10 +193,10 @@ button:focus-visible,a:focus-visible{outline:3px solid #7fc4b0;outline-offset:2p
   };
 
   // ===== ゲームの状態 =====
-  let M = null, P = null, E = [], night = 1, mode = 'home', time = 0, keysLeft = 0, seenMap = null, waves = [], texts = [], ghost = null, director = 0, heart = 0, threat = 0, dim = 0, shake = 0, jump = null, mapBig = false, memoGot = false, tries = 0;
+  let M = null, P = null, E = [], night = 1, mode = 'home', time = 0, keysLeft = 0, seenMap = null, waves = [], texts = [], ghost = null, director = 0, heart = 0, threat = 0, dim = 0, shake = 0, jump = null, mapBig = false, memoGot = false, tries = 0, again = 0;      // again＝カギを持ったまま、やり直せる残りの回数
   const IN = { x: 0, y: 0, m: 0 };                              // 入力の向きと強さ（0〜1）
   function start(n, seed) {
-    if (n !== night) tries = 0; night = n; let q = seed || Math.floor(Math.random() * 1e9); do M = school(n, q++); while (!M.ok);
+    if (n !== night) tries = 0; night = n; again = AGAIN; let q = seed || Math.floor(Math.random() * 1e9); do M = school(n, q++); while (!M.ok);
     P = { x: M.start.x, y: M.start.y, a: -Math.PI / 2, st: 1, bat: 1, light: true, hid: -1, hidSeen: false, noise: 0, step: 0, walk: 'still', tired: false };
     const kinds = n <= LAST ? NIGHTS[n - 1][1] : [0, 0, 1, 2, n % 2 ? 0 : 2], up = Math.min(.35, n * .035 + Math.max(0, n - LAST) * .02) - Math.min(.6, tries * .12);   // つかまるたびに、相手が少しおそくなる
     E = kinds.map(k => { const i = M.far[Math.floor(Math.random() * M.far.length)]; return { k, x: i % M.W + .5, y: Math.floor(i / M.W) + .5, a: 0, s: 'walk', up, goal: -1, f: null, ft: -1, seen: -9, notice: 0, wait: 0, step: 0, lit: 0, met: false, tries: 0 }; });
@@ -230,14 +232,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #7fc4b0;outline-offset:2p
       else { if (e.goal < 0) e.goal = wander(e); sp = 1.45; if (e.wait > 0) { e.wait -= dt; sp = 0; } else if (walkTo(e, e.goal, sp, dt)) { e.goal = -1; e.wait = 1.5; } }
     } else {                                                   // かげ：目で見て追う
       const far = P.light && P.bat > 0 ? 8.5 : P.walk === 'creep' || P.walk === 'still' ? 2.7 : 4.6, ok = !hid && los && d < far && (d < 1.9 || Math.abs(turn(e.a, Math.atan2(P.y - e.y, P.x - e.x))) < 1.6);
-      if (ok) { e.notice += dt * (d < 4 ? 4 : 1.7); if (e.notice >= 1) { if (e.s !== 'chase') { sfx.notice(side(e)); buzz([60, 40, 60]); say(e.met ? '見つかりました。' : '見つかりました。見えない所まで逃げて、かくれてください。'); e.met = true; } e.s = 'chase'; e.seen = time; } } else e.notice = Math.max(0, e.notice - dt * .6);
+      if (ok) { e.notice += dt * (d < 4 ? SHADE.near : SHADE.eye); if (e.notice >= 1) { if (e.s !== 'chase') { sfx.notice(side(e)); buzz([60, 40, 60]); say(e.met ? '見つかりました。' : '見つかりました。見えない所まで逃げて、かくれてください。'); e.met = true; } e.s = 'chase'; e.seen = time; } } else e.notice = Math.max(0, e.notice - dt * .6);
       if (e.s === 'chase') {
-        sp = 3.2 + e.up; if (time - e.seen < 1.1 && !hid) e.goal = near(P.x, P.y);
+        sp = SHADE.chase + e.up * SHADE.grow; if (time - e.seen < 1.1 && !hid) e.goal = near(P.x, P.y);
         if (hid && P.hidSeen) { const l = P.hid; if (Math.hypot(l % M.W + .5 - e.x, Math.floor(l / M.W) + .5 - e.y) < 1.5) { caught(e); return; } e.goal = near(P.ox, P.oy); }
         if (ok && d < 1.3) direct(e, sp, dt); else if (walkTo(e, e.goal, sp, dt) && time - e.seen > .8) { e.s = 'look'; e.tries = 3; e.wait = 1.2; }
       } else if (e.s === 'look') {
-        sp = 2; if (e.wait > 0) { e.wait -= dt; e.a += dt * 1.8; sp = 0; } else if (e.goal < 0 || walkTo(e, e.goal, sp, dt)) { if (e.tries-- <= 0) { e.s = 'walk'; e.goal = -1; } else { const l = M.free.filter(i => Math.hypot(i % M.W + .5 - e.x, Math.floor(i / M.W) + .5 - e.y) < 5); e.goal = l[Math.floor(Math.random() * l.length)]; e.wait = .9; if (hid && d < 4) sfx.breath(side(e)); } }
-      } else { if (e.goal < 0) e.goal = wander(e); sp = 1.5 + e.up; if (e.wait > 0) { e.wait -= dt; sp = 0; } else if (walkTo(e, e.goal, sp, dt)) { e.goal = -1; e.wait = Math.random() * 1.6; } }
+        sp = SHADE.look; if (e.wait > 0) { e.wait -= dt; e.a += dt * 1.8; sp = 0; } else if (e.goal < 0 || walkTo(e, e.goal, sp, dt)) { if (e.tries-- <= 0) { e.s = 'walk'; e.goal = -1; } else { const l = M.free.filter(i => Math.hypot(i % M.W + .5 - e.x, Math.floor(i / M.W) + .5 - e.y) < 5); e.goal = l[Math.floor(Math.random() * l.length)]; e.wait = .9; if (hid && d < 4) sfx.breath(side(e)); } }
+      } else { if (e.goal < 0) e.goal = wander(e); sp = SHADE.walk + e.up * SHADE.grow; if (e.wait > 0) { e.wait -= dt; sp = 0; } else if (walkTo(e, e.goal, sp, dt)) { e.goal = -1; e.wait = Math.random() * 1.6; } }
     }
     if (sp && (e.step -= dt * sp) <= 0) { e.step = e.k === 2 ? .9 : 1.05; const v = Math.max(0, 1 - d / 11); if (e.k !== 1) sfx.step(v * v * (e.k === 2 ? .6 : .5), side(e), true); }
     if (!hid && d < .62) caught(e);
@@ -275,7 +277,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #7fc4b0;outline-offset:2p
     if (mode !== 'play') return; time += dt; if (dev.auto) autoMove();
     // 自分
     let sp = 0; const m = P.hid >= 0 ? 0 : IN.m; P.walk = m < .12 ? 'still' : m < .52 ? 'creep' : m > .93 && !P.tired ? 'run' : 'walk'; if (P.walk !== 'still') sp = P.walk === 'creep' ? CREEP : P.walk === 'run' ? RUN : WALK;
-    if (P.walk === 'run') { P.st -= dt / STAMINA; if (P.st <= 0) { P.st = 0; P.tired = true; sfx.breath(0); } } else { P.st = Math.min(1, P.st + dt / (P.walk === 'walk' ? 9 : 5)); if (P.st > .35) P.tired = false; }
+    if (P.walk === 'run') { P.st -= dt / STAMINA; if (P.st <= 0) { P.st = 0; P.tired = true; sfx.breath(0); } } else { P.st = Math.min(1, P.st + dt / (P.walk === 'walk' ? 5.5 : 3)); if (P.st > .35) P.tired = false; }
     if (IN.m > .05 && P.hid < 0 && !(dev.auto && IN.m < .02)) P.a += turn(P.a, Math.atan2(IN.y, IN.x)) * Math.min(1, dt * 9);
     if (sp) { slide(M, P, IN.x * sp * dt, IN.y * sp * dt, .27); if ((P.step -= dt * sp) <= 0) { P.step = P.walk === 'run' ? 1.25 : .95; const r = NOISE[P.walk]; P.noise = Math.max(P.noise, r); sfx.step(P.walk === 'creep' ? .03 : P.walk === 'run' ? .26 : .12, 0); noise(P.x, P.y, r); } }
     P.noise = Math.max(0, P.noise - dt * (P.walk === 'still' || P.walk === 'creep' ? 9 : 4)); if (P.light && P.bat > 0 && P.hid < 0) { P.bat = Math.max(0, P.bat - dt / BATTERY); if (!P.bat) { P.light = false; $('bLight').setAttribute('aria-pressed', 'false'); say('電池が切れました。'); tone(300, .4, .1, 0, 'sine', 80); } }
@@ -403,9 +405,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #7fc4b0;outline-offset:2p
   function brief(n) {                                          // 夜の始まりの説明
     if (!S.seen) { panel('<h2>はじめる前に</h2><p>このゲームには、怖い表現と急な音があります。つかまると、顔が大きく映ります。</p><p>苦手な方は「びっくり演出なし」を選んでください。あとから変えられます。</p>', [['そのまま遊ぶ', () => { S.scare = true; S.seen = true; save(); brief(n); }], ['びっくり演出なしで遊ぶ', () => { S.scare = false; S.seen = true; save(); brief(n); }, 'sub']]); return; }
     const kinds = n <= LAST ? NIGHTS[n - 1][1] : [0, 1, 2], fresh = kinds.filter((k, i) => kinds.indexOf(k) === i && !NIGHTS.slice(0, n - 1).some(q => q[1].includes(k))), keys = n <= LAST ? NIGHTS[n - 1][0] : 6;
-    panel('<h2>' + (n > LAST ? '終わらない夜 ' + (n - LAST) : '第' + n + '夜') + '</h2><p>カギを' + keys + '本集めて、昇降口から外へ出ましょう。</p>' + (n === 1 ? '<ul><li><b>歩く</b>：画面をなぞる（少しでしのび足、大きくで走る）</li><li><b>ライト</b>：遠くまで見えるが、見つかりやすい。電池が減る</li><li><b>かくれる</b>：青いロッカーのそばで押す</li><li><b>地図</b>：見た所が残る。タップで大きくなる</li></ul><p class="small">パソコン：矢印かWASDで歩く、Shiftで走る、Cでしのび足、Fでライト、スペースでかくれる、Mで地図</p>' : '') + fresh.map(k => '<p class="rule"><b>' + RULE[k][0] + '</b><br>' + RULE[k][1] + '</p>').join(''), [['校舎に入る', () => start(n)], ['もどる', home, 'sub']]);
+    panel('<h2>' + (n > LAST ? '終わらない夜 ' + (n - LAST) : '第' + n + '夜') + '</h2><p>カギを' + keys + '本集めて、昇降口から外へ出ましょう。つかまっても、' + AGAIN + '回まではカギを持ったまま続けられます。</p>' + (n === 1 ? '<ul><li><b>歩く</b>：画面をなぞる（少しでしのび足、大きくで走る）</li><li><b>ライト</b>：遠くまで見えるが、見つかりやすい。電池が減る</li><li><b>かくれる</b>：青いロッカーのそばで押す</li><li><b>地図</b>：見た所が残る。タップで大きくなる</li></ul><p class="small">パソコン：矢印かWASDで歩く、Shiftで走る、Cでしのび足、Fでライト、スペースでかくれる、Mで地図</p>' : '') + fresh.map(k => '<p class="rule"><b>' + RULE[k][0] + '</b><br>' + RULE[k][1] + '</p>').join(''), [['校舎に入る', () => start(n)], ['もどる', home, 'sub']]);
   }
-  function lose() { mode = 'over'; panel('<h2>つかまりました</h2><p>「41番」<br>……返事をしてしまった気がします。</p><p class="small">' + ['見つかっていないときにロッカーに入れば、かげの先生には気づかれません。', 'うつむく子は、ライトを向けて3秒ほど照らすと消えます。', 'きく者の近くでは、しのび足なら気づかれにくいです。'][jump.k] + '</p>', [['もう一度', () => start(night)], ['やめる', home, 'sub']]); }
+  function comeBack() {                                         // カギを持ったまま、昇降口からやり直す。相手は遠くへ離して、少しおそくする
+    again--; Object.assign(P, { x: M.start.x, y: M.start.y, a: -Math.PI / 2, st: 1, bat: Math.max(P.bat, .4), hid: -1, hidSeen: false, noise: 0, step: 0, walk: 'still', tired: false });
+    for (const e of E) { away(e); Object.assign(e, { s: 'walk', up: Math.max(-.6, e.up - .12), f: null, ft: -1, next: undefined, from: -1, seen: -9, notice: 0, wait: 0, lit: 0, tries: 0 }); }
+    waves = []; texts = []; ghost = null; jump = null; threat = 0; heart = 1; dim = 0; shake = 0; director = 16; mode = 'play'; $('cover').hidden = true; $('hud').hidden = false; say(keysLeft ? 'カギは持ったままです。あと' + keysLeft + '本です。' : 'カギはそろっています。外へ出ましょう。', 4);
+  }
+  function lose() { mode = 'over'; panel('<h2>つかまりました</h2><p>「41番」<br>……返事をしてしまった気がします。</p><p class="small">' + ['見つかっていないときにロッカーに入れば、かげの先生には気づかれません。', 'うつむく子は、ライトを向けて3秒ほど照らすと消えます。', 'きく者の近くでは、しのび足なら気づかれにくいです。'][jump.k] + '</p>', again > 0 ? [['カギを持ったまま続ける（あと' + again + '回）', comeBack], ['やめる', home, 'sub']] : [['この夜を最初から', () => start(night)], ['やめる', home, 'sub']]); }
   function win() {
     mode = 'over'; tries = 0; const t = Math.floor(time / 60) + '分' + String(Math.floor(time % 60)).padStart(2, '0') + '秒', n = night; if (n > LAST) S.best = Math.max(S.best, n - LAST); else S.top = Math.max(S.top, n + 1); save(); sfx.door(.6, 0); tone(262, 1.6, .1, 0, 'sine'); tone(330, 1.8, .08, 0, 'sine', 0, .3); buzz(60);
     panel('<h2>' + (n > LAST ? '終わらない夜 ' + (n - LAST) : '第' + n + '夜') + ' 脱出</h2><p>かかった時間　' + t + '</p>' + (n === LAST ? '<p class="note">校門を出ると、朝だった。<br>ふり返ると、教室の窓に人が並んでいる。40人。<br><br>「41番」と呼ぶ声がした。<br>あなたは、返事をしなかった。<br><br>明日の夜も、出席はとられる。</p>' : n < LAST && !memoGot && !S.memo.includes(String(n)) ? '<p class="small">この夜の日誌は、まだ見つけていません。</p>' : ''), [[n === LAST ? '終わらない夜へ' : '次の夜へ', () => brief(n + 1)], ['やめる', home, 'sub']]);
