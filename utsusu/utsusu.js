@@ -11,7 +11,7 @@ window.Utsusu = (() => {
   const keep = (o, a, ...ks) => { for (const k of ks) if (a[k] !== undefined) o[k] = a[k]; return o; };        // 今のほうを残す項目（えらんでいるキャラなど）
   const each = (a, b, f) => { const o = { ...a }; for (const k in b || {}) if (!bad(k)) o[k] = a && a[k] !== undefined ? f(a[k], b[k]) : b[k]; return o; };
   const RULE = {
-    'sora-kaidan-best': 0, 'iro-wake-best': 0, 'zakuzaku-count': 0, 'shinkai-kinds': 0, 'hana-stage': 0, 'doko-stage': 0, 'kart-win': 0, 'mure-stage': 0, 'yoru-night': 0,                              // 0＝数（大きいほう）
+    'sora-kaidan-best': 0, 'sora-kaidan-skin-on': 0, 'iro-wake-best': 0, 'zakuzaku-count': 0, 'shinkai-kinds': 0, 'hana-stage': 0, 'doko-stage': 0, 'kart-win': 0, 'mure-stage': 0, 'yoru-night': 0,                              // 0＝数（大きいほう）
     'sora-kaidan-total': mix, 'sora-kaidan-skins': mix, 'zakuzaku-save': mix, 'shinkai-save': mix, 'doko-save': mix,
     'korokoro-save': (a, b) => { const o = mix(a, b), s = r => r ? (r.world || 0) * 28 + Math.log10(r.R || 1e-9) : -1e9; o.run = s(a.run) >= s(b.run) ? a.run || null : b.run; return o; },
     'hana-save': (a, b) => keep(mix(a, b), a, 'miss'),
@@ -47,11 +47,11 @@ window.Utsusu = (() => {
     const was = {}, set = (k, v) => { if (!(k in was)) was[k] = get(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); };
     try {
       set('rank-moved', String(Date.now()));                     // ほかで開いたままのゲームが、古い記録で上書きしないための印
-      for (const k in RULE) { if (d[k] === undefined) continue; const a = read(k), v = a === undefined ? d[k] : RULE[k] === 0 ? max(a, d[k]) : RULE[k](a, d[k]); set(k, typeof v === 'object' ? JSON.stringify(v) : String(v)); }
+      for (const k in RULE) { if (d[k] === undefined) continue; const a = read(k), v = a === undefined ? d[k] : k === 'sora-kaidan-skin-on' ? a || d[k] : RULE[k] === 0 ? max(a, d[k]) : RULE[k](a, d[k]); set(k, typeof v === 'object' ? JSON.stringify(v) : String(v)); }
       if (read('korokoro-save') && num(read('korokoro-save').best) && window.Rank) set('korokoro-best', Rank.text({ fmt: 'size' }, read('korokoro-save').best));
       const st = read('rank-stat') || {}; st.base = {}; for (const g in TOTAL) st.base[g] = TOTAL[g](); set('rank-stat', JSON.stringify(st));                       // 写して増えた分を、今週遊んだ分に数えないため
       const old = get('rank-id'); if (d.id && d.id !== old) { if (get('rank-name') && old) set('rank-old', JSON.stringify([...new Set([...(read2('rank-old') || []), old])])); set('rank-id', d.id); set('rank-name', d.name); }
-      for (const k of ['rank-sent', 'rank-tsent']) set(k, null); set('rank-told', '1'); return true;
+      for (const k of ['rank-sent', 'rank-tsent', 'rank-ssent']) set(k, null); set('rank-told', '1'); return true;
     } catch (e) { for (const k in was) try { if (was[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, was[k]); } catch (x) {} return false; }
   }
   const read2 = k => { try { return JSON.parse(get(k)); } catch (e) { return null; } };

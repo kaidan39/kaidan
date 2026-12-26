@@ -20,7 +20,7 @@ window.Rank = (() => {
     'kart-save': () => { const r = obj('kart-save').rec || {}, o = {}; for (const i in r) if (r[i] && r[i].t) o['kart-' + i] = Math.round(r[i].t * 100) / 100; return o; },
     'mure-save': () => { const m = obj('mure-save').most || {}, o = {}; for (const i in m) o['mure-' + i] = m[i]; return o; }
   };
-  const WATCH = new Set([...Object.keys(READ), 'shinkai-save', 'zakuzaku-save', 'hana-save']);   // 保存されたら調べる場所（称号と、今週の数のため）
+  const WATCH = new Set([...Object.keys(READ), 'shinkai-save', 'zakuzaku-save', 'hana-save', 'sora-kaidan-skin-on']);   // 保存されたら調べる場所（称号・今週の数・スキンのため）
   const read = keys => { const o = {}; for (const k of keys || Object.keys(READ)) { if (!READ[k]) continue; let r = {}; try { r = READ[k](); } catch (e) {} for (const b in r) if (typeof r[b] === 'number' && isFinite(r[b]) && r[b] !== 0) o[b] = r[b]; } return o; };
 
   // 記録の見せ方
@@ -67,16 +67,19 @@ window.Rank = (() => {
   // ---- 称号（titles.js は、使うときに読みこむ） ----
   let tl = null; const titles = () => window.Titles ? Promise.resolve(window.Titles) : tl || (tl = new Promise((ok, ng) => { const e = document.createElement('script'); e.src = BASE + 'titles.js'; e.onload = () => ok(window.Titles); e.onerror = () => { tl = null; e.remove(); ng(new Error('titles')); }; document.head.append(e); }));
 
-  // ---- 記録・今週の記録・えらんだ称号を、まとめて送る ----
+  // 空の階段で着ているスキンの番号（0＝いつもの子）。順位表の名前の横に絵を出す
+  const skin = () => { const n = num('sora-kaidan-skin-on'); return Number.isInteger(n) && n > 0 && n < 100 && obj('sora-kaidan-skins')[n] ? n : 0; };
+
+  // ---- 記録・今週の記録・えらんだ称号・スキンを、まとめて送る ----
   async function pack(all) {
     const c = await load(), now = read(), o = { r: all ? now : await changed(now), w: weekNo(), k: {}, t: {} }; grow(); const wk = week();
     if (wk.w >= START) for (const g in wk.v) if (all || wk.v[g] !== wk.sent[g]) o.k[g] = wk.v[g];
     try { const T = await titles(), list = T.all().list, sent = obj('rank-tsent'); for (const g of (c.weeks || []).map(q => q.id)) { const t = T.shown(g, list); if (t && (all || sent[g] !== t.id)) o.t[g] = t.id; } } catch (e) {}
-    return o;
+    if (skin() !== num('rank-ssent')) o.s = skin(); return o;
   }
-  const size0 = o => Object.keys(o).length, some = o => size0(o.r) + size0(o.k) + size0(o.t) > 0;
+  const size0 = o => Object.keys(o).length, some = o => size0(o.r) + size0(o.k) + size0(o.t) > 0 || o.s !== undefined;
   async function send(o, n) {
-    const r = await call({ a: 'put', id: id(), name: n || name(), r: o.r, w: o.w, k: o.k, t: o.t }); if (!r.ok) return r; done(o.r);
+    const r = await call({ a: 'put', id: id(), name: n || name(), r: o.r, w: o.w, k: o.k, t: o.t, s: o.s }); if (!r.ok) return r; done(o.r); if (typeof r.skin === 'number') put('rank-ssent', String(r.skin));
     for (const i of Array.isArray(obj('rank-old')) ? obj('rank-old') : []) try { if ((await call({ a: 'bye', id: i })).ok) save('rank-old', obj('rank-old').filter(q => q !== i)); } catch (e) {}      // 「記録をうつす」で1人にまとめた人の、前の名前を消す
     if (r.week) { const wk = week(); if (wk.w === o.w) { Object.assign(wk.sent, o.k); save('rank-week', wk); } save('rank-tsent', Object.assign(obj('rank-tsent'), o.t)); if (Object.keys(r.week).length) { const st = obj('rank-stat'), w = st.wk || (st.wk = []); if (!w.includes(o.w)) { w.push(o.w); st.wk = w.slice(-60); save('rank-stat', st); } } } return r;
   }
@@ -128,5 +131,5 @@ window.Rank = (() => {
     if (off) { const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', '今後出さない'); x.style.cssText = 'flex:none;width:40px;height:44px;border:0;background:none;color:#fff;font-size:20px;cursor:pointer'; x.onclick = () => { put('rank-off', '1'); d.remove(); }; d.append(x); }
     for (const n of ['pointerdown', 'click', 'touchstart']) d.addEventListener(n, e => e.stopPropagation()); document.body.append(d); setTimeout(() => { d.remove(); next(); }, off ? 9000 : 6000);
   }
-  return { get, put, obj, save, read, text, load, call, name, id, play, flag, pick, pack, send, some, titles, weekNo, monday, START };
+  return { get, put, obj, save, read, text, load, call, name, id, play, flag, pick, pack, send, some, titles, skin, weekNo, monday, START };
 })();
