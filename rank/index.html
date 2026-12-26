@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ミニゲームのランキング</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f1ea,#141c26);--ink:light-dark(#1d2630,#f1ebe2);--soft:light-dark(#685d52,#bdb4a8);--card:light-dark(#ffffff,#1e2935);--line:light-dark(#e6dccf,#2f3d4c);--me:light-dark(#fff0c2,#4a3d17);--go:#8f4a12}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:500 16px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif;display:flex;flex-direction:column;align-items:center;padding:16px 16px 40px}
+main{width:100%;max-width:560px;display:flex;flex-direction:column;gap:14px}
+.back{color:inherit;font-weight:800;font-size:14px;text-decoration:none;padding:10px 0;align-self:flex-start}
+h1{margin:0;font-size:clamp(28px,7vw,38px);line-height:1.1;font-weight:800}
+button,select,input{font:inherit;color:inherit}
+.card{border:2px solid var(--line);border-radius:18px;background:var(--card);padding:14px 16px}
+.card p{margin:4px 0 10px;font-size:14px;color:var(--soft)}
+.card label{font-weight:800}
+.row{display:flex;gap:8px;margin-top:6px}
+input{flex:1;min-height:48px;padding:6px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:17px}
+.btn{min-height:48px;padding:6px 18px;border:0;border-radius:12px;background:var(--go);color:#fff;font-weight:800;cursor:pointer;white-space:nowrap}
+.btn:disabled{opacity:.55}
+.link{min-height:44px;padding:0 4px;border:0;background:none;color:var(--soft);font-size:14px;font-weight:800;text-decoration:underline;cursor:pointer}
+.who{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;font-weight:800}
+.who b{font-size:20px;flex:1}
+#say{margin:8px 0 0;color:var(--ink);font-weight:800}
+#say:empty{display:none}
+select{width:100%;min-height:50px;padding:6px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-weight:800;font-size:17px}
+.pick{display:grid;gap:8px}
+.pick label{font-size:14px;font-weight:800;color:var(--soft);display:grid;gap:2px}
+.mine{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:12px;background:var(--me);font-weight:800}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;min-height:46px;padding:6px 8px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+li:first-child{border-top:0}
+li i{font-style:normal;font-weight:800;text-align:center;font-size:17px}
+li.p1 i,li.p2 i,li.p3 i{border-radius:99px;color:#1d2630;line-height:32px}
+li.p1 i{background:#ffd23c}li.p2 i{background:#cfd6de}li.p3 i{background:#eab07a}
+li span{overflow-wrap:anywhere}
+li b{font-weight:800;white-space:nowrap}
+li.me{background:var(--me);border-radius:10px}
+.note{color:var(--soft);text-align:center;padding:18px 6px;margin:0}
+:focus-visible{outline:3px solid #7b5cff;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../">← メニュー</a>
+  <h1>ランキング</h1>
+  <section class="card">
+    <div class="who" id="who" hidden><b id="nick"></b><button class="link" id="edit" type="button">名前を変える</button><button class="link" id="bye" type="button">抜ける</button></div>
+    <form id="form" hidden>
+      <label for="name">ランキングに出す名前（10文字まで）</label>
+      <p>だれでも見られます。本名・学校名・連絡先は書かないでください。送るのは、この名前とゲームの記録だけです。</p>
+      <div class="row"><input id="name" maxlength="10" autocomplete="off" spellcheck="false"><button class="btn" id="ok" type="submit">決める</button></div>
+    </form>
+    <p id="say" role="status"></p>
+  </section>
+  <section class="pick"><label>ゲーム<select id="game"></select></label><label id="kindL">種目<select id="kind"></select></label></section>
+  <section class="card"><div class="mine" id="mine" hidden></div><ol id="list"></ol><p class="note" id="note" role="status">読みこんでいます……</p></section>
+</main>
+<script src="../rank.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id), WHY = { length: '名前は、1〜10文字にしてください。', word: 'その名前は使えません。別の名前にしてください。', same: 'その名前は、ほかの人が使っています。' };
+  let conf = null, data = null, board = null;
+  const say = t => { $('say').textContent = t; };
+  function me(edit) { const n = Rank.name(); $('who').hidden = !n || edit; $('form').hidden = !!n && !edit; $('nick').textContent = n; $('name').value = n; if (edit) $('name').focus(); }
+  function pick(id) {
+    board = conf.boards.find(b => b.id === id) || conf.boards[0]; const mine = conf.boards.filter(b => b.game === board.game); $('game').value = board.game;
+    $('kind').replaceChildren(...mine.map(b => new Option(b.name, b.id))); $('kind').value = board.id; $('kindL').hidden = mine.length < 2; history.replaceState(null, '', '#' + board.id); draw();
+  }
+  function draw() {
+    const d = data && data[board.id], list = $('list'); list.replaceChildren(); $('mine').hidden = true; if (!data) return;
+    if (!d || !d.top.length) { $('note').textContent = 'まだ記録がありません。1番乗りをねらいましょう！'; $('note').hidden = false; return; }
+    $('note').hidden = true; if (d.me) { $('mine').hidden = false; $('mine').replaceChildren(Object.assign(document.createElement('span'), { textContent: 'あなたは ' + d.me[0] + '位（' + d.n + '人中）' }), Object.assign(document.createElement('span'), { textContent: Rank.text(board, d.me[1]) })); }
+    for (const [p, n, v, own] of d.top) { const li = document.createElement('li'), a = document.createElement('i'), s = document.createElement('span'), b = document.createElement('b'); a.textContent = p; s.textContent = n; b.textContent = Rank.text(board, v); li.className = (p < 4 ? 'p' + p : '') + (own ? ' me' : ''); li.append(a, s, b); list.append(li); }
+  }
+  async function top() { const r = await Rank.call({ a: 'top', id: Rank.id() }); if (!r.ok) throw new Error(r.error); data = r.boards; draw(); }
+  const wait = ms => new Promise(f => setTimeout(f, ms));
+  async function send(n, all) {                                  // 記録を送る。続けて送りすぎたときは、少し待ってもう一度
+    const now = Rank.read(), r0 = all ? now : await Rank.changed(now); if (!all && !Object.keys(r0).length) return { ok: true }; let r; for (let i = 0; i < 3; i++) { r = await Rank.call({ a: 'put', id: Rank.id(), name: n, r: r0 }); if (r.error !== 'busy') break; await wait(2500); } if (r.ok) Rank.done(r0); return r;
+  }
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault(); const n = $('name').value.trim(); if (!n) { say(WHY.length); return; } $('ok').disabled = true; say('送っています……');
+    try { const r = await send(n, true); if (r.ok) { Rank.put('rank-name', r.name); me(); say('登録しました。これからは、記録が良くなると自動で送ります。'); await top(); } else say(r.error === 'name' ? WHY[r.why] : 'こみ合っています。少し待ってから、もう一度押してください。'); }
+    catch (err) { say('送れませんでした。電波の良い所で、もう一度押してください。'); } $('ok').disabled = false;
+  });
+  $('edit').addEventListener('click', () => { say(''); me(true); });
+  $('bye').addEventListener('click', async () => {
+    if (!confirm('ランキングから、あなたの名前と記録を全部消します。よいですか？（ゲームの中の記録は残ります）')) return; say('消しています……');
+    try { const r = await Rank.call({ a: 'bye', id: Rank.id() }); if (!r.ok) throw 0; for (const k of ['rank-name', 'rank-sent', 'rank-id']) localStorage.removeItem(k); me(); say('ランキングから抜けました。'); await top(); } catch (err) { say('消せませんでした。少し待ってから、もう一度押してください。'); }
+  });
+  $('game').addEventListener('change', () => pick(conf.boards.find(b => b.game === $('game').value).id)); $('kind').addEventListener('change', () => pick($('kind').value));
+  (async () => {
+    try {
+      conf = await Rank.load(); $('game').replaceChildren(...[...new Set(conf.boards.map(b => b.game))].map(g => new Option(g))); pick(location.hash.slice(1)); if (!conf.api) { $('note').textContent = 'ランキングは準備中です。'; $('note').hidden = false; return; } me();
+      if (Rank.name()) { const r = await send(Rank.name()).catch(() => null); if (r && r.error === 'name') { me(true); say(WHY[r.why]); } } await top();
+    } catch (e) { $('note').textContent = '読みこめませんでした。少し待ってから、開き直してください。'; $('note').hidden = false; }
+  })();
+}
+</script>
+</body>
+</html>

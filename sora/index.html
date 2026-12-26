@@ -57,6 +57,7 @@ kbd{display:inline-block;min-width:1.8em;padding:1px 6px;border-radius:6px;backg
 @media (prefers-reduced-motion:reduce){.pad button:active{transform:none}}
 /* スマホで画面がズームしないようにする */
 body{touch-action:pan-y;-webkit-touch-callout:none}
+#stage .total{font-weight:800}
 header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
 #dev,#dev *{touch-action:pan-y}
 </style>
@@ -80,12 +81,14 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
     <h2>階段をのぼろう</h2>
     <p>次の段がある方向のキーを押して進みます。<br>のぼるほど、考えられる時間が短くなります。</p>
     <p class="keys"><kbd>←</kbd> <kbd>→</kbd> キー、または下のボタン<br>スマホは画面の左右をタップしても進めます</p>
+    <p class="total" hidden></p>
     <button class="go" id="startBtn" type="button">はじめる</button>
   </div>
   <div class="overlay" id="over" hidden>
     <h2 id="overTitle">落ちてしまいました</h2>
     <div class="big"><span id="overScore">0</span><small>段</small></div>
     <p id="overBest"></p>
+    <p class="total" hidden></p>
     <button class="go" id="againBtn" type="button">もう一度</button>
     <p class="keys"><kbd>スペース</kbd> キーでも始められます</p>
   </div>
@@ -135,6 +138,11 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
   // ---- ゲームの状態 ----
   let best = 0;
   try { best = Number(localStorage.getItem(KEY)) || 0; } catch (e) {}
+  // 累計：これまでに合わせて何段のぼったか、何回遊んだか
+  const KEY_TOTAL = 'sora-kaidan-total', total = { steps: best, plays: best > 0 ? 1 : 0 };
+  try { const o = JSON.parse(localStorage.getItem(KEY_TOTAL)); if (o && o.steps >= 0 && o.plays >= 0) { total.steps = o.steps; total.plays = o.plays; } } catch (e) {}
+  function showTotal() { document.querySelectorAll('.total').forEach(e => { e.hidden = !total.plays; e.textContent = '累計 ' + total.steps.toLocaleString('ja-JP') + ' 段・' + total.plays.toLocaleString('ja-JP') + ' 回'; }); }
+  showTotal();
   let state = 'ready';          // ready / play / over
   let steps = [0];              // 各段の位置（左右の列）
   let pos = 0;                  // 今いる段
@@ -216,6 +224,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
       best = pos;
       try { localStorage.setItem(KEY, String(best)); } catch (e) {}
     }
+    if (!dev.used) { total.steps += pos; total.plays++; try { localStorage.setItem(KEY_TOTAL, JSON.stringify(total)); } catch (e) {} showTotal(); }
     showScore();
     $('overTitle').textContent = dir === 0 ? '時間切れです' : '落ちてしまいました';
     $('overScore').textContent = pos;
@@ -1007,5 +1016,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
   window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 }
 </script>
+<!-- ランキングの共通の部品 -->
+<script src="../rank.js"></script>
 </body>
 </html>

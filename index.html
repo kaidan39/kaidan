@@ -22,8 +22,11 @@ a.game:focus-visible{outline:3px solid #7b5cff;outline-offset:3px}
 .icon{width:88px;height:88px;border-radius:18px;display:block}
 h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
 .desc{margin:4px 0 6px;font-size:15px;color:var(--soft)}
-.best{font-size:14px;font-weight:800}
+.best{font-size:14px;font-weight:800;display:block}
 .best b{font-size:18px;font-variant-numeric:tabular-nums}
+.rank{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 16px;border:2px solid var(--line);border-radius:16px;background:var(--card);color:inherit;font-weight:800;text-decoration:none}
+.rank::after{content:"";width:9px;height:9px;margin:0 6px 0 auto;border:solid var(--soft);border-width:3px 3px 0 0;transform:rotate(45deg)}
+.rank:focus-visible{outline:3px solid #7b5cff;outline-offset:3px}
 .news{border:2px solid var(--line);border-radius:16px;background:var(--card)}
 .news summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 16px;font-weight:800;cursor:pointer;list-style:none}
 .news summary::-webkit-details-marker{display:none}
@@ -42,10 +45,14 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
   <h1>ミニゲーム</h1>
   <p class="lead">遊びたいゲームをタップしてください。</p>
 
+  <a class="rank" href="rank/"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M7 3h12v7a6 6 0 0 1-12 0zM11 15h4v4h-4zM7 19h12v4H7z" fill="#e0a010"/><path d="M7 5H3v3a4 4 0 0 0 4 4M19 5h4v3a4 4 0 0 1-4 4" fill="none" stroke="#e0a010" stroke-width="2.200"/></svg>ランキング</a>
+
   <!-- 更新のお知らせ：新しいものを、いちばん上に1行ずつ足す（日付・ゲームの名前・何をどう変えたか） -->
   <details class="news" id="news">
     <summary><span class="nt">更新のお知らせ</span><i id="newsDot" hidden>新着</i></summary>
     <ul>
+      <li><small>12月26日</small><b>ランキング</b><span>みんなと記録をくらべられる「ランキング」ができました。名前を決めると、記録が良くなるたびに自動で送られます。</span></li>
+      <li><small>12月26日</small><b>空の階段</b><span>これまでに合わせてのぼった段数と、遊んだ回数が出るようになりました。</span></li>
       <li><small>12月25日</small><b>わらわらサバイバル</b><span>新しいゲームです。むらがる敵から5分間逃げのびて、ボスをたおします。舞台は10個あります。</span></li>
       <li><small>12月25日</small><b>どたばたカート</b><span>スマホの操作をやりやすくしました。ボタンを大きくし、「左右ボタン」と「自動ドリフト」も選べます。</span></li>
       <li><small>12月25日</small><b>どこどこ大さがし</b><span>「時間制限なし」を選べるようになりました。絵とさがす物が、スマホの画面に全部入るようになりました。</span></li>
@@ -78,6 +85,7 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
       <h2>空の階段</h2>
       <p class="desc">次の段がある方向を押して、階段をのぼります。のぼるほど考えられる時間が短くなります。</p>
       <span class="best">さいこう記録 <b id="bestSora">0</b> 段</span>
+      <span class="best" id="totalSora" hidden></span>
     </div>
   </a>
 
@@ -219,6 +227,9 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
     try { document.getElementById(id).textContent = Number(localStorage.getItem(key)) || 0; } catch (e) {}
   };
   show('bestSora', 'sora-kaidan-best');
+  // 空の階段の累計（何段のぼったか・何回遊んだか）
+  const showTotal = () => { try { const t = JSON.parse(localStorage.getItem('sora-kaidan-total')); if (t && t.plays) { const e = document.getElementById('totalSora'); e.hidden = false; e.textContent = '累計 ' + t.steps.toLocaleString('ja-JP') + ' 段・' + t.plays.toLocaleString('ja-JP') + ' 回'; } } catch (e) {} };
+  showTotal();
   show('bestIro', 'iro-wake-best');
   show('bestKari', 'zakuzaku-count');
   show('bestUmi', 'shinkai-kinds');
@@ -230,7 +241,7 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
   const showText = (id, key) => { try { document.getElementById(id).textContent = localStorage.getItem(key) || 'まだありません'; } catch (e) {} };
   showText('bestKoro', 'korokoro-best');
   // ゲームからもどったとき（ブラウザの「戻る」も）に記録を新しくする
-  addEventListener('pageshow', () => { show('bestSora', 'sora-kaidan-best'); show('bestIro', 'iro-wake-best'); show('bestKari', 'zakuzaku-count'); show('bestUmi', 'shinkai-kinds'); show('bestHana', 'hana-stage'); show('bestYoru', 'yoru-night'); show('bestDoko', 'doko-stage'); show('bestKart', 'kart-win'); show('bestMure', 'mure-stage'); showText('bestKoro', 'korokoro-best'); });
+  addEventListener('pageshow', () => { showTotal(); show('bestSora', 'sora-kaidan-best'); show('bestIro', 'iro-wake-best'); show('bestKari', 'zakuzaku-count'); show('bestUmi', 'shinkai-kinds'); show('bestHana', 'hana-stage'); show('bestYoru', 'yoru-night'); show('bestDoko', 'doko-stage'); show('bestKart', 'kart-win'); show('bestMure', 'mure-stage'); showText('bestKoro', 'korokoro-best'); });
   // 更新のお知らせ：前に開いたときから増えていたら「新着」と出す
   { const n = document.getElementById('news'), key = 'menu-news', now = n.querySelector('li').textContent; let old = ''; try { old = localStorage.getItem(key); } catch (e) {}
     document.getElementById('newsDot').hidden = old === now;

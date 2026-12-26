@@ -298,7 +298,7 @@ body{touch-action:pan-y}
   }
 
   // ===== 記録 =====
-  const S = { snd: true, vib: true, mus: true, coin: 0, char: 0, own: [], up: [0, 0, 0, 0, 0, 0, 0, 0], clear: {}, best: {}, foe: {}, kills: 0, hard: 0, stage: 0 };   // clear＝クリアした舞台、foe＝図鑑（たおした数）
+  const S = { snd: true, vib: true, mus: true, coin: 0, char: 0, own: [], up: [0, 0, 0, 0, 0, 0, 0, 0], clear: {}, best: {}, foe: {}, kills: 0, hard: 0, stage: 0, most: {} };   // clear＝クリアした舞台、foe＝図鑑（たおした数）、most＝ボスが出るまでの5分間でたおした数
   try { const old = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in S) if (old[k] !== undefined && old[k] !== null && typeof old[k] === typeof S[k] && Array.isArray(old[k]) === Array.isArray(S[k])) S[k] = old[k]; } catch (e) {}
   S.up = UPS.map((_, i) => clamp(S.up[i] | 0, 0, 5)); S.hard = S.hard ? 1 : 0; if (!(S.coin >= 0)) S.coin = 0;
   const cleared = () => STAGES.filter((_, i) => S.clear['0-' + i] || S.clear['1-' + i]).length, isOpen = i => i === 0 || !!(S.clear['0-' + (i - 1)] || S.clear['1-' + (i - 1)]), hasChar = i => !CHARS[i].cost || S.own.includes(i);
@@ -357,7 +357,7 @@ body{touch-action:pan-y}
   function begin(i) {
     si = i; st = STAGES[i]; S.stage = i; t = 0; foes = []; shots = []; bad = []; gems = []; drops = []; fx = []; nums = []; spots = []; boss = null; spawnT = 0; waveN = 0; gimT = 6; shake = 0; endT = 0; cap = MAXE; wind = { x: 0, y: 0, t: 0 };
     const max = 100 + S.up[1] * 10 + (kb().hp || 0); p = { x: 0, y: 0, vx: 0, vy: 0, hp: max, max, inv: 0, face: 1, ax: 1, ay: 0, step: 0, xp: 0, lv: 1, w: { [CHARS[S.char].w]: 1 }, pa: {}, cd: {}, q: 0, hit: 0 };
-    run = { kills: 0, coin: 0, re: 1 + S.up[6], life: (S.up[7] >= 3 ? 1 : 0) + (S.up[7] >= 5 ? 1 : 0), foe: {}, dmg: {} }; for (const k of [...SPR.keys()]) if (/^[fb]\d/.test(k)) SPR.delete(k);
+    run = { kills: 0, five: 0, coin: 0, re: 1 + S.up[6], life: (S.up[7] >= 3 ? 1 : 0) + (S.up[7] >= 5 ? 1 : 0), foe: {}, dmg: {} }; for (const k of [...SPR.keys()]) if (/^[fb]\d/.test(k)) SPR.delete(k);
     ground(); compose(i); $('panel').hidden = true; $('hud').hidden = false; $('boss').hidden = true; state = 'play'; letGo(); have(); news(st.name, st.memo, 3.2); hud(true);
   }
   function ground() {                                          // 地面の1ます分（256）をかいておく
@@ -431,7 +431,7 @@ body{touch-action:pan-y}
     if (nums.length < 40 && (d >= 4 || cr)) nums.push({ x: f.x + rnd(-8, 8), y: f.y - f.r, t: .55, n: Math.round(d), cr }); if (f.hp <= 0) die(f);
   }
   function die(f) {
-    f.gone = true; run.kills++; const z = si + '-' + (f.boss ? 4 : f.k); run.foe[z] = (run.foe[z] || 0) + 1; se('kill'); if (fx.length < 90) fx.push({ k: 'pop', x: f.x, y: f.y, t: .32, c: st.g[2], s: f.s });
+    f.gone = true; run.kills++; if (!boss) run.five++; const z = si + '-' + (f.boss ? 4 : f.k); run.foe[z] = (run.foe[z] || 0) + 1; se('kill'); if (fx.length < 90) fx.push({ k: 'pop', x: f.x, y: f.y, t: .32, c: st.g[2], s: f.s });
     if (f.boss) { endT = 2.4; run.win = true; for (let i = 0; i < 14; i++) fx.push({ k: 'pop', x: f.x + rnd(-50, 50), y: f.y + rnd(-50, 50), t: rnd(.3, 1.1), c: pick(['#ffd23c', '#ff6a4a', '#fff']), s: 3 }); for (const o of foes) if (!o.gone && !o.boss) { o.gone = true; fx.push({ k: 'pop', x: o.x, y: o.y, t: .4, c: '#fff', s: 1 }); } bad = []; spots = []; news('ボスをたおした！', '', 2.2); se('win'); buzz(400); $('boss').hidden = true; return; }
     if (f.elite) { drops.push({ k: 'chest', x: f.x, y: f.y }); run.coin += 5; }
     if (f.act === 'split' && !f.child) for (const m of [-1, 1]) { const g = spawn(f.k, f.x + m * 9, f.y, { s: .68, child: true, xp: 1 }); if (g) { g.hp = g.max = f.max * .35; g.r = f.r * .7; g.v *= 1.35; } }
@@ -610,7 +610,7 @@ body{touch-action:pan-y}
   $('pauseB').addEventListener('click', pause);
   function finish() {
     if (state === 'result') return; state = 'result'; endT = 0; const k = S.hard + '-' + si, first = run.win && !S.clear[k], opened = run.win && si + 1 < STAGES.length && !isOpen(si + 1), pay = Math.round((run.coin + Math.min(t, 300) / 10 + run.kills * .03 + (run.win ? 60 + si * 12 : 0) + (first ? 60 : 0)) * (1 + S.up[5] * .1 + (kb().coin || 0)) * HD().coin); if (!dev.used) S.coin += pay;
-    S.kills += run.kills; for (const z in run.foe) S.foe[z] = (S.foe[z] || 0) + run.foe[z]; S.best[k] = Math.max(S.best[k] || 0, Math.round(Math.min(t, LIMIT))); if (run.win) S.clear[k] = 1; const top = Object.entries(run.dmg).filter(q => WEAPONS[q[0]]).sort((a, b) => b[1] - a[1])[0], w = top && WEAPONS[top[0]], was = si; save();
+    S.kills += run.kills; for (const z in run.foe) S.foe[z] = (S.foe[z] || 0) + run.foe[z]; S.best[k] = Math.max(S.best[k] || 0, Math.round(Math.min(t, LIMIT))); if (run.win) S.clear[k] = 1; S.most[si] = Math.max(S.most[si] || 0, run.five); const top = Object.entries(run.dmg).filter(q => WEAPONS[q[0]]).sort((a, b) => b[1] - a[1])[0], w = top && WEAPONS[top[0]], was = si; save();
     show('<h2>' + (run.win ? st.name + ' クリア！' : 'ここまで！') + '</h2>' + (opened ? '<p><b>新しい舞台「' + STAGES[si + 1].name + '」が開きました。</b></p>' : run.win ? '' : '<p>コインで強化すると、次はもっと長く生き残れます。</p>') + '<div class="res"><div>生き残った時間<b>' + mmss(t) + '</b></div><div>たおした敵<b>' + run.kills.toLocaleString('ja-JP') + '</b></div><div>レベル<b>' + p.lv + '</b></div><div>もらったコイン<b>' + pay + '</b></div></div>' + (w ? '<p>いちばん活躍した武器：<b>' + (lvOf(top[0]) > MAXLV ? w.evo : w.name) + '</b></p>' : '') + (run.win && si + 1 < STAGES.length ? '<button class="go" data-a="next">次の舞台へ</button>' : '') + '<button class="go' + (run.win && si + 1 < STAGES.length ? ' sub' : '') + '" data-a="re">もう一度</button><div class="two"><button class="go plain" data-a="ups">強化する</button><button class="go plain" data-a="home">最初の画面へ</button></div>');
     $('hud').hidden = true; on('[data-a]', b => ({ next: () => begin(was + 1), re: () => begin(was), ups, home })[b.dataset.a]());
   }
@@ -669,5 +669,7 @@ body{touch-action:pan-y}
   resize(); home(); requestAnimationFrame(frame);
 }
 </script>
+<!-- ランキングの共通の部品 -->
+<script src="../rank.js"></script>
 </body>
 </html>
