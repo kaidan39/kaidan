@@ -170,9 +170,10 @@ li.me{background:var(--me);border-radius:10px}
   $('game').addEventListener('change', () => pick(conf.boards.find(b => b.game === $('game').value).id)); $('kind').addEventListener('change', () => pick($('kind').value));
   $('t0').addEventListener('click', () => { tab = 0; mark(); draw(); }); $('t1').addEventListener('click', () => { tab = 1; mark(); draw(); });
   (async () => {
+    const toT = /^#t-/.test(location.hash);                       // 称号のお知らせから来たときは、称号の場所まで動く
     try {
       conf = await Rank.load(); try { T = await Rank.titles(); } catch (e) {} if (!location.hash && Rank.weekNo() >= Rank.START) tab = 0; $('game').replaceChildren(...[...new Set(conf.boards.map(b => b.game))].map(g => new Option(g))); pick(location.hash.slice(1)); if (!conf.api) { $('note').textContent = 'ランキングは準備中です。'; $('note').hidden = false; return; } me(); past();
-      if (Rank.name()) { const r = await send(Rank.name()).catch(() => null); if (r && r.error === 'name') { me(true); say(WHY[r.why]); } } await top();
+      if (Rank.name()) { const r = await send(Rank.name()).catch(() => null); if (r && r.error === 'name') { me(true); say(WHY[r.why]); } } await top(); if (toT && !$('titles').hidden) $('titles').scrollIntoView({ block: 'start' });
     } catch (e) { $('note').textContent = '読みこめませんでした。少し待ってから、開き直してください。'; $('note').hidden = false; }
   })();
 }

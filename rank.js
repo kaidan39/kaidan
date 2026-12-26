@@ -80,13 +80,23 @@ window.Rank = (() => {
     if (r.week) { const wk = week(); if (wk.w === o.w) { Object.assign(wk.sent, o.k); save('rank-week', wk); } save('rank-tsent', Object.assign(obj('rank-tsent'), o.t)); if (Object.keys(r.week).length) { const st = obj('rank-stat'), w = st.wk || (st.wk = []); if (!w.includes(o.w)) { w.push(o.w); st.wk = w.slice(-60); save('rank-stat', st); } } } return r;
   }
 
+  const cheer = f => { if (f.length) toast(f.length > 1 ? '称号を' + f.length + 'つもらいました' : '称号「' + f[0].name + '」をもらいました', '見る', f[0].g === 'all' ? '' : 't-' + f[0].g); };
+  // 今までの記録でもらえている称号を、1回だけ知らせる（rank-told＝もう知らせた印）。お知らせを出したら true
+  async function told() {
+    try {
+      const T = await titles(), a = T.all(); if (get('rank-told')) { cheer(a.fresh); return a.fresh.length > 0; } if (!name() && get('rank-off') === '1') return false;
+      const own = a.list.filter(t => t.own), g = location.pathname.replace(/index\.html$/, '').split('/').filter(Boolean).pop(), at = own.find(t => t.g === g) || own.find(t => t.g !== 'all'); put('rank-told', '1'); if (!at) return false;
+      toast('今までの記録で、称号を' + own.length + 'つもらいました', '見る', 't-' + at.g); return true;
+    } catch (e) { return false; }
+  }
+
   // ゲーム中：記録が保存されたら、少し待ってから調べて送る
   let dirty = new Set(), timer = 0, busy = false, slow = 0, asked = false, first = null;
   async function check() {
     timer = 0; if (busy) { later(3000); return; } const keys = [...dirty]; dirty.clear(); if (!keys.length) return; busy = true;
     try {
       const c = await load(); if (!c.api) return; const now = read(keys), up = await changed(now), say = c.boards.filter(b => b.say && up[b.id] !== undefined); grow(); let fresh = []; try { fresh = (await titles()).all().fresh; } catch (e) {}
-      const got = () => { if (fresh.length) toast(fresh.length > 1 ? '称号を' + fresh.length + 'つもらいました' : '称号「' + fresh[0].name + '」をもらいました', '見る', fresh[0].g === 'all' ? '' : 't-' + fresh[0].g); };
+      const got = () => cheer(fresh);
       if (!name()) { if (say.length && !asked && get('rank-off') !== '1' && first && better(say[0], now[say[0].id], first[say[0].id])) { asked = true; toast('この記録を、ランキングに出せます', '名前を決める', say[0].id, true); } got(); fresh = []; return; }
       const o = await pack(), one = Object.keys(o.k).find(g => !SUM[g]); if (!some(o)) { got(); return; }
       if (!say.length && !one && Date.now() - slow < 60000) { got(); for (const k of keys) dirty.add(k); later(60000 - (Date.now() - slow) + 500); return; }   // 累計などは、1分に1回まで
@@ -102,8 +112,8 @@ window.Rank = (() => {
   const later = ms => { if (!timer) timer = setTimeout(check, ms); };
   if (!HERE) {
     first = read(); const old = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { old.call(this, k, v); if (this === localStorage && WATCH.has(k)) { dirty.add(k); later(1200); } };
-    grow(); for (const k in READ) dirty.add(k); if (name()) later(4000); else { dirty.clear(); setTimeout(invite, 1500); }
-    setTimeout(() => titles().then(T => T.all()).catch(() => {}), 800);                // 前からもらえている称号は、お知らせを出さずにおぼえておく
+    grow(); for (const k in READ) dirty.add(k); if (name()) later(4000); else dirty.clear();
+    setTimeout(async () => { if (!await told() && !name()) invite(); }, 1200);           // お知らせは、1回に1つだけ
   }
   // 画面の上に、短いお知らせを出す（遊ぶじゃまにならないように、数秒で消える）
   let lines = [], on = false;                                    // 2つ以上あるときは、順番に出す
