@@ -11,13 +11,17 @@ window.Utsusu = (() => {
   const keep = (o, a, ...ks) => { for (const k of ks) if (a[k] !== undefined) o[k] = a[k]; return o; };        // 今のほうを残す項目（えらんでいるキャラなど）
   const each = (a, b, f) => { const o = { ...a }; for (const k in b || {}) if (!bad(k)) o[k] = a && a[k] !== undefined ? f(a[k], b[k]) : b[k]; return o; };
   const RULE = {
-    'sora-kaidan-best': 0, 'sora-kaidan-skin-on': 0, 'iro-wake-best': 0, 'zakuzaku-count': 0, 'shinkai-kinds': 0, 'hana-stage': 0, 'doko-stage': 0, 'kart-win': 0, 'mure-stage': 0, 'yoru-night': 0, 'tama-stage': 0, 'okaikei-best': 0, 'nanpure-done': 0,                              // 0＝数（大きいほう）
+    'sora-kaidan-best': 0, 'sora-kaidan-skin-on': 0, 'iro-wake-best': 0, 'zakuzaku-count': 0, 'shinkai-kinds': 0, 'hana-stage': 0, 'doko-stage': 0, 'kart-win': 0, 'mure-stage': 0, 'yoru-night': 0, 'tama-stage': 0, 'okaikei-best': 0, 'nanpure-done': 0, 'houseki-done': 0,                              // 0＝数（大きいほう）
     'sora-kaidan-total': mix, 'sora-kaidan-skins': mix, 'zakuzaku-save': mix, 'shinkai-save': mix, 'doko-save': mix,
     'korokoro-save': (a, b) => { const o = mix(a, b), s = r => r ? (r.world || 0) * 28 + Math.log10(r.R || 1e-9) : -1e9; o.run = s(a.run) >= s(b.run) ? a.run || null : b.run; return o; },
     'hana-save': (a, b) => keep(mix(a, b), a, 'miss'),
     'kart-save': (a, b) => keep({ ...mix(a, b), cup: each(a.cup || {}, b.cup, Math.min), rec: each(a.rec || {}, b.rec, (x, y) => x && x.t > 0 && !(y && y.t < x.t) ? x : y) }, a, 'char', 'lv', 'feel', 'pad'),
     'mure-save': (a, b) => keep(mix(a, b), a, 'char', 'stage', 'hard'),
     'yoru-save': (a, b) => { const o = mix(a, b); if (typeof a.memo === 'string' || typeof b.memo === 'string') o.memo = memo(a.memo || '', b.memo || ''); return o; },
+    'houseki-save': (a, b) => {                                                                              // 進んでいるほうの続きから。星は、絵ごとに多いほう
+      const q = (b.no || 0) > (a.no || 0) || (b.no === a.no && b.over && !a.over) ? b : a, x = String(a.stars || ''), y = String(b.stars || '');
+      return { ...q, set: a.set, stars: Array.from({ length: Math.max(x.length, y.length) }, (_, i) => Math.max(x[i] || 0, y[i] || 0)).join('') };
+    },
     'tama-save': (a, b) => (b.no || 0) > (a.no || 0) || (b.no === a.no && b.over && !a.over) ? { ...b, set: a.set } : a,
     'okaikei-save': (a, b) => { const x = a.rec || {}, y = b.rec || {}; return { ...a, rec: { ...x, best: max(x.best, y.best) || 0, pays: max(x.pays, y.pays) || 0, top: max(x.top, y.top) || 0, prac: x.prac || y.prac || null } }; },
     'nanpure-save': (a, b) => {                                                                              // 難しさごとに、進んでいるほうを残す
@@ -47,7 +51,7 @@ window.Utsusu = (() => {
       if (typeof d.name === 'string' && /^[0-9a-f]{24}$/.test(d.id || '')) { o.name = d.name.slice(0, 20); o.id = d.id; } return { data: o };
     } catch (e) { return { error: 'cut' }; }
   }
-  const TOTAL = { kari: () => Number(get('zakuzaku-count')) || 0, umi: () => Object.values((read('shinkai-save') || {}).got || {}).reduce((s, v) => s + (Number(v) || 0), 0), hana: () => Number(get('hana-stage')) || 0, tama: () => Number(get('tama-stage')) || 0, nanpu: () => Number(get('nanpure-done')) || 0 };
+  const TOTAL = { kari: () => Number(get('zakuzaku-count')) || 0, umi: () => Object.values((read('shinkai-save') || {}).got || {}).reduce((s, v) => s + (Number(v) || 0), 0), hana: () => Number(get('hana-stage')) || 0, tama: () => Number(get('tama-stage')) || 0, nanpu: () => Number(get('nanpure-done')) || 0, houseki: () => Number(get('houseki-done')) || 0 };
   // 写す。とちゅうで失敗したら、全部もとにもどす
   function write(d) {
     const was = {}, set = (k, v) => { if (!(k in was)) was[k] = get(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); };
@@ -65,7 +69,7 @@ window.Utsusu = (() => {
   // ゲームごとの、主な記録（写す前に見せる）
   function view(d) {
     const g = k => d ? d[k] : read(k), o = (k, q) => (g(k) || {})[q], c = v => Object.keys(v || {}).length, stars = [...String(o('doko-save', 'stars') || '')].reduce((s, v) => s + (+v || 0), 0), best = o('korokoro-save', 'best');
-    return [['空の階段', g('sora-kaidan-best'), '段'], ['色わけボール', g('iro-wake-best'), '個'], ['ザクザク収穫', g('zakuzaku-count'), '個'], ['深海つり', g('shinkai-kinds'), '種類'], ['ころころ大宇宙', num(best) ? best : undefined, 'size'], ['はなさくパズル', g('hana-stage'), '面'], ['どこどこ大さがし', stars, '個'], ['どたばたカート', c(o('kart-save', 'rec')), 'コース'], ['わらわらサバイバル', c(o('mure-save', 'most')), '舞台'], ['ボールソート', g('tama-stage'), '面'], ['お会計名人', g('okaikei-best'), '点'], ['ナンプレ', g('nanpure-done'), '問'], ['消灯後の校舎', g('yoru-night'), '夜']].map(([n, v, u]) => ({ game: n, v: v || (u === 'size' && v !== undefined ? v : 0), has: u === 'size' ? v !== undefined : v > 0, text: u === 'size' ? v === undefined ? 'なし' : Rank.text({ fmt: 'size' }, v) : v > 0 ? Number(v).toLocaleString('ja-JP') + u : 'なし' }));
+    return [['空の階段', g('sora-kaidan-best'), '段'], ['色わけボール', g('iro-wake-best'), '個'], ['ザクザク収穫', g('zakuzaku-count'), '個'], ['深海つり', g('shinkai-kinds'), '種類'], ['ころころ大宇宙', num(best) ? best : undefined, 'size'], ['はなさくパズル', g('hana-stage'), '面'], ['どこどこ大さがし', stars, '個'], ['どたばたカート', c(o('kart-save', 'rec')), 'コース'], ['わらわらサバイバル', c(o('mure-save', 'most')), '舞台'], ['ボールソート', g('tama-stage'), '面'], ['お会計名人', g('okaikei-best'), '点'], ['ナンプレ', g('nanpure-done'), '問'], ['きらきら宝石箱', g('houseki-done'), '枚'], ['消灯後の校舎', g('yoru-night'), '夜']].map(([n, v, u]) => ({ game: n, v: v || (u === 'size' && v !== undefined ? v : 0), has: u === 'size' ? v !== undefined : v > 0, text: u === 'size' ? v === undefined ? 'なし' : Rank.text({ fmt: 'size' }, v) : v > 0 ? Number(v).toLocaleString('ja-JP') + u : 'なし' }));
   }
   // LINE の中で開いているか。LINE では、リンクに openExternalBrowser=1 を付けると、いつものブラウザ（Safari・Chrome）で開く（LINE の公式の書き方）
   const LINE = / Line\//i.test(navigator.userAgent), some = () => Object.keys(RULE).some(k => !/^rank-|best$/.test(k) && get(k) !== null) || !!get('sora-kaidan-best') || !!get('iro-wake-best');

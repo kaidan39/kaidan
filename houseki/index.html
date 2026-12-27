@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>きらきら宝石箱</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#4a1526;--deep:#320c18;--ink:#fff4e6;--soft:#e6bfc0;--accent:#f0c75e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button{font-family:inherit;color:inherit;cursor:pointer;touch-action:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header,#stage,#msg,.tools,#try{width:100%;max-width:720px}
+.back{display:block;font-size:15px;font-weight:800;color:var(--soft);text-decoration:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:16px;line-height:1.3;font-weight:800;color:var(--soft)}
+#no{font-size:clamp(28px,8vw,38px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+#kind{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:99px;background:var(--accent);color:#3a1a08;font-size:14px;font-weight:800;vertical-align:middle}
+.side{display:flex;align-items:center;gap:12px;flex:none;font-size:14px;color:var(--soft)}
+.side b{font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+#zoomBtn{min-height:46px;padding:0 14px;border:0;border-radius:99px;background:rgba(255,255,255,.14);color:var(--ink);font-size:14px;font-weight:800;white-space:nowrap}#zoomBtn[aria-pressed=true]{background:var(--accent);color:#3a1a08}
+#helpBtn{width:46px;height:46px;border:0;border-radius:50%;background:rgba(255,255,255,.14);font-size:20px;font-weight:800}
+#stage{position:relative;flex:1;min-height:200px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#msg{min-height:1.5em;text-align:center;font-weight:800;font-size:15px}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tools button{min-height:62px;padding:6px 2px;border:0;border-radius:16px;background:rgba(255,255,255,.14);font-weight:800;font-size:15px;line-height:1.3}
+.tools small{display:block;font-size:13px;color:var(--soft);font-weight:500}
+.tools button:active{background:rgba(255,255,255,.26)}
+.tools button:disabled{opacity:.4;cursor:default}
+.tools button[aria-pressed=true]{background:var(--accent);color:#3a1a08}.tools button[aria-pressed=true] small{color:#3a1a08}
+#clear{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;justify-content:center;gap:clamp(8px,4vw,18px)}#clear .main{flex:none;padding:8px 24px}
+#clear h2{margin:0;line-height:1.3}#clear p{margin:0;white-space:nowrap;font-size:clamp(12px,3.6vw,14px);color:var(--soft)}
+#stars{font-size:26px;line-height:1.1;letter-spacing:.1em;color:var(--accent)}
+.main{min-height:50px;padding:8px 34px;border:0;border-radius:99px;background:var(--accent);color:#3a1a08;font-weight:800;font-size:18px}
+dialog{width:min(92vw,400px);max-height:90dvh;overflow:auto;touch-action:pan-y;border:0;border-radius:22px;padding:22px;background:var(--deep);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 8px;font-size:21px;line-height:1.3}dialog p,dialog li{font-size:15px}dialog ul{margin:0 0 10px;padding-left:1.3em}
+dialog p{margin:8px 0;color:var(--soft)}
+dialog label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:800;cursor:pointer}
+dialog label input{width:22px;height:22px;accent-color:var(--accent)}
+dialog .main{width:100%;margin-top:12px}
+dialog input[type=text],dialog input[type=number]{width:100%;min-height:48px;padding:8px 14px;border:2px solid var(--soft);border-radius:14px;background:var(--bg);color:inherit;font:inherit;-webkit-user-select:text;user-select:text}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.row button,.wide{min-height:46px;border:0;border-radius:14px;background:rgba(255,255,255,.14);font-weight:800;font-size:15px}.wide{width:100%;margin-top:8px}
+.row button:disabled{opacity:.4}
+#works{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#works div{text-align:center;font-size:13px;line-height:1.35;font-weight:800}
+#works canvas{display:block;width:100%;}
+#works span{color:var(--accent)}
+#devTag{font-size:13px;color:var(--accent)}
+#try{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#try button{min-height:44px;padding:2px;border:0;border-radius:12px;background:var(--accent);color:#3a1a08;font-weight:800;font-size:12px;white-space:nowrap;letter-spacing:-.04em}
+h1,#no,#kind{white-space:nowrap}
+@media (max-width:360px){.top,.side{gap:6px}#no{font-size:23px}#kind{margin-left:4px;padding:1px 8px;font-size:12px}#zoomBtn{padding:0 10px}h1{font-size:14px}}
+</style>
+</head>
+<body>
+<div id="try" hidden><button type="button" id="tPrev">前の絵</button><button type="button" id="tNext">次の絵</button><button type="button" id="tEnd">完成直前へ</button><button type="button" id="tDev">開発用</button></div>
+<header>
+  <a class="back" id="back" href="../" hidden>← メニュー</a>
+  <div class="top">
+    <div><h1>きらきら宝石箱 <span id="devTag" hidden></span></h1><div><span id="no"></span><span id="kind" hidden></span></div></div>
+    <div class="side"><button type="button" id="zoomBtn" aria-pressed="false">拡大</button><span><b id="moves">0</b> 手</span><button type="button" id="helpBtn" aria-label="遊び方と設定">？</button></div>
+  </div>
+</header>
+<main id="stage">
+  <canvas id="cv" role="img" aria-label="宝石の絵と棚"></canvas>
+  <div id="clear" hidden><div><h2 id="clearName"></h2><div id="stars"></div><p id="clearText"></p></div><button type="button" class="main" id="nextBtn">次の絵へ</button></div>
+</main>
+<div id="msg" role="status"></div>
+<div class="tools">
+  <button type="button" id="hintBtn">ヒント<small id="hintLeft"></small></button>
+  <button type="button" id="magBtn" aria-pressed="false">磁石<small id="magLeft"></small></button>
+  <button type="button" id="againBtn">やり直す<small>最初から</small></button>
+  <button type="button" id="worksBtn">作品集<small id="worksNum"></small></button>
+</div>
+
+<dialog id="help">
+  <h2>遊び方</h2>
+  <ul>
+    <li>宝石を押すと、同じ色の床の上で、上下左右につながっている同じ色の宝石だけが持ち上がります。</li>
+    <li>光っている床を押すと、その床とつながっている同じ色の床に宝石がはまります。</li>
+    <li>はめる床がないときは、下の棚を押して置いておきます。</li>
+    <li>1つの色が全部そろうと、棚が3つ広がります。</li>
+    <li>全部の宝石がはまると、絵の完成です。</li>
+  </ul>
+  <p>宝石が小さいときは「拡大」を押すと2倍になります。拡大中は、指でなぞると絵を動かせます。</p>
+  <p>正しい床にはまった宝石は動きません。行きづまることはないので、ゆっくり遊べます。少ない手で完成させると、星がふえます。</p>
+  <p>磁石は、選んだ色の宝石を全部、正しい床に集めます。使うと、星は2つまでになります。</p>
+  <label><input type="checkbox" id="sound">音を出す</label>
+  <label><input type="checkbox" id="sym">色に記号をつける</label>
+  <button type="button" class="main" id="helpClose">とじる</button>
+</dialog>
+
+<dialog id="album">
+  <h2>作品集</h2>
+  <p id="albumText"></p>
+  <div id="works"></div>
+  <div class="row"><button type="button" id="albumNew">新しい方</button><button type="button" id="albumPage" disabled></button><button type="button" id="albumOld">古い方</button></div>
+  <button type="button" class="main" id="albumClose">とじる</button>
+</dialog>
+
+<dialog id="dev">
+  <form id="devLock"><h2>ひみつのメニュー</h2><input type="text" id="devWord" autocomplete="off" autocapitalize="off" aria-label="合言葉"><p id="devMsg" role="status"></p><button class="main">開く</button></form>
+  <div id="devMenu" hidden>
+    <h2>開発者ツール</h2>
+    <p>使うと、ページを開き直すまで記録は残りません。</p>
+    <div class="row" id="devWarp"></div>
+    <input type="number" id="devNo" min="1" inputmode="numeric" placeholder="好きな絵の番号" aria-label="絵の番号"><button type="button" class="wide" id="devGo">この絵へ行く</button>
+    <label><input type="checkbox" id="devAuto">自動で遊ぶ</label>
+    <label><input type="checkbox" id="devFree">ヒントと磁石を使い放題</label>
+    <button type="button" class="wide" id="devBack">使う前の記録にもどす</button>
+    <button type="button" class="main" id="devClose">とじる</button>
+  </div>
+</dialog>
+
+<script>
+{
+  const TRIAL = false;   // お試し版だけ true（記録を残さず、上に確認用のボタンが出る）
+  const $ = id => document.getElementById(id), stage = $('stage'), cv = $('cv'), g = cv.getContext('2d');
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  // ---- 宝石の色（文字, 色, 名前, 記号） ----
+  const GEMS = [['R', '#e02d48', '赤', '●'], ['O', '#ff8a1c', 'オレンジ', '★'], ['Y', '#ffd52e', '黄色', '■'], ['G', '#1f9c4c', '緑', '◆'], ['L', '#a4df3f', '黄緑', '＝'], ['S', '#55cdf7', '水色', '▼'], ['B', '#2a5fe6', '青', '▲'],
+    ['V', '#8b45d9', '紫', '＋'], ['P', '#ff8cc6', 'ピンク', '♥'], ['N', '#8a4f2a', '茶色', '×'], ['W', '#fbfbff', '白', '◎'], ['K', '#2f3658', '紺', '◇'], ['A', '#9aa3b2', '灰色', '−'], ['T', '#12a596', '青緑', '◐']];
+  const ID = {}; GEMS.forEach((c, i) => ID[c[0]] = i);
+  const HINTS = 3, MAGS = 1, MOST = 30;   // MOST＝たて・横のマスの最大
+
+  function rng(text) {                                                   // 番号から決まる乱数（同じ番号は、いつも同じ絵になる）
+    let h = 2166136261;
+    for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const mix = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  // 棚の広さは、絵の宝石の数で決まる：14個につき1マス（10〜40マス）から始まり、1色そろうと3マスふえる。行は2〜4行
+  const ACROSS = 12, GROW = 3, trayOf = gems => { const first = Math.max(10, Math.min(40, Math.round(gems / 14))); return [first, Math.ceil((first + 6) / ACROSS)]; };
+
+  // ---- 絵のもと（横も縦も -1〜1 の場所に、丸・四角・多角形を重ねて描く。c('ROY')＝その中から色を1つ選ぶ） ----
+  const PICS = [
+    ['花', (p, c) => { const a = c('RPVOY'), b = a === 'Y' ? 'O' : 'Y'; p.box(-.1, .2, .1, 1, 'G'); p.el2(.38, .72, .3, .16, 'G'); for (let i = 0; i < 6; i++) p.el(Math.sin(i * Math.PI / 3) * .45, -.32 + Math.cos(i * Math.PI / 3) * .45, .28, .28, a); p.el(0, -.32, .27, .27, b); }],
+    ['チューリップ', (p, c) => { const a = c('RPVY'); p.box(-.1, .1, .1, 1, 'G'); p.el2(.4, .55, .18, .42, 'L'); p.el(0, -.35, .52, .5, a); p.poly([-.52, -1, -.52, -.4, 0, -.4], a); p.poly([.52, -1, .52, -.4, 0, -.4], a); p.poly([0, -1, -.3, -.3, .3, -.3], c('OWP', a)); }],
+    ['ちょうちょ', (p, c) => { const a = c('OBVPS'), b = c('YRLP', a), d = c('WY', b); p.el2(.52, -.4, .44, .46, a); p.el2(.45, .45, .36, .4, b); p.el2(.55, -.42, .2, .22, d); p.el2(.45, .47, .15, .17, a); p.box(-.1, -.6, .1, .75, 'K'); p.box2(.12, -.95, .28, -.72, 'K'); }],
+    ['魚', (p, c) => { const a = c('ORYPB'), b = c('WYS', a); p.poly([.35, 0, 1, -.6, 1, .6], b); p.el(-.15, 0, .72, .52, a); p.box(-.2, -.46, 0, .46, b); p.box(.24, -.34, .4, .34, b); p.el(-.55, -.12, .14, .14, 'W'); p.el(-.57, -.1, .08, .08, 'K'); }],
+    ['家', (p, c) => { const a = c('RBTV'), b = c('WYP'); p.box(.4, -.9, .62, -.3, 'N'); p.box(-.68, -.15, .68, .9, b); p.poly([-1, -.1, 0, -.95, 1, -.1], a); p.box(-.16, .3, .2, .9, 'N'); p.box2(.32, .12, .56, .42, 'S'); }],
+    ['実のなる木', (p, c) => { const a = c('ROYP'); p.box(-.17, .3, .17, 1, 'N'); p.el(0, -.25, .85, .7, 'G'); p.el(-.28, -.5, .3, .18, 'L'); for (const [x, y] of [[-.5, -.1], [.1, -.05], [.5, -.35], [-.15, .25], [.05, -.65]]) p.el(x, y, .13, .13, a); }],
+    ['ロケット', (p, c) => { const a = c('RBOT'), b = c('WAY'); p.poly([-.72, .72, 0, -.1, .72, .72], a); p.el(0, -.1, .4, .85, b); p.poly([-.32, -.6, 0, -1, .32, -.6], a); p.el(0, -.22, .22, .22, 'S'); p.box(-.25, .6, .25, .72, 'K'); p.poly([-.25, .72, .25, .72, 0, 1.05], 'O'); }],
+    ['ハート', (p, c) => { const a = c('RPV'), b = c('PWY', a); p.el2(.44, -.32, .47, .47, a); p.poly([-.88, -.12, .88, -.12, 0, .92], a); p.el(-.45, -.4, .18, .18, b); p.el2(.42, -.32, .001, .001, a); }],
+    ['ケーキ', (p, c) => { const a = c('PWY'), b = c('NOV'); p.box(-.8, .05, .8, .8, b); p.box(-.8, .05, .8, .3, a); for (const x of [-.6, 0, .6]) p.el(x, .32, .16, .16, a); p.box(-.8, .55, .8, .68, 'Y'); p.box(-.95, .8, .95, .96, 'A'); for (const x of [-.45, 0, .45]) { p.box(x - .08, -.45, x + .08, .05, 'S'); p.el(x, -.65, .12, .18, 'R'); } }],
+    ['ねこ', (p, c) => { const a = c('OAWNK'), b = c('PWY', a), e = a === 'K' ? 'L' : 'K'; p.poly([-.85, -.95, -.85, 0, -.1, -.45], a); p.poly([.85, -.95, .85, 0, .1, -.45], a); p.poly([-.72, -.66, -.7, -.3, -.42, -.42], 'P'); p.poly([.72, -.66, .7, -.3, .42, -.42], 'P'); p.el(0, .12, .86, .7, a); p.el(0, .42, .4, .26, b); p.el2(.38, 0, .13, .18, e); p.el(0, .3, .11, .09, 'R'); }],
+    ['ひよこ', (p, c) => { p.el(0, .3, .62, .58, 'Y'); p.el(0, -.35, .5, .46, 'Y'); p.el2(.55, .3, .2, .34, 'O'); p.el2(.24, -.42, .1, .1, 'K'); p.poly([-.2, -.26, .2, -.26, 0, 0], 'R'); p.box2(.12, .85, .34, 1, 'O'); p.box(-.07, -1, .07, -.75, c('OLR')); }],
+    ['きのこ', (p, c) => { const a = c('RVON'), b = c('WY'); p.el(0, .5, .36, .48, 'W'); p.box2(.14, .32, .26, .56, 'K'); p.elTop(0, .1, .92, .98, a); p.el(-.45, -.18, .19, .19, b); p.el(.42, -.12, .17, .17, b); p.el(0, -.55, .22, .2, b); }],
+    ['かさ', (p, c) => { const a = c('RBPV'), b = c('WYS', a); p.box(-.07, 0, .07, .85, 'N'); p.box(-.07, .8, .4, .95, 'N'); p.box(.28, .62, .42, .85, 'N'); p.elTop(0, .1, .95, .9, a); p.elTop(0, .1, .36, .9, b); p.box(-.07, -1, .07, -.78, 'N'); }],
+    ['ヨット', (p, c) => { const a = c('ROPV'), b = c('WY'); p.box(-1, .72, 1, 1, 'B'); p.poly([-.85, .4, .85, .4, .55, .82, -.55, .82], c('NRK', a)); p.box(-.07, -.95, .07, .42, 'N'); p.poly([.12, -.9, .12, .28, .82, .28], a); p.poly([-.12, -.65, -.12, .28, -.7, .28], b); }],
+    ['惑星', (p, c) => { const a = c('OVPT'), b = c('YWS', a), d = c('YAP', a, b); p.el(0, 0, .72, .72, a); p.el(-.25, -.35, .24, .16, b); p.line(-.98, .4, .98, -.1, .08, d); p.el(-.8, -.75, .1, .1, 'Y'); p.el(.75, .75, .12, .12, 'W'); }],
+    ['ソフトクリーム', (p, c) => { const a = c('PWLV'), b = c('RNS', a); p.poly([-.46, .1, .46, .1, 0, 1.02], 'O'); p.line(-.3, .15, .1, .7, .06, 'N', 'O'); p.line(.3, .15, -.1, .7, .06, 'N', 'O'); p.el(0, -.02, .58, .24, a); p.el(0, -.3, .45, .22, b); p.el(0, -.55, .3, .2, a); p.el(0, -.82, .15, .17, 'R'); }],
+    ['虹', (p, c) => { ['R', 'O', 'Y', 'G', 'B', 'V'].forEach((q, i) => p.elTop(0, .55, .98 - i * .13, 1.3 - i * .15, q)); p.elTop(0, .56, .2, .42, 'S'); p.el2(.7, .62, .32, .24, 'W'); }],
+    ['車', (p, c) => { const a = c('RBYTP'); p.elTop(0, .1, .6, .68, a); p.box(-.46, -.32, -.06, .06, 'S'); p.box(.06, -.32, .46, .06, 'S'); p.box(-.95, .02, .95, .52, a); p.el2(.52, .55, .25, .25, 'K'); p.el2(.52, .55, .1, .1, 'A'); p.box(-.95, .15, -.8, .3, c('YW', a)); p.box(.8, .15, .95, .3, 'O'); }],
+    ['万華鏡', (p, c) => { const s = mix([...'RYBPTLOVSW'], p.r).slice(0, 4), k = 2 + Math.floor(p.r() * 2), w = p.r() * .3 + .15, o = p.r() * 6; p.fn((x, y) => { x = Math.abs(x); y = Math.abs(y); if (y > x) [x, y] = [y, x]; return s[Math.floor(Math.abs((x * x + y * y) * 1.6 + Math.cos(Math.atan2(y, x) * 4 * (k - 1)) * w + Math.sin(x * y * 2 + o) * .5) * 1.4) % 4]; }); }],
+    ['りんご', (p, c) => { const a = c('RLY'); p.el2(.34, .15, .5, .68, a); p.box(-.06, -.9, .08, -.35, 'N'); p.el(.38, -.75, .28, .15, 'G'); p.el(-.45, -.1, .13, .2, 'W'); }],
+    ['ペンギン', (p, c) => { const a = c('KBV'); p.el(0, .1, .68, .82, a); p.el2(.72, .2, .16, .4, a); p.el(0, .32, .44, .52, 'W'); p.el2(.22, -.28, .22, .22, 'W'); p.el2(.2, -.26, .09, .09, a === 'K' ? 'K' : 'N'); p.poly([-.18, -.14, .18, -.14, 0, .1], 'Y'); p.el2(.32, .93, .26, .11, 'O'); }],
+    ['雪だるま', (p, c) => { const a = c('RGBV'); p.el(0, .48, .58, .52, 'W'); p.el(0, -.25, .43, .4, 'W'); p.box(-.42, .03, .42, .18, a); p.box(.2, .1, .38, .5, a); p.box(-.55, -.62, .55, -.5, 'K'); p.box(-.34, -1, .34, -.55, 'K'); p.box(-.34, -.74, .34, -.62, a); p.el2(.17, -.3, .07, .07, 'N'); p.box(-.06, -.2, .06, -.06, 'O'); p.el(0, .45, .07, .07, 'N'); p.el(0, .72, .07, .07, 'N'); }],
+    ['星', (p, c) => { const a = c('YOSP'), b = c('ORVB', a), q = []; for (let i = 0; i < 10; i++) { const s = i % 2 ? .45 : 1; q.push(Math.sin(i * Math.PI / 5) * s, .06 - Math.cos(i * Math.PI / 5) * s); } p.poly(q, a); p.poly(q.map((v, i) => i % 2 ? .06 + (v - .06) * .55 : v * .55), b); p.el2(.16, 0, .07, .1, 'K'); }],
+    ['くま', (p, c) => { const a = c('NOPA'), b = c('WY'); p.el2(.62, -.6, .3, .3, a); p.el2(.62, -.6, .15, .15, b); p.el(0, .08, .84, .78, a); p.el(0, .38, .42, .32, b); p.el2(.36, -.1, .1, .12, 'K'); p.el(0, .24, .15, .1, 'K'); }],
+    ['くじら', (p, c) => { const a = c('BTVK'), b = c('WS'); p.poly([.55, .2, .62, -.5, 1, -.55, .95, .35], a); p.el(-.12, .2, .8, .56, a); p.elBot(-.2, .32, .66, .42, b); p.el(-.5, .06, .1, .1, b === 'W' ? 'W' : 'Y'); p.box(-.28, -.72, -.14, -.4, 'S'); p.el(-.45, -.76, .18, .14, 'S'); p.el(.03, -.76, .18, .14, 'S'); }],
+    ['気球', (p, c) => { const a = c('RBVT'), b = c('YWPO', a); p.el(0, -.3, .72, .68, a); p.el(0, -.3, .42, .68, b); p.el(0, -.3, .15, .68, a); p.box2(.2, .3, .28, .62, 'N'); p.box(-.3, .6, .3, .96, 'N'); p.box(-.3, .6, .3, .7, 'O'); }],
+    ['サボテン', (p, c) => { p.box(-.24, -.7, .24, .5, 'G'); p.el(0, -.7, .24, .2, 'G'); p.box(-.76, -.25, -.5, .1, 'G'); p.box(-.76, .02, -.2, .22, 'G'); p.box(.5, -.45, .76, -.05, 'G'); p.box(.2, -.12, .76, .08, 'G'); p.box(-.06, -.55, .06, .4, 'L'); p.el(0, -.88, .17, .14, c('PRY')); p.box(-.55, .45, .55, .62, 'O'); p.poly([-.46, .62, .46, .62, .34, 1, -.34, 1], 'N'); }],
+    ['王かん', (p, c) => { const a = c('RBG'), b = c('PVS'); p.poly([-.9, .5, -.95, -.5, -.42, .05, 0, -.8, .42, .05, .95, -.5, .9, .5], 'Y'); p.box(-.9, .42, .9, .78, 'O'); p.el(0, .6, .13, .13, a); p.el2(.55, .6, .11, .11, b); p.el(0, -.8, .13, .13, a); p.el2(.9, -.5, .12, .12, b); p.el(0, .1, .15, .2, a); }],
+    ['いちご', (p, c) => { const a = c('RP'); p.el(0, -.1, .74, .55, a); p.poly([-.72, 0, .72, 0, 0, .98], a); p.poly([-.62, -.62, .62, -.62, .3, -.3, 0, -.45, -.3, -.3], 'G'); p.box(-.07, -.95, .07, -.6, 'L'); for (const [x, y] of [[-.36, 0], [0, -.08], [.36, 0], [-.18, .3], [.18, .3], [0, .6]]) p.el(x, y, .06, .06, 'Y'); }],
+    ['山と太陽', (p, c) => { const a = c('BVTK'), b = c('RYO'); p.el(.5, -.55, .32, .32, b); p.poly([-1, .55, -.15, -.6, .75, .55], a); p.poly([-.45, -.18, -.15, -.6, .17, -.18, 0, -.06, -.15, -.22, -.3, -.06], 'W'); p.box(-1, .5, 1, 1, 'G'); p.el(-.55, .76, .13, .1, 'P'); p.el(.05, .82, .13, .1, 'Y'); p.el(.6, .74, .13, .1, 'P'); }]
+  ];
+  function painter(N, r, z = 1, dy = 0) {                               // z＝絵の大きさ、dy＝上下のずれ
+    const a = Array(N * N).fill(-1);
+    const fill = (t, c, only) => { for (let i = 0; i < N * N; i++) { const x = ((i % N + .5) / N * 2 - 1) / z, y = ((Math.floor(i / N) + .5) / N * 2 - 1 - dy) / z; if (t(x, y) && (!only || a[i] === ID[only])) a[i] = ID[c]; } };
+    const u = .5 / N / z;                                                    // 小さい部品が消えないように、最低でも1マス分の大きさにする
+    const p = {
+      a, r, el: (x, y, w, h, c) => { w = Math.max(w, u * 2.1); h = Math.max(h, u * 2.1); fill((X, Y) => ((X - x) / w) ** 2 + ((Y - y) / h) ** 2 <= 1, c); },
+      el2: (x, y, w, h, c) => { w = Math.max(w, u * 2.1); h = Math.max(h, u * 2.1); fill((X, Y) => ((Math.abs(X) - x) / w) ** 2 + ((Y - y) / h) ** 2 <= 1, c); },
+      elTop: (x, y, w, h, c) => fill((X, Y) => Y <= y && ((X - x) / w) ** 2 + ((Y - y) / h) ** 2 <= 1, c), elBot: (x, y, w, h, c) => fill((X, Y) => Y >= y && ((X - x) / w) ** 2 + ((Y - y) / h) ** 2 <= 1, c),
+      box: (x0, y0, x1, y1, c, only) => { const e = 1 / N / z; if (x1 - x0 < 2 * e) { const m = (x0 + x1) / 2; x0 = m - e * 1.01; x1 = m + e * .99; } if (y1 - y0 < 2 * e) { const m = (y0 + y1) / 2; y0 = m - e * 1.01; y1 = m + e * .99; } fill((X, Y) => X >= x0 && X <= x1 && Y >= y0 && Y <= y1, c, only); },
+      box2: (x0, y0, x1, y1, c) => { p.box(x0, y0, x1, y1, c); p.box(-x1, y0, -x0, y1, c); },
+      poly: (q, c) => fill((X, Y) => { let o = false; for (let i = 0, j = q.length - 2; i < q.length; j = i, i += 2) if ((q[i + 1] > Y) !== (q[j + 1] > Y) && X < (q[j] - q[i]) * (Y - q[i + 1]) / (q[j + 1] - q[i + 1]) + q[i]) o = !o; return o; }, c),
+      line: (x0, y0, x1, y1, w, c, only) => { w = Math.max(w, 1.05 / N / z); fill((X, Y) => { const dx = x1 - x0, dy = y1 - y0, t = Math.max(0, Math.min(1, ((X - x0) * dx + (Y - y0) * dy) / (dx * dx + dy * dy))); return Math.hypot(X - x0 - t * dx, Y - y0 - t * dy) <= w; }, c, only); },
+      fn: f => { for (let i = 0; i < N * N; i++) a[i] = ID[f((i % N + .5) / N * 2 - 1, (Math.floor(i / N) + .5) / N * 2 - 1)]; }
+    };
+    return p;
+  }
+  // 面の決まり：最初から14マス四方で、少しずつ大きくなる。いちばん大きいのは30マス四方
+  function plan(n) {
+    const r = rng('plan' + n), big = n >= 20 && n % 10 === 0, fine = n >= 15 && n % 10 === 5;
+    const N = n < 10 ? 14 : n < 20 ? 16 : n < 40 ? 17 : 17 + Math.floor(r() * 4);
+    return { N: big ? 30 : N, size: fine ? 11 : big ? 36 : 24, kind: big ? '大きな絵' : fine ? 'ばらばら' : '' };
+  }
+  // つながっている＝上下左右でとなりどうし（ななめは入れない）
+  const near = (i, { N, M }) => { const x = i % N, y = Math.floor(i / N), o = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (Math.abs(dx) + Math.abs(dy) === 1 && x + dx >= 0 && x + dx < N && y + dy >= 0 && y + dy < M) o.push(i + dx + dy * N); return o; };
+
+  // ---- 絵文字から作る絵（機種に入っている絵文字を、宝石の色のドット絵に変える。1つ＝絵文字と名前） ----
+  const EMOJI = `
+🐶いぬ 🐱ねこの顔 🐭ねずみ 🐹ハムスター 🐰うさぎ 🦊きつね 🐻くまの顔 🐼パンダ 🐨コアラ 🐯とら 🦁ライオン 🐮うし 🐷ぶた 🐽ぶたの鼻 🐸かえる 🐵さる 🐔にわとり 🐧ペンギンの子 🐦ことり 🐤ひよこの横顔 🐣たまごから出たひよこ 🐥ひよこの正面 🦆かも 🦅わし 🦉ふくろう 🐺おおかみ 🐗いのしし 🐴うま 🦄ユニコーン 🐝みつばち 🐛いもむし 🦋あおいちょう 🐌かたつむり 🐞てんとうむし 🐜あり 🦗こおろぎ 🕷くも 🦂さそり 🐢かめ 🐍へび 🦎とかげ 🦖ティラノサウルス 🦕首長の恐竜 🐙たこ 🦑いか 🦐えび 🦞ロブスター 🦀かに 🐡ふぐ 🐠熱帯魚 🐟さかな 🐬いるか 🐳しおをふくくじら 🐋大きなくじら 🦈さめ 🐊わに 🐅とらの全身 🐆ひょう 🦓しまうま 🦍ゴリラ 🐘ぞう 🦛かば 🦏さい 🐪らくだ 🦒きりん 🦘カンガルー 🐃水牛 🐂おうし 🐄めうし 🐎走るうま 🐖ぶたの全身 🐏おひつじ 🐑ひつじ 🦙ラマ 🐐やぎ 🦌しか 🐕いぬの全身 🐩プードル 🐈ねこの全身 🐓おんどり 🦃七面鳥 🦚くじゃく 🦜オウム 🦢はくちょう 🦩フラミンゴ 🕊はと 🐇うさぎの全身 🦝あらいぐま 🦨スカンク 🦡あなぐま 🦦かわうそ 🦥なまけもの 🐁はつかねずみ 🐀どぶねずみ 🐿しまりす 🦔はりねずみ 🐾あしあと 🐉りゅう 🐲りゅうの顔 🦇こうもり 🐚まきがい 🦭あざらし 🦣マンモス 🦬バイソン 🦫ビーバー 🪲かぶとむし 🪶はね 🐫ふたこぶらくだ 🦧オランウータン 🦟か 🪰はえ 🦠ばい菌
+🌵さぼてんの木 🎄クリスマスツリー 🌲もみの木 🌳大きな木 🌴やしの木 🌱ふたば 🌿ハーブ ☘三つ葉 🍀四つ葉のクローバー 🎍門松 🎋七夕かざり 🍃風にまう葉 🍂落ち葉 🍁もみじ 🍄赤いきのこ 🌾いねのほ 💐花たば 🌷ピンクのチューリップ 🌹ばら 🥀しおれた花 🌺ハイビスカス 🌸さくら 🌼黄色い花 🌻ひまわり 💮花まる 🏵花かざり 🪴はち植え 🪷はす 🪨いわ 🪵まき
+🌞太陽の顔 🌝満月の顔 🌛三日月の顔 🌙三日月 🌕満月 🌎地球 🪐わのある星 ⭐ほし 🌟光る星 ✨きらめき ⚡いなずま ☄すい星 💥ばくはつ 🔥ほのお 🌪たつまき 🌈にじ ☀太陽 ⛅晴れときどきくもり ☁くも 🌧雨雲 ⛈かみなり雲 🌨雪雲 ❄雪の結晶 ⛄ゆきだるま 💧しずく 💦水しぶき ☔雨のかさ 🌊大波 🌋火山 🗻富士山 🏔雪山 🏝無人島 🏜さばく 🏕キャンプ
+🍏青りんご 🍎赤りんご 🍐なし 🍊みかん 🍋レモン 🍌バナナ 🍉すいか 🍇ぶどう 🍓真っ赤ないちご 🫐ブルーベリー 🍈メロン 🍒さくらんぼ 🍑もも 🥭マンゴー 🍍パイナップル 🥥ココナッツ 🥝キウイ 🍅トマト 🍆なす 🥑アボカド 🥦ブロッコリー 🥬レタス 🥒きゅうり 🌶とうがらし 🫑ピーマン 🌽とうもろこし 🥕にんじん 🫒オリーブ 🧄にんにく 🧅たまねぎ 🥔じゃがいも 🍠やきいも 🥐クロワッサン 🍞食パン 🥖フランスパン 🥨プレッツェル 🧀チーズ 🥚たまご 🍳めだまやき 🧈バター 🥞ホットケーキ 🧇ワッフル 🥓ベーコン 🥩ステーキ 🍗とりのもも肉 🍖まんが肉 🌭ホットドッグ 🍔ハンバーガー 🍟フライドポテト 🍕ピザ 🥪サンドイッチ 🥙ピタサンド 🌮タコス 🌯ブリトー 🥗サラダ 🥘パエリア 🍲なべ料理 🫕フォンデュ 🥫かんづめ 🍝スパゲッティ 🍜ラーメン 🍛カレーライス 🍣すし 🍱おべんとう 🥟ぎょうざ 🦪かき 🍤えびフライ 🍙おにぎり 🍚ごはん 🍘せんべい 🍥なると 🥠フォーチュンクッキー 🥮月餅 🍢おでん 🍡三色だんご 🍧かき氷 🍨アイスクリーム 🍦ソフトクリームのうずまき 🥧パイ 🧁カップケーキ 🍰ショートケーキ 🎂誕生日ケーキ 🍮プリン 🍭ぺろぺろキャンディー 🍬あめ 🍫チョコレート 🍿ポップコーン 🍩ドーナツ 🍪クッキー 🌰くり 🥜ピーナッツ 🍯はちみつ 🥛牛乳 🍼ほにゅうびん ☕コーヒー 🍵お茶 🧃紙パックジュース 🥤ジュース 🧋タピオカミルクティー 🧊こおり 🧂しお 🥄スプーン 🍴フォークとナイフ 🍽お皿 🥣シリアル 🥡テイクアウトの箱 🥢おはし 🫖ティーポット
+⚽サッカーボール 🏀バスケットボール 🏈アメフトのボール ⚾野球ボール 🥎ソフトボール 🎾テニスボール 🏐バレーボール 🏉ラグビーボール 🥏フリスビー 🎱ビリヤードの球 🏓卓球 🏸バドミントン 🏒アイスホッケー 🏏クリケット 🥅ゴールネット ⛳ゴルフ 🪁たこあげ 🎣つりざお 🤿シュノーケル 🥊ボクシンググローブ 🥋道着 🎽ランニングシャツ 🛹スケートボード 🛼ローラースケート 🛷そり ⛸スケートぐつ 🥌カーリング 🎿スキー 🏆優勝カップ 🥇金メダル 🥈銀メダル 🥉銅メダル 🏅メダル 🎖勲章 🎫チケット 🎪サーカス 🎭えんげきのお面 🎨パレット 🎬カチンコ 🎤マイク 🎧ヘッドホン 🎼がくふ 🎹ピアノ 🥁たいこ 🎷サックス 🎺トランペット 🎸ギター 🪕バンジョー 🎻バイオリン 🪗アコーディオン 🪘ジャンベ 🎲さいころ ♟チェスのこま 🎯ダーツのまと 🎳ボウリング 🎮ゲーム機 🧩パズルのピース 🧸テディベア 🪆マトリョーシカ 🪀ヨーヨー 🪃ブーメラン 🏹弓矢 🏂スノーボード
+🚗赤い車 🚕タクシー 🚙青い車 🚌バス 🚎トロリーバス 🏎レーシングカー 🚓パトカー 🚑救急車 🚒消防車 🚐ワゴン車 🛻ピックアップトラック 🚚トラック 🚛大型トラック 🚜トラクター 🛴キックボード 🚲自転車 🛵スクーター 🏍オートバイ 🛺三輪タクシー 🚨パトランプ 🚔正面のパトカー 🚍正面のバス 🚘正面の車 🚖正面のタクシー 🚡ロープウェイ 🚠ゴンドラ 🚟つり下げ電車 🚃電車 🚋路面電車 🚝モノレール 🚄新幹線 🚅はやい新幹線 🚈ライトレール 🚂蒸気機関車 🚆電車の正面 🚇地下鉄 🚊路面電車の正面 ✈飛行機 🛫飛び立つ飛行機 🛩小型飛行機 🛰人工衛星 🚀宇宙へ行くロケット 🛸UFO 🚁ヘリコプター 🛶カヌー ⛵白いヨット 🚤モーターボート 🛥クルーザー 🛳客船 ⛴フェリー 🚢大きな船 ⚓いかり ⛽ガソリンスタンド 🚧工事中 🚦信号機 🚥横の信号機 🚏バス停 🗺世界地図 🗿モアイ 🗽自由の女神 🗼東京タワー 🏰西洋のお城 🏯日本のお城 🏟スタジアム 🎡観覧車 🎢ジェットコースター 🎠メリーゴーランド ⛲ふん水 ⛺テント 🏠いえ 🏡庭つきの家 🏘家なみ 🛖わらの家 🏭工場 🏢ビル 🏬デパート 🏣郵便局 🏥病院 🏦銀行 🏨ホテル 🏪コンビニ 🏫学校 💒結婚式場 🏛神殿 ⛪教会 🕌モスク 🛕ヒンドゥー寺院 ⛩鳥居 🛤線路 🛣高速道路 🌉夜の橋 🌁きりの橋 🌃夜の街 🏙街なみ 🌄山の日の出 🌅海の日の出 🌇夕やけの街 🎑お月見 🎆花火 🎇線香花火 🌌天の川 🏞国立公園 🌠流れ星
+⌚うで時計 📱スマートフォン 💻ノートパソコン ⌨キーボード 🖥デスクトップパソコン 🖨プリンター 🖱マウス 🕹ジョイスティック 💽ミニディスク 💾フロッピーディスク 💿ディスク 📼ビデオテープ 📷カメラ 📹ビデオカメラ 🎥映画のカメラ 📽映写機 ☎黒電話 📟ポケベル 📠ファックス 📺テレビ 📻ラジオ 🎙スタジオマイク 🧭方位じしん ⏱ストップウォッチ ⏰目ざまし時計 🕰置き時計 ⌛すな時計 🔋電池 🔌コンセント 💡電球 🔦かい中電灯 🕯ろうそく 🪔あかり 🧯消火器 💰お金のふくろ 🪙コイン 💴お札 💳カード 💎ダイヤモンド ⚖てんびん 🪜はしご 🧰道具箱 🪛ドライバー 🔧スパナ 🔨かなづち ⛏つるはし 🪚のこぎり 🔩ボルトとナット ⚙歯車 🧱れんが ⛓くさり 🧲じしゃく 🔮水晶玉 📿数珠 🧿おまもり 🔭天体望遠鏡 🔬けんび鏡 🩹ばんそうこう 🩺ちょうしん器 🧬DNA 🧪試験管 🧫シャーレ 🌡温度計 🧹ほうき 🪣バケツ 🧺かご 🧻トイレットペーパー 🚽トイレ 🚿シャワー 🛁おふろ 🧼せっけん 🪥歯ブラシ 🧽スポンジ 🧴ローション 🛎呼びりん 🔑かぎ 🗝古いかぎ 🚪ドア 🪑いす 🛋ソファ 🛏ベッド 🖼額に入った絵 🪞かがみ 🪟まど 🛍買い物ぶくろ 🛒ショッピングカート 🎁プレゼント 🎈風船 🎏こいのぼり 🎀リボン 🪄まほうのつえ 🪅ピニャータ 🎊くす玉 🎉クラッカー 🎎ひな人形 🏮赤ちょうちん 🎐風りん 🧧お年玉ぶくろ ✉ふうとう 💌ラブレター 📦段ボール箱 📪ゆうびん受け 📮郵便ポスト 📯ラッパ 📜まき物 📊ぼうグラフ 📈上がるグラフ 📆日めくりカレンダー 📅カレンダー 🗑ごみ箱 📋クリップボード 📁フォルダー 📰新聞 📓ノート 📔かざりのノート 📒黄色いノート 📕赤い本 📗緑の本 📘青い本 📙オレンジの本 📚つみ重ねた本 📖開いた本 🔖しおり 🧷安全ピン 📎クリップ 📐三角定規 📏ものさし 🧮そろばん 📌画びょう 📍地図のピン ✂はさみ 🖊ボールペン 🖋万年筆 ✒ペン先 🖌絵ふで 🖍クレヨン 📝メモ ✏えんぴつ 🔍虫めがね 🔒かぎのかかった錠 🔓開いた錠 🧳スーツケース 🌂とじたかさ ☂かさの絵 ⛱ビーチパラソル 🧵糸 🧶毛糸玉 🪡ぬい針 🪢結び目 👓めがね 🕶サングラス 🥽ゴーグル 🥼白衣 🦺安全ベスト 👔ネクタイ 👕Tシャツ 👖ジーンズ 🧣マフラー 🧤てぶくろ 🧥コート 🧦くつ下 👗ワンピース 👘きもの 🥻サリー 🩳短パン 👚ブラウス 👛さいふ 👜ハンドバッグ 👝ポーチ 🎒ランドセル 🩴ビーチサンダル 👞かわぐつ 👟運動ぐつ 🥾登山ぐつ 🥿ぺたんこのくつ 👠ハイヒール 👡サンダル 🩰トウシューズ 👢ブーツ 👑金のかんむり 👒麦わらぼうし 🎩シルクハット 🎓卒業のぼうし 🧢キャップ ⛑救助のヘルメット 💄口紅 💍指輪 💼かばん
+👻おばけ 👽うちゅう人 👾ゲームのモンスター 🤖ロボット 🎃かぼちゃのランタン 😺わらうねこ 👹おに 👺てんぐ 🤡ピエロ 😀にっこり 😎サングラスの顔 🥳パーティーの顔 🤠カウボーイ 😍目がハート 🥶こおった顔 🥵あつい顔 😇天使の顔 🤓めがねの顔 😴ねむる顔 🧠のう 🦷歯 🦴ほね 👀目 👅した 👄くちびる 👣人のあしあと 🫀心臓 🫁はい ❤赤いハート 🧡オレンジのハート 💛黄色いハート 💚緑のハート 💙青いハート 💜紫のハート 🤎茶色いハート 💔われたハート 💕ふたつのハート 💖きらきらのハート 💘矢のささったハート 💝リボンのハート 🔔ベル 📣メガホン 📢かくせい器 ♻リサイクル 🔰わかばマーク 🃏ジョーカー 🀄マージャンのはい 🎴花札 🚩三角の旗 🎌日の丸の旗 🏁ゴールの旗 🛟うきわ 🪩ミラーボール 🫧シャボン玉 🪸さんご 🪹鳥の巣 🫘まめ 🫙びん 🛝すべり台 🛞タイヤ 🪫切れそうな電池 🪺たまごのある巣 🫎ヘラジカ 🫏ろば 🐦‍⬛黒い鳥 🪿がちょう 🪼くらげ 🪻ヒヤシンス 🫚しょうが 🫛えだまめ 🪭せんす 🪮くし 🪇マラカス 🪈ふえ 🩷ピンクのハート 🩵水色のハート 🩶灰色のハート
+`.trim().split(/\s+/).map(t => { const m = t.match(/^([^\u3040-\u30ff\u4e00-\u9fffA-Z]+)(.+)$/); return [m[1], m[2]]; });
+  const RGB = GEMS.map(q => hex(q[1])), BIG = 160;
+  const apart = (a, b) => { const m = (a[0] + b[0]) / 2, x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; return Math.sqrt((2 + m / 256) * x * x + 4 * y * y + (2 + (255 - m) / 256) * z * z); };   // 色のちがいの大きさ
+  const closest = q => { let b = 0, d = 1e9; RGB.forEach((v, i) => { const e = apart(v, q); if (e < d) { d = e; b = i; } }); return b; };
+  let pad = null; const known = {};
+  function stamp(e) {                                                    // 絵文字を大きく描いて、1点ずつ宝石の色におきかえる。この機種にない絵文字なら null
+    if (known[e] !== undefined) return known[e];
+    if (!pad) { const o = document.createElement('canvas'); o.width = o.height = BIG * 1.5; pad = o.getContext('2d', { willReadFrequently: true }); pad.textAlign = 'center'; pad.textBaseline = 'middle'; }
+    const W = BIG * 1.5; pad.clearRect(0, 0, W, W); pad.font = `${BIG}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; pad.fillStyle = '#f0f'; pad.fillText([...e].length === 1 && e.codePointAt(0) < 0x1F000 || /[\u{1F300}-\u{1F6FF}]$/u.test(e) ? e + '\uFE0F' : e, W / 2, W / 2);
+    const d = pad.getImageData(0, 0, W, W).data, px = new Int8Array(W * W).fill(-1); let x0 = W, x1 = -1, y0 = W, y1 = -1, n = 0, plain = 0; const memo = {};
+    for (let i = 0; i < W * W; i++) {
+      if (d[i * 4 + 3] < 128) continue; const q = [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]], k = (q[0] >> 3) << 10 | (q[1] >> 3) << 5 | q[2] >> 3, x = i % W, y = Math.floor(i / W); n++; if (q[0] > 235 && q[1] < 20 && q[2] > 235) plain++;
+      px[i] = memo[k] ?? (memo[k] = closest(q)); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    return known[e] = n < 1500 || plain > n * .5 ? null : { px, W, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };   // 色がついていなければ、絵文字がない機種
+  }
+  function fromEmoji(e, N, z, dy) {
+    const q = stamp(e); if (!q) return null; const a = Array(N * N).fill(-1), u = Math.max(q.w, q.h) / (N * z), ox = q.x0 + q.w / 2 - N / 2 * u, oy = q.y0 + q.h / 2 - N / 2 * (1 + dy) * u;
+    for (let i = 0; i < N * N; i++) {                                    // 1マスの中で、いちばん多い色にする
+      const c = {}; let on = 0, all = 0, top = -1; const X = ox + i % N * u, Y = oy + Math.floor(i / N) * u, st = Math.max(1, u / 7);
+      for (let y = Y; y < Y + u; y += st) for (let x = X; x < X + u; x += st) { all++; const xi = Math.floor(x), yi = Math.floor(y), v = xi < 0 || yi < 0 || xi >= q.W || yi >= q.W ? -1 : q.px[yi * q.W + xi]; if (v >= 0) { on++; c[v] = (c[v] || 0) + 1; if (top < 0 || c[v] > c[top]) top = v; } }
+      if (on > all * .45) a[i] = top;
+    }
+    const size = { N, M: N }, count = v => a.filter(t => t === v).length;
+    for (let i = 0; i < a.length; i++) {                                 // にた色の1粒だけのごみは、まわりの色にする（目のように、はっきりちがう色は残す）
+      if (a[i] < 0) continue; const m = near(i, size).map(j => a[j]).filter(v => v >= 0); if (!m.length) { a[i] = -1; continue; } if (m.includes(a[i])) continue;
+      const v = m.sort((p, q) => m.filter(t => t === q).length - m.filter(t => t === p).length)[0]; if (apart(RGB[v], RGB[a[i]]) < 330) a[i] = v;
+    }
+    for (;;) {                                                           // 色は7つまで。少なすぎる色は、いちばん近い色にまとめる
+      const c = [...new Set(a)].filter(v => v >= 0).sort((v, w) => count(v) - count(w)); if (c.length < 2 || (c.length <= 7 && count(c[0]) >= 2)) break;
+      const to = c.slice(1).sort((v, w) => apart(RGB[v], RGB[c[0]]) - apart(RGB[w], RGB[c[0]]))[0]; for (let i = 0; i < a.length; i++) if (a[i] === c[0]) a[i] = to;
+    }
+    return a;
+  }
+
+  // 盤面の形：[名前, 形の中かどうか, 中の絵の大きさ, 絵の上下のずれ]
+  const FORMS = [
+    ['丸', (x, y) => x * x + y * y <= 1, .76, 0],
+    ['ハート', (x, y) => { x = Math.abs(x); return Math.hypot(x - .48, y + .42) <= .54 || (y > -.42 && x + (y + .1) * .98 <= 1.08 && x <= 1); }, .62, -.14],
+    ['宝石', (x, y) => { x = Math.abs(x); return y < -.45 ? x <= 1 + (y + .45) * .75 : x <= 1 - (y + .45) * .66; }, .66, -.2],
+    ['花', (x, y) => Math.hypot(x, y) <= .86 + .14 * Math.cos(Math.atan2(y, x) * 8), .7, 0],
+    ['六角形', (x, y) => Math.abs(x) <= .9 && Math.abs(y) + Math.abs(x) * .55 <= 1, .8, 0],
+    ['ひし形', (x, y) => Math.abs(x) + Math.abs(y) <= 1.12, .6, 0],
+    ['たまご', (x, y) => (x / (.82 + y * .1)) ** 2 + y * y <= 1, .7, .08],
+    ['盾', (x, y) => Math.abs(x) <= .92 && (y < .1 || (x / .92) ** 2 + ((y - .1) / .9) ** 2 <= 1), .74, -.12]
+  ];
+  const SHADE = { R: 'PO', O: 'RY', Y: 'OW', G: 'LT', L: 'GY', S: 'BW', B: 'SV', V: 'PB', P: 'VR', N: 'OR', W: 'AS', K: 'BV', A: 'WK', T: 'GS' };   // かげに使う色
+  const FIRST = ['ねこ', '赤りんご', 'おにぎり', 'ロケット', 'ペンギン', '真っ赤ないちご', '赤い車', 'ちょうちょ', 'おばけ', '赤いきのこ'];   // 最初の10枚は、分かりやすいものにする
+  const turns = {};
+  function turn(round) {
+    if (turns[round]) return turns[round]; const all = [...PICS, ...EMOJI.map(e => [e[1]])].map(q => q[0]), o = mix(all.map((_, i) => i), rng('order' + round)), top = round ? [] : FIRST.map(q => all.indexOf(q));
+    return turns[round] = [...top, ...o.filter(i => !top.includes(i))];
+  }
+  const fine = {}, usable = e => fine[e] ??= (() => { const a = fromEmoji(e, 17, 1, 0); return !!a && a.filter(v => v >= 0).length >= 62; })();   // 細すぎて、ドット絵にすると消えるものは使わない
+  function picture(n) {
+    const pl = plan(n), r = rng('pic' + n), len = PICS.length + EMOJI.length, round = Math.floor((n - 1) / len), order = turn(round);   // 全部の種類が1回ずつ出てから、次の周へ
+    let k = order[(n - 1) % len]; if (k >= PICS.length && !usable(EMOJI[k - PICS.length][0])) k = k % PICS.length;
+    const e = k >= PICS.length ? EMOJI[k - PICS.length] : null, name = e ? e[1] : PICS[k][0];
+    const f = rng('form' + n), w = f(), full = ['万華鏡', '山と太陽'].includes(name), pickForm = () => FORMS[Math.floor(f() * FORMS.length)];
+    let own = !full && w < .66, form = own || w >= .88 ? null : pickForm(), N = 0, a = null;   // own＝絵そのものの形
+    const paint = () => {
+      N = Math.min(MOST, Math.round(pl.N * (own || form ? 1.2 : 1))); const z = form && !full ? form[2] : own || full ? 1 : e ? .9 : 1, dy = form && !full ? form[3] : 0;
+      if (e) { a = fromEmoji(e[0], N, z, dy); return; }
+      const p = painter(N, r, z, dy); PICS[k][1](p, (s, ...no) => { const q = [...s].filter(x => !no.includes(x)); return q[Math.floor(r() * q.length)]; }); a = p.a;
+    };
+    paint(); if (own && a.filter(v => v >= 0).length < 105) { own = false; form = pickForm(); paint(); }   // 細くて宝石が少なすぎるものは、わくの中に入れる
+    if (e && round && r() < .5) {                                        // 2周目からは、色ちがいも出る
+      const c = [...new Set(a)].filter(v => v >= 0 && !'WKA'.includes(GEMS[v][0])), to = mix([...'ROYGLSBVPT'].map(v => ID[v]).filter(v => !a.includes(v)), r)[0];
+      const b = c.sort((v, w) => a.filter(t => t === w).length - a.filter(t => t === v).length)[0]; if (b !== undefined && to !== undefined) a = a.map(v => v === b ? to : v);
+    }
+    const at = i => [(i % N + .5) / N * 2 - 1, (Math.floor(i / N) + .5) / N * 2 - 1], count = c => a.filter(v => v === c).length;
+    if (!own && a.includes(-1)) {                                        // 背景は、絵に使っていない色で塗る
+      const used = new Set(a), rgb = c => hex(GEMS[c][1]), far = (c, d) => Math.hypot(...rgb(c).map((v, k) => v - rgb(d)[k]));
+      const main = [...used].filter(v => v >= 0 && count(v) >= a.length * .03), can = [...'SLPYTVWBKA'].map(v => ID[v]).filter(v => !used.has(v)), gap = v => Math.min(...main.map(w => far(v, w)));   // 絵の色とまぎれない色ほど選ばれやすい
+      const c = can.sort((v, w) => gap(w) - gap(v))[Math.floor(r() * Math.min(3, can.length))], pals = { S: 'WBT', L: 'YTW', P: 'WV', Y: 'LW', T: 'SL', V: 'PK', W: 'SPA', B: 'SK', K: 'BV', A: 'WK' }[GEMS[c][0]];
+      const d = [...pals].map(v => ID[v]).filter(v => !used.has(v) && gap(v) > 90)[0] ?? c, m = Math.floor(r() * 5);
+      for (let i = 0; i < a.length; i++) if (a[i] === -1) {
+        const x = i % N, y = Math.floor(i / N), h = Math.max(Math.abs(x - (N - 1) / 2), Math.abs(y - (N - 1) / 2));
+        a[i] = m === 0 ? c : m === 1 ? (y >= N * .72 ? d : c) : m === 2 ? (x >= N / 2 ? d : c) : m === 3 ? (y < N / 2 ? c : d) : ((form ? Math.hypot(...at(i)) > .8 : h > N / 2 - 1.2) ? d : c);   // 無地・地面・左右・上下・わく
+      }
+    }
+    if (form) for (let i = 0; i < a.length; i++) if (!form[1](...at(i))) a[i] = -1;
+    const all = a.filter(v => v >= 0).length, big = [...new Set(a)].filter(v => v >= 0).sort((v, w) => count(w) - count(v))[0];
+    if (count(big) > all * .46) {                                        // 1つの色が多すぎると、まぜても元の場所に残るので、一部をかげの色にする
+      const e = [...SHADE[GEMS[big][0]]].map(v => ID[v]).sort((v, w) => a.includes(v) - a.includes(w))[0], d = i => Math.hypot(at(i)[0] + .5, at(i)[1] + .6);
+      if (e !== undefined) a.map((v, i) => i).filter(i => a[i] === big).sort((i, j) => d(j) - d(i)).slice(0, Math.round(count(big) * .42)).forEach(i => { a[i] = e; });
+    }
+    let x0 = N, x1 = 0, y0 = N, y1 = 0; a.forEach((v, i) => { if (v < 0) return; const x = i % N, y = Math.floor(i / N); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });   // まわりのあまりを切り取る
+    const b = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) b.push(a[y * N + x]);
+    return { N: x1 - x0 + 1, M: y1 - y0 + 1, a: b, name, form: own ? '絵の形' : form ? form[0] : '四角' };   // N＝横、M＝たて
+  }
+
+  // ---- 宝石をまぜる（同じ色が数個ずつ固まるように、ちがう色の床へ置いていく） ----
+  function build(n) {
+    const pl = plan(n), pic = picture(n), { N, a } = pic, r = rng('mix' + n), left = {}, gem = Array(a.length).fill(-1); let rest = a.filter(c => c >= 0).length;
+    for (const c of a) if (c >= 0) left[c] = (left[c] || 0) + 1;
+    const cells = mix(a.map((c, i) => i).filter(i => a[i] >= 0), r);
+    while (rest > 0) {
+      let w = r() * rest, c = 0; for (const k in left) { w -= left[k]; if (left[k] > 0) c = Number(k); if (w < 0 && left[k] > 0) break; }
+      let s = Math.min(left[c], Math.max(1, Math.round(pl.size * (.5 + r())))), at = cells.find(i => gem[i] < 0 && a[i] !== c); if (at === undefined) at = cells.find(i => gem[i] < 0);
+      const q = [at], seen = new Set(q);
+      while (q.length && s > 0) { const i = q.splice(Math.floor(r() * Math.min(3, q.length)), 1)[0]; gem[i] = c; left[c]--; rest--; s--; for (const j of near(i, pic)) if (gem[j] < 0 && a[j] === a[at] && !seen.has(j)) { seen.add(j); q.push(j); } }
+    }
+    for (const i of cells) {                                             // 最初からはまっている宝石は、ほかの場所と入れかえる
+      if (gem[i] !== a[i]) continue; const fits = j => gem[j] !== a[i] && a[j] !== a[i], j = near(i, pic).find(j => a[j] >= 0 && fits(j)) ?? cells.find(fits);
+      if (j !== undefined) [gem[i], gem[j]] = [gem[j], gem[i]];
+    }
+    const lv = { ...pic, gem, kind: pl.kind, cols: [...new Set(a.filter(c => c >= 0))] }, box = trayOf(cells.length); [lv.tray, lv.rows] = box; lv.trayMax = lv.rows * ACROSS;
+    let s = { gem: gem.slice(), tray: [] }, par = 0; while (!clearOf(lv, s) && par < 2000) { act(lv, s, best(lv, s)); par++; } lv.par = par;   // お手本の手数
+    return lv;
+  }
+
+  // ---- 決まりごと（画面とは別に、中身だけを計算する） ----
+  // 行きづまらない理由：空いた床の色の宝石は、必ず棚か、ちがう床の上に残っているから
+  const clearOf = (lv, s) => !s.tray.length && lv.a.every((c, i) => s.gem[i] === c);
+  const doneColors = (lv, s) => lv.cols.filter(c => lv.a.every((t, i) => t !== c || s.gem[i] === c));
+  const room = (lv, s) => Math.min(lv.trayMax, lv.tray + GROW * doneColors(lv, s).filter(c => lv.gem.some((x, i) => x === c && lv.a[i] !== c)).length);
+  function spread(lv, from, ok) { const o = [from], seen = new Set(o); for (let k = 0; k < o.length; k++) for (const j of near(o[k], lv)) if (!seen.has(j) && ok(j)) { seen.add(j); o.push(j); } return o; }
+  const groupAt = (lv, s, i) => spread(lv, i, j => s.gem[j] === s.gem[i] && lv.a[j] === lv.a[i]);   // いっしょに動くのは、同じ色の床の上で、上下左右につながった同じ色の宝石だけ
+  const holeAt = (lv, s, i) => spread(lv, i, j => s.gem[j] < 0 && lv.a[j] === lv.a[i]);   // 押した床と、つながっている同じ色の空いた床
+  const free = (lv, s) => room(lv, s) - s.tray.length;
+  // m = { c:色, from:持ち上げた床（棚からなら null）, to:はめる床（棚に置くなら null） }。動いた宝石の一覧を返す
+  function act(lv, s, m) {
+    const src = m.from === null ? null : groupAt(lv, s, m.from), have = src ? src.length : s.tray.filter(c => c === m.c).length, dst = m.to === null ? null : holeAt(lv, s, m.to), k = Math.min(have, dst ? dst.length : free(lv, s)), out = [];
+    for (let i = 0; i < k; i++) {
+      let a, b;
+      if (src) { a = { b: src[i] }; s.gem[src[i]] = -1; } else { const t = s.tray.lastIndexOf(m.c); a = { t }; s.tray.splice(t, 1); }
+      if (dst) { b = { b: dst[i] }; s.gem[dst[i]] = m.c; } else { const t = s.tray.lastIndexOf(m.c); const at = t < 0 ? s.tray.length : t + 1; s.tray.splice(at, 0, m.c); b = { t: at }; }
+      out.push({ c: m.c, a, b });
+    }
+    return out;
+  }
+  function best(lv, s) {                                                 // いちばん進む1手をさがす（ヒントとお手本に使う）
+    const groups = [], holes = [], g1 = new Set(), h1 = new Set(), f = free(lv, s), n = {}; for (const c of s.tray) n[c] = (n[c] || 0) + 1;
+    for (let i = 0; i < lv.a.length; i++) {
+      if (lv.a[i] < 0) continue;
+      if (s.gem[i] < 0) { if (!h1.has(i)) { const h = holeAt(lv, s, i); h.forEach(j => h1.add(j)); holes.push(h); } }
+      else if (s.gem[i] !== lv.a[i] && !g1.has(i)) { const q = groupAt(lv, s, i); q.forEach(j => g1.add(j)); groups.push(q); }
+    }
+    let top = null, score = -1; const see = (v, m) => { if (v > score) { score = v; top = m; } };
+    for (const h of holes) {
+      const c = lv.a[h[0]]; if (n[c]) { const k = Math.min(n[c], h.length); see(k * 2 + .6 + (k === n[c] ? .5 : 0), { c, from: null, to: h[0] }); }
+      for (const q of groups) if (s.gem[q[0]] === c) { const k = Math.min(q.length, h.length); see(k * 2 + (k === q.length ? .5 : 0), { c, from: q[0], to: h[0] }); }
+    }
+    if (f > 0) for (const q of groups) see(q.length <= f ? q.length : f * .5, { c: s.gem[q[0]], from: q[0], to: null });
+    return top;
+  }
+  const starsOf = (moves, par, mag) => Math.min(mag ? 2 : 3, moves <= Math.ceil(par * 1.15) ? 3 : moves <= Math.ceil(par * 1.6) ? 2 : 1);
+
+  // ---- 今の状態 ----
+  const dev = { get open() { return $('dev').open; }, used: TRIAL, auto: false, free: false };
+  let no = 1, lv = null, st = null, moves = 0, hints = 0, mags = 0, sel = null, magOn = false, over = false, mark = null, stars = '', set = { sound: true, sym: false }, geo = null, fx = [], bits = [], glow = [], epoch = 0, wait = 0, overAt = 0, zoom = false, view = [0, 0];   // view＝拡大中にどれだけ動かしたか
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, KEY = TRIAL ? 'houseki-mihon' : 'houseki-save', now = () => performance.now();
+  const say = t => { $('msg').textContent = t; };
+
+  // ---- 記録 ----
+  function store() {
+    if (dev.used) return;
+    try { localStorage.setItem(KEY, JSON.stringify({ no, gem: st.gem, tray: st.tray, moves, hints, mags, over, stars, set })); localStorage.setItem('houseki-done', String(stars.length)); } catch (e) {}
+  }
+  function restore() {
+    let s = null; try { if (!TRIAL) s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    if (!s || !(s.no >= 1)) { open(1); return; }
+    Object.assign(set, s.set); stars = String(s.stars || '');
+    if (s.over) { open(s.no + 1); return; }
+    const gem = s.gem, tray = s.tray, m = [s.moves, s.hints, s.mags]; open(s.no, true);
+    const count = a => a.filter(c => c >= 0).sort((x, y) => x - y).join();
+    if (Array.isArray(gem) && Array.isArray(tray) && gem.length === lv.a.length && count([...gem, ...tray]) === count(lv.a)) { st = { gem, tray }; [moves, hints, mags] = m.map(v => v || 0); }   // 宝石の数が合うときだけ続きから
+    layout(); show(); store();
+  }
+
+  // ---- 始める ----
+  function open(n, quiet) {
+    epoch++; if (!lv || n !== no) { no = n; lv = null; } if (!lv) lv = build(n);
+    st = { gem: lv.gem.slice(), tray: [] }; moves = hints = mags = 0; sel = null; mark = null; magOn = over = false; fx = []; bits = []; glow = []; zoom = false; view = [0, 0]; hand = null; $('clear').hidden = true;
+    say(n === 1 ? '宝石を押すと、つながった同じ色が持ち上がります' : ''); layout(); show(); if (!quiet) store();
+  }
+
+  // ---- 絵を描く ----
+  const tone = (h, to, k) => { const a = hex(h), b = hex(to); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join()})`; };
+  const PANEL = '#f4e8d6'; let art = {};
+  function drawGem(x, c, s) {                                            // 宝石1つ（四角くカットした形）
+    const h = GEMS[c][1], e = s * .27, k = s * .2, L = 0, R = s, dark = c === ID.K, white = c === ID.W;
+    const q = (pts, f) => { x.fillStyle = f; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); };
+    const out = [[k, L], [R - k, L], [R, k], [R, R - k], [R - k, R], [k, R], [L, R - k], [L, k]], t = [[k + e * .55, e], [R - k - e * .55, e], [R - e, k + e * .55], [R - e, R - k - e * .55], [R - k - e * .55, R - e], [k + e * .55, R - e], [e, R - k - e * .55], [e, k + e * .55]];
+    const sh = white ? ['#ffffff', '#e8ecfa', '#c9d2ea', '#b2bddb', '#a9b4d4', '#c0cae4', '#dde4f5', '#ffffff'] : [.5, .28, .1, -.22, -.38, -.28, -.05, .62].map(v => v > 0 ? tone(h, '#ffffff', dark ? v * .7 : v) : tone(h, '#1a0418', -v));
+    q(out, h); for (let i = 0; i < 8; i++) { const j = (i + 1) % 8; q([out[i], out[j], t[j], t[i]], sh[i]); }
+    const l = x.createLinearGradient(e, e, R - e, R - e); l.addColorStop(0, tone(h, '#ffffff', dark ? .3 : .42)); l.addColorStop(.48, h); l.addColorStop(1, white ? '#d5dcf0' : tone(h, '#1a0418', .16)); q(t, l);
+    x.globalAlpha = .75; q([[e * 1.15, e * 1.9], [e * 1.9, e * 1.15], [e * 2.35, e * 1.15], [e * 1.15, e * 2.35]], '#fff'); x.globalAlpha = 1;
+  }
+  function bake() {                                                      // 宝石と床を、先に小さな画像にしておく（動きを軽くするため）
+    art = {}; const d = geo.d;
+    const make = (key, s, f) => { const o = document.createElement('canvas'); o.width = o.height = Math.max(1, Math.round(s * d)); const x = o.getContext('2d'); x.scale(o.width / s, o.width / s); f(x, s); art[key] = o; };
+    const mark = (x, c, s, col) => { x.fillStyle = col; x.font = `800 ${s * .5}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(GEMS[c][3], s / 2, s * .54); };
+    for (const c of lv.cols) {
+      const light = [ID.Y, ID.L, ID.W, ID.S, ID.P, ID.O, ID.A].includes(c), sym = (x, s) => { if (set.sym) mark(x, c, s, light ? 'rgba(40,10,20,.72)' : 'rgba(255,255,255,.92)'); };
+      make('g' + c, geo.s, (x, s) => { drawGem(x, c, s); sym(x, s); }); make('t' + c, geo.ts, (x, s) => { drawGem(x, c, s); sym(x, s); });
+      make('f' + c, geo.s, (x, s) => { x.fillStyle = c === ID.W ? '#ffffff' : tone(GEMS[c][1], PANEL, .5); x.fillRect(0, 0, s, s); x.strokeStyle = c === ID.W ? '#d9cdb8' : tone(GEMS[c][1], '#3a1a08', .12); x.lineWidth = Math.max(1, s * .07); x.strokeRect(s * .13, s * .13, s * .74, s * .74); if (set.sym) mark(x, c, s, 'rgba(50,15,25,.6)'); });
+    }
+  }
+  function layout() {
+    const W = stage.clientWidth, H = stage.clientHeight, d = Math.min(3, devicePixelRatio || 1); if (!W || !H || !lv) return;
+    const w = Math.round(W * d), h = Math.round(H * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const ts = Math.min(38, (W - 20) / ACROSS, Math.max(16, H * .06)), th = lv.rows * (ts + 3) + 14, room = H - th - 22, one = Math.max(6, Math.floor(Math.min((W - 12) / lv.N, room / lv.M, 40) * d) / d), s = zoom ? one * 2 : one, bw = s * lv.N, bh = zoom ? room : s * lv.M;
+    const top = Math.max(6, (H - th - 10 - bh) / 2);
+    geo = { W, H, d, s, ts, th, bh, top: Math.round(top), x: Math.round((W - bw) / 2), y: Math.round(top), tx: (W - ts * ACROSS) / 2, ty: Math.min(H - th + 8, Math.round(top + bh + 26)) };
+    $('clear').style.top = (geo.y + bh + 8) + 'px'; pan(0, 0); bake(); wake();
+  }
+  function pan(dx, dy) {                                                 // 拡大中に絵を動かす（はみ出しすぎないように止める）
+    if (!zoom) return; const lx = Math.max(0, (geo.s * lv.N - geo.W) / 2 + 14), ly = Math.max(0, (geo.s * lv.M - geo.bh) / 2 + 14);
+    view = [Math.max(-lx, Math.min(lx, view[0] + dx)), Math.max(-ly, Math.min(ly, view[1] + dy))];
+    geo.x = Math.round((geo.W - geo.s * lv.N) / 2 + view[0]); geo.y = Math.round(geo.top + (geo.bh - geo.s * lv.M) / 2 + view[1]); wake();
+  }
+  const cell = i => [geo.x + i % lv.N * geo.s, geo.y + Math.floor(i / lv.N) * geo.s], slot = i => [geo.tx + i % ACROSS * geo.ts, geo.ty + Math.floor(i / ACROSS) * (geo.ts + 3)];
+  const pos = p => p.b !== undefined ? cell(p.b) : slot(p.t), idOf = p => p.b !== undefined ? 'b' + p.b : 't' + p.t;
+  const lifted = () => { if (!sel) return new Set(); if (sel.from === null) return new Set(st.tray.map((c, i) => c === sel.c ? 't' + i : '')); return new Set(groupAt(lv, st, sel.from).map(i => 'b' + i)); };
+  let ticking = false;
+  const wake = () => { if (!ticking) { ticking = true; requestAnimationFrame(draw); } };
+  function round(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function draw() {
+    ticking = false; if (!geo) return; const T = now(), { s, ts, d, W, H } = geo;
+    g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+    g.save(); if (zoom) { g.beginPath(); g.rect(0, geo.top - 6, W, geo.bh + 12); g.clip(); }   // 拡大中は、棚の上に絵が重ならないようにする
+    for (const [f, m] of [['#c99a3c', 5], [PANEL, 2]]) { g.fillStyle = f; for (let i = 0; i < lv.a.length; i++) if (lv.a[i] >= 0) { const [x, y] = cell(i); g.fillRect(x - m, y - m, s + m * 2, s + m * 2); } }   // 盤面のふち
+    fx = fx.filter(f => T < f.t + f.len); const flying = new Set(fx.map(f => f.key)), up = lifted(), beat = calm ? .8 : .55 + .45 * Math.sin(T / 170);
+    const paint = (key, x, y, z, k) => { const m = z * (1 - k) / 2; g.drawImage(art[key], x + m, y + m, z * k, z * k); };
+    for (let i = 0; i < lv.a.length; i++) {
+      const t = lv.a[i]; if (t < 0) continue; const [x, y] = cell(i), c = st.gem[i]; g.drawImage(art['f' + t], x, y, s, s);
+      if (c >= 0 && !flying.has('b' + i) && !up.has('b' + i)) paint('g' + c, x, y, s, c === t ? 1 : .8);
+    }
+    const ring = (x, y, z) => { g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(x + 2, y + 2, z - 4, z - 4); g.strokeStyle = `rgba(190,40,20,${beat})`; g.lineWidth = 2.5; g.strokeRect(x + 2, y + 2, z - 4, z - 4); };
+    if (sel) { const only = mark && mark.to !== null ? new Set(holeAt(lv, st, mark.to)) : null; for (let i = 0; i < lv.a.length; i++) if (lv.a[i] === sel.c && st.gem[i] < 0 && (!only || only.has(i))) ring(...cell(i), s); }
+    g.restore();
+    if (!over) {                                                         // 棚
+      const cap = room(lv, st);
+      g.fillStyle = 'rgba(0,0,0,.28)'; round(geo.tx - 7, geo.ty - 7, ts * ACROSS + 14, lv.rows * (ts + 3) + 11, 12); g.fill();
+      if (sel && sel.from !== null && free(lv, st) > 0 && (!mark || mark.to === null)) { g.strokeStyle = `rgba(240,199,94,${beat})`; g.lineWidth = 3; g.stroke(); }
+      for (let i = 0; i < lv.trayMax; i++) {
+        const [x, y] = slot(i); g.fillStyle = i < cap ? 'rgba(255,240,220,.22)' : 'rgba(255,240,220,.05)'; round(x + 1.5, y + 1.5, ts - 3, ts - 3, 5); g.fill();   // うすいマスは、まだ使えない
+      }
+      for (let i = 0; i < st.tray.length; i++) {
+        const [x, y] = slot(i);
+        if (i < st.tray.length && !flying.has('t' + i) && !up.has('t' + i)) paint('t' + st.tray[i], x, y, ts, .84);
+      }
+    }
+    const lift = calm ? 4 : 5 + Math.sin(T / 200) * 1.5;
+    for (const k of up) { if (!k || flying.has(k)) continue; const b = k[0] === 'b', i = Number(k.slice(1)), [x, y] = b ? cell(i) : slot(i), z = b ? s : ts; if (zoom && b && (y < geo.top - 8 || y + z > geo.top + geo.bh + 8)) continue; g.fillStyle = 'rgba(40,10,15,.35)'; g.fillRect(x + z * .1, y + z * .2, z * .8, z * .8); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.strokeRect(x + z * .02, y - lift + z * .02, z * .96, z * .96); paint((b ? 'g' : 't') + sel.c, x, y - lift, z, .98); }
+    for (const f of fx) { const k = Math.max(0, Math.min(1, (T - f.t) / f.len)), e = k * k * (3 - 2 * k), z = f.z0 + (f.z1 - f.z0) * e; g.drawImage(art['g' + f.c], f.x0 + (f.x1 - f.x0) * e, f.y0 + (f.y1 - f.y0) * e - Math.sin(e * Math.PI) * 26, z, z); }
+    glow = glow.filter(f => T < f.t + 520); for (const f of glow) { if (T < f.t) continue; const k = (T - f.t) / 520, [x, y] = cell(f.i), r = s * (.3 + .55 * Math.sin(k * Math.PI)); g.save(); g.translate(x + s * .5, y + s * .5); g.rotate(k * 1.2); g.fillStyle = `rgba(255,255,255,${Math.sin(k * Math.PI)})`; g.beginPath(); for (let a = 0; a < 8; a++) { const v = a % 2 ? r * .2 : r; g.lineTo(Math.cos(a * Math.PI / 4) * v, Math.sin(a * Math.PI / 4) * v); } g.fill(); g.restore(); }
+    bits = bits.filter(b => T < b.t + 1300); for (const b of bits) { const k = (T - b.t) / 1000; g.globalAlpha = Math.max(0, 1 - k / 1.3); g.fillStyle = b.c; g.save(); g.translate(b.x + b.vx * k, b.y + b.vy * k + 420 * k * k); g.rotate(k * b.w); g.fillRect(-4, -4, 8, 8); g.restore(); } g.globalAlpha = 1;
+    if (over && !calm && T - overAt < 60000 && Math.random() < .06) glow.push({ i: pickCell(), t: T });
+    if (fx.length || glow.length || bits.length || ((sel || (over && T - overAt < 60000)) && !calm)) wake();
+  }
+  const pickCell = () => { for (;;) { const i = Math.floor(Math.random() * lv.a.length); if (lv.a[i] >= 0) return i; } };
+
+  // ---- 文字の表示 ----
+  function show() {
+    $('no').textContent = no.toLocaleString('ja-JP') + '枚目'; $('kind').hidden = !lv.kind; $('kind').textContent = lv.kind; $('moves').textContent = moves;
+    $('hintBtn').disabled = over || (!dev.free && hints >= HINTS); $('hintLeft').textContent = dev.free ? '使い放題' : `あと${HINTS - hints}回`;
+    $('magBtn').disabled = over || (!dev.free && mags >= MAGS); $('magLeft').textContent = dev.free ? '使い放題' : `あと${MAGS - mags}回`; $('magBtn').setAttribute('aria-pressed', magOn);
+    $('zoomBtn').setAttribute('aria-pressed', zoom); $('zoomBtn').textContent = zoom ? '縮小' : '拡大'; $('zoomBtn').style.visibility = over ? 'hidden' : ''; $('againBtn').disabled = over || !moves; $('worksNum').textContent = stars.length.toLocaleString('ja-JP') + '枚';
+    $('devTag').hidden = !dev.used; $('devTag').textContent = TRIAL ? 'お試し版' : '開発者ツール中・記録は残りません'; wake();
+  }
+
+  // ---- 動かす ----
+  function fly(list, from) {
+    const T = now(), step = Math.min(38, 420 / list.length);
+    list.forEach((m, k) => {
+      const [x0, y0] = from[k], [x1, y1] = pos(m.b), home = m.b.b !== undefined && lv.a[m.b.b] === m.c;
+      if (!calm) fx.push({ c: m.c, key: idOf(m.b), x0, y0, x1, y1, z0: m.a.b !== undefined ? geo.s : geo.ts, z1: m.b.b !== undefined ? geo.s : geo.ts, t: T + k * step, len: 260 });
+      if (home) { if (!calm) glow.push({ i: m.b.b, t: T + k * step + 240 }); if (k < 14) beep(520 * Math.pow(2, [0, 2, 4, 7, 9][k % 5] / 12 + Math.floor(k / 5)), .1, (k * step + 200) / 1000); }
+    });
+    if (list.length && list[0].b.t !== undefined) beep(300, .07);
+  }
+  function go(m) {                                                       // 1手進める
+    const old = m.from === null ? [] : groupAt(lv, st, m.from), before = doneColors(lv, st), cap = room(lv, st), src = m.from === null ? st.tray.map((c, i) => c === m.c ? i : -1).filter(i => i >= 0).reverse().map(i => slot(i)) : groupAt(lv, st, m.from).map(i => cell(i));
+    const have = src.length, list = act(lv, st, m); if (!list.length) return;
+    // 棚の中身がずれた分、とび先の場所を今のならびに合わせる
+    if (m.to === null) { const last = st.tray.lastIndexOf(m.c); list.forEach((q, k) => q.b.t = last - list.length + 1 + k); }
+    moves++; mark = null;
+    fly(list, src); after(before, cap);
+    const rest = have - list.length;                                     // 入りきらなかった分は、持ったままにする
+    sel = over || !rest ? null : m.from === null ? { c: m.c, from: null } : { c: m.c, from: old.find(i => st.gem[i] === m.c && lv.a[i] !== m.c), rest: true };
+    if (sel && sel.from === undefined) sel = null;
+    if (sel && m.to === null) { say('棚がいっぱいになりました。残りは床に置いたままです'); sel = null; }
+    show(); store();
+  }
+  function after(before, cap) {                                          // 色がそろったか、絵が完成したかを調べる
+    const done = doneColors(lv, st).filter(c => !before.includes(c)); say('');
+    if (done.length && !clearOf(lv, st)) { const up = room(lv, st) - cap; say(`${done.map(c => GEMS[c][2]).join('と')}がそろいました！` + (up > 0 ? `棚が${up}つ広がりました` : '')); [784, 988, 1175].forEach((f, i) => beep(f, .14, .5 + i * .08)); if (!calm) lv.a.forEach((c, i) => { if (done.includes(c)) glow.push({ i, t: now() + 420 + Math.random() * 300 }); }); }
+    if (clearOf(lv, st)) finish();
+  }
+  function finish() {
+    over = true; overAt = now(); sel = null; magOn = false; if (zoom) { fx = []; setZoom(false); } const e = epoch, k = starsOf(moves, lv.par, mags);
+    if (!dev.used && no === stars.length + 1) stars += k;
+    setTimeout(() => {
+      if (e !== epoch) return;
+      const t = `「${lv.name}」` + (lv.name.length > 5 ? '' : 'の完成！'); $('clearName').textContent = t; $('clearName').style.fontSize = Math.max(13, Math.min(20, (geo.W - 172) / t.length)) + 'px';   // 長い名前は小さくして、ボタンに重ならないようにする
+      $('stars').textContent = '★'.repeat(k) + '☆'.repeat(3 - k); $('stars').setAttribute('aria-label', `星${k}つ`); $('clearText').textContent = `${moves}手（お手本は${lv.par}手）`;
+      $('clear').hidden = false; if (!dev.open) $('nextBtn').focus({ preventScroll: true });
+      [523, 659, 784, 1047, 1319].forEach((f, i) => beep(f, .2, i * .1));
+      if (!calm) { for (let i = 0; i < 46; i++) bits.push({ x: geo.W / 2, y: geo.y + lv.M * geo.s / 2, vx: (Math.random() - .5) * 560, vy: -Math.random() * 420 - 40, w: Math.random() * 12 - 6, c: GEMS[lv.cols[i % lv.cols.length]][1], t: now() }); wake(); }
+    }, calm ? 100 : 900);
+  }
+  function magnet(c) {                                                   // 選んだ色を全部、正しい床へ（じゃまな宝石とは場所を入れかえる）
+    const before = doneColors(lv, st), cap = room(lv, st), list = [], from = [];
+    lv.a.forEach((t, i) => {
+      if (t !== c || st.gem[i] === c) return; const y = st.gem[i], k = st.tray.indexOf(c), j = k >= 0 ? -1 : st.gem.findIndex((q, z) => q === c && lv.a[z] !== c);
+      from.push(k >= 0 ? slot(k) : cell(j)); list.push({ c, a: k >= 0 ? { t: k } : { b: j }, b: { b: i } });
+      st.gem[i] = c; if (k >= 0) { st.tray.splice(k, 1); if (y >= 0) { const q = st.tray.lastIndexOf(y); st.tray.splice(q < 0 ? st.tray.length : q + 1, 0, y); } } else st.gem[j] = y;
+    });
+    if (!list.length) return false;
+    mags++; moves++; magOn = false; sel = null; mark = null; fly(list, from); after(before, cap); show(); store(); return true;
+  }
+  function tap(x, y) {
+    if (over || dev.open || !geo) return;
+    const { s, ts } = geo, cx = Math.floor((x - geo.x) / s), cy = Math.floor((y - geo.y) / s), on = cx >= 0 && cy >= 0 && cx < lv.N && cy < lv.M ? cy * lv.N + cx : -1;
+    const loose = i => st.gem[i] >= 0 && st.gem[i] !== lv.a[i];
+    const close = (ok, max) => { let b = -1, bd = max * s; for (let i = 0; i < lv.a.length; i++) if (lv.a[i] >= 0 && ok(i)) { const [a, c] = cell(i), q = Math.hypot(a + s / 2 - x, c + s / 2 - y); if (q < bd) { bd = q; b = i; } } return b; };
+    if (!(y > geo.ty - 10) && zoom && y > geo.top + geo.bh + 6) return; const inTray = y > geo.ty - 10 && y < geo.ty + lv.rows * (ts + 3) + 8, ti = Math.max(0, Math.min(ACROSS - 1, Math.floor((x - geo.tx) / ts))) + ACROSS * Math.max(0, Math.min(lv.rows - 1, Math.floor((y - geo.ty + 1) / (ts + 3))));
+    if (magOn) {
+      const c = inTray ? st.tray[ti] : on >= 0 && loose(on) ? st.gem[on] : (i => i < 0 ? undefined : st.gem[i])(close(loose, .9));
+      if (c === undefined) say('集めたい色の、まだはまっていない宝石を押してください'); else magnet(c); return;
+    }
+    if (inTray) {
+      if (sel && sel.from !== null && free(lv, st) > 0 && !(sel.rest && st.tray[ti] !== undefined)) { go({ c: sel.c, from: sel.from, to: null }); return; }
+      let c = st.tray[ti]; if (c === undefined && st.tray.length) c = st.tray[ti < 0 ? 0 : st.tray.length - 1];
+      if (c !== undefined && !(sel && sel.from === null && sel.c === c)) { if (sel && sel.from !== null && free(lv, st) <= 0) say('棚がいっぱいなので、棚の宝石を持ちました'); else say(''); pickUp({ c, from: null }); }
+      else if (sel) drop(); return;
+    }
+    const want = i => sel && st.gem[i] < 0 && lv.a[i] === sel.c;
+    if (sel) {
+      let to = on >= 0 && want(on) ? on : -1; if (to < 0 && !(on >= 0 && loose(on))) to = close(want, 1.3);   // 少しずれて押しても、近くの光る床に入れる
+      if (to >= 0) { go({ c: sel.c, from: sel.from, to }); return; }
+    }
+    const i = on >= 0 && loose(on) ? on : close(loose, .8);
+    if (i >= 0) { if (sel && sel.from !== null && groupAt(lv, st, sel.from).includes(i)) drop(); else { say(''); pickUp({ c: st.gem[i], from: i }); } }
+    else if (on >= 0 && st.gem[on] < 0 && lv.a[on] >= 0) { say(sel ? `ここは${GEMS[lv.a[on]][2]}の床です` : `ここには${GEMS[lv.a[on]][2]}の宝石が入ります`); beep(180, .08); }
+    else drop();
+  }
+  function pickUp(q) {
+    sel = q; mark = null; beep(440, .05);
+    if (no === 1 && moves < 3) say(st.gem.some((c, i) => c < 0 && lv.a[i] === q.c) ? '光っている床を押すと、宝石がはまります' : 'はめる床がまだないので、下の棚を押して置きます');
+    show();
+  }
+  function drop() { sel = null; mark = null; show(); }
+  let hand = null;                                                       // 拡大中は、なぞると絵が動き、動かさずに離すと押したことになる
+  const spot = e => { const q = cv.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; };
+  cv.addEventListener('pointerdown', e => {
+    if (e.button || !e.isPrimary && hand) return; e.preventDefault(); const [x, y] = spot(e);
+    if (!zoom || !geo || y > geo.ty - 10) { tap(x, y); return; } hand = { x, y, sx: x, sy: y, moved: false, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  cv.addEventListener('pointermove', e => { if (!hand || e.pointerId !== hand.id) return; const [x, y] = spot(e); if (!hand.moved && Math.hypot(x - hand.sx, y - hand.sy) > 9) hand.moved = true; if (hand.moved) { pan(x - hand.x, y - hand.y); hand.x = x; hand.y = y; } });
+  cv.addEventListener('pointerup', e => { if (!hand || e.pointerId !== hand.id) return; const q = hand; hand = null; if (!q.moved) tap(q.sx, q.sy); });
+  cv.addEventListener('pointercancel', () => { hand = null; });
+  function setZoom(on) { zoom = on; view = [0, 0]; hand = null; layout(); show(); }
+  $('zoomBtn').onclick = () => { if (!over) setZoom(!zoom); };
+
+  function hint() {
+    if (over || (!dev.free && hints >= HINTS)) return; const m = best(lv, st); if (!m) return; hints++; magOn = false; sel = { c: m.c, from: m.from }; mark = m; beep(660, .1);
+    say(`持ち上がった${GEMS[m.c][2]}の宝石を、${m.to === null ? '下の棚へ' : '光っている床へ'}`); show(); store();
+  }
+
+  // ---- 作品集 ----
+  let page = 0; const PER = 9;
+  function album() {
+    const all = stars.length, last = Math.max(0, Math.ceil(all / PER) - 1); page = Math.max(0, Math.min(last, page)); $('works').textContent = '';
+    $('albumText').textContent = TRIAL ? 'お試し版では、できあがりの見本として、これから出る絵をならべています。' : all ? `完成した絵は${all.toLocaleString('ja-JP')}枚、星は${[...stars].reduce((a, c) => a + Number(c), 0).toLocaleString('ja-JP')}個です。` : 'まだ完成した絵がありません。1枚完成させると、ここにかざられます。';
+    for (let k = 0; k < PER; k++) {
+      const n = TRIAL ? page * PER + k + 1 : all - page * PER - k; if (n < 1) break; const p = picture(n), box = document.createElement('div'), c = document.createElement('canvas'), z = 14, x = c.getContext('2d'); const e = Math.max(p.N, p.M), ox = (e - p.N) / 2, oy = (e - p.M) / 2; c.width = c.height = e * z;
+      p.a.forEach((v, i) => { if (v < 0) return; x.save(); x.translate((i % p.N + ox) * z, (Math.floor(i / p.N) + oy) * z); drawGem(x, v, z); x.restore(); });
+      const t = document.createElement('span'); t.textContent = TRIAL ? '' : '★'.repeat(Number(stars[n - 1])); box.append(c, `${n.toLocaleString('ja-JP')} ${p.name}`, document.createElement('br'), t); $('works').append(box);
+    }
+    $('albumPage').textContent = `${page + 1}ページ`; $('albumNew').disabled = page <= 0; $('albumOld').disabled = !TRIAL && page >= last;
+  }
+  if (TRIAL) { $('albumNew').textContent = '前へ'; $('albumOld').textContent = '次へ'; }
+  $('albumNew').onclick = () => { page--; album(); }; $('albumOld').onclick = () => { if (TRIAL) { page++; const p = page; stars = stars.padEnd((p + 1) * PER, '3'); album(); stars = ''; } else { page++; album(); } };
+  $('worksBtn').onclick = () => { page = 0; album(); $('album').showModal(); $('albumClose').focus(); }; $('albumClose').onclick = () => $('album').close();
+
+  // ---- 音 ----
+  let ac = null;
+  function beep(f, len, late = 0) {
+    if (!set.sound || (dev.auto && dev.used)) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime + late; o.type = 'triangle'; o.frequency.value = f;
+      v.gain.setValueAtTime(.0001, ac.currentTime); v.gain.setValueAtTime(.13, t); v.gain.exponentialRampToValueAtTime(.001, t + len + .08); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + len + .1);
+    } catch (e) {}
+  }
+
+  // ---- ボタン ----
+  $('hintBtn').onclick = hint;
+  $('magBtn').onclick = () => { if (over || (!dev.free && mags >= MAGS)) return; magOn = !magOn; sel = null; mark = null; say(magOn ? '集めたい色の宝石を押してください' : ''); show(); };
+  $('againBtn').onclick = () => { if (!over && moves) open(no); };
+  $('nextBtn').onclick = () => open(no + 1);
+  function closeOutside(d) {                                             // 小窓の外がわを押しても閉じる
+    let out = false; const off = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+    d.addEventListener('pointerdown', e => { out = off(e); }); d.addEventListener('click', e => { if (out && off(e)) d.close(); out = false; });
+  }
+  for (const d of ['help', 'album', 'dev']) closeOutside($(d));
+  $('helpBtn').onclick = () => { $('sound').checked = set.sound; $('sym').checked = set.sym; $('help').showModal(); $('helpClose').focus(); };
+  $('helpClose').onclick = () => $('help').close();
+  for (const k of ['sound', 'sym']) $(k).onchange = e => { set[k] = e.target.checked; bake(); show(); store(); };
+  if (location.hostname.endsWith('github.io')) $('back').hidden = false;
+  new ResizeObserver(() => { if (lv) layout(); }).observe(stage);
+
+  // スマホで画面がズームしないようにする
+  for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+
+  // ---- ひみつのメニュー（タイトルを3秒以内に7回押すと出る） ----
+  const WORD = '9eba7ddb411e63b259165d5b62ff43049735c81d48afd15cc2bfa5a86ebb5738';   // 合言葉そのものは書かず、読めない形にしたものとくらべる（全部のゲームで同じ合言葉）
+  let taps = [], unlocked = TRIAL;
+  function devShow() { $('devLock').hidden = unlocked; $('devMenu').hidden = !unlocked; if (!dev.open) $('dev').showModal(); (unlocked ? $('devClose') : $('devWord')).focus(); }
+  document.addEventListener('click', e => {
+    if (dev.open || !e.target.closest('h1')) return;
+    const t = Date.now(); taps = taps.filter(v => t - v < 3000).concat(t); if (taps.length >= 7) { taps = []; devShow(); }
+  });
+  $('devLock').addEventListener('submit', async e => {
+    e.preventDefault(); let hash = '';
+    try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sora:' + $('devWord').value.trim().toLowerCase())); hash = Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join(''); } catch (err) {}
+    $('devWord').value = '';
+    if (hash === WORD) { unlocked = true; $('devMsg').textContent = ''; devShow(); } else $('devMsg').textContent = '合言葉がちがいます。';
+  });
+  $('dev').addEventListener('close', () => { $('devMsg').textContent = ''; });
+  $('devClose').onclick = () => $('dev').close();
+  $('devBack').onclick = () => location.reload();
+  const warp = n => { if (!(n >= 1 && n <= 1e12)) return; dev.used = true; open(Math.floor(n)); $('dev').close(); };
+  for (const n of [5, 15, 30, 50, 100, 10000]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = n.toLocaleString('ja-JP') + '枚目'; b.onclick = () => warp(n); $('devWarp').append(b); }
+  $('devGo').onclick = () => warp(Number($('devNo').value));
+  for (const [id, k] of [['devAuto', 'auto'], ['devFree', 'free']]) $(id).onchange = e => { dev[k] = e.target.checked; dev.used = true; show(); };
+  setInterval(() => {                                                    // 自動で遊ぶ
+    if (!dev.auto || dev.open) return;
+    if (over) { if (++wait > 6) { wait = 0; open(no + 1); } return; }
+    go(best(lv, st));
+  }, 480);
+
+  if (TRIAL) {                                                           // お試し版だけのボタン
+    $('try').hidden = false; $('tDev').onclick = devShow; $('tPrev').onclick = () => { if (no > 1) open(no - 1); }; $('tNext').onclick = () => open(no + 1);
+    $('tEnd').onclick = () => { if (over) return; sel = null; mark = null; for (;;) { const t = { gem: st.gem.slice(), tray: st.tray.slice() }; act(lv, t, best(lv, t)); if (clearOf(lv, t)) break; st = t; moves++; } say('あと1手で完成です'); show(); };
+  }
+
+  restore();
+
+  // テストのときだけ、中の状態を外から見られるようにする（URL に ?test を付けたとき）
+  if (location.search.includes('test')) window.__h = { PICS, GEMS, plan, picture, build, best, act, clearOf, room, free, starsOf, open, tap, go, hint, magnet, dev, cell, slot, drawGem, groupAt, get geo() { return geo; }, get no() { return no; }, get over() { return over; }, get st() { return st; }, get lv() { return lv; }, get moves() { return moves; }, setZoom, pan, get zoom() { return zoom; }, get sel() { return sel; }, get stars() { return stars; } };
+}
+</script>
+<!-- ランキングの共通の部品 -->
+<script src="../rank.js"></script>
+</body>
+</html>

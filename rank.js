@@ -16,7 +16,7 @@ window.Rank = (() => {
     'shinkai-kinds': () => ({ 'umi-kinds': num('shinkai-kinds') }),
     'korokoro-save': () => { const b = obj('korokoro-save').best; return typeof b === 'number' ? { 'koro-best': Math.round(b * 1000) / 1000 } : {}; },
     'hana-stage': () => ({ 'hana-stage': num('hana-stage') }),
-    'tama-stage': () => ({ 'tama-stage': num('tama-stage') }), 'okaikei-best': () => ({ 'kaikei-best': num('okaikei-best') }), 'nanpure-done': () => ({ 'nanpu-done': num('nanpure-done') }),
+    'tama-stage': () => ({ 'tama-stage': num('tama-stage') }), 'okaikei-best': () => ({ 'kaikei-best': num('okaikei-best') }), 'nanpure-done': () => ({ 'nanpu-done': num('nanpure-done') }), 'houseki-done': () => ({ 'houseki-done': num('houseki-done') }),
     'doko-save': () => ({ 'doko-stars': [...String(obj('doko-save').stars || '')].reduce((s, c) => s + (Number(c) || 0), 0) }),
     'kart-save': () => { const r = obj('kart-save').rec || {}, o = {}; for (const i in r) if (r[i] && r[i].t) o['kart-' + i] = Math.round(r[i].t * 100) / 100; return o; },
     'mure-save': () => { const m = obj('mure-save').most || {}, o = {}; for (const i in m) o['mure-' + i] = m[i]; return o; }
@@ -46,7 +46,7 @@ window.Rank = (() => {
   function week() { const w = weekNo(), o = obj('rank-week'); return o.w === w && o.v && o.sent ? o : { w, v: {}, sent: {}, seen: [] }; }
   const pick = n => weekNo() < START ? -1 : weekNo() % n;                                                                                                       // 今週のコース・舞台が何番目か
   // だんだん増える数（刈った数・釣った数・進んだ面）は、前に見たときから増えた分を、今週の数に足す
-  const SUM = { kari: () => num('zakuzaku-count'), umi: () => Object.values(obj('shinkai-save').got || {}).reduce((s, v) => s + (Number(v) || 0), 0), hana: () => num('hana-stage'), tama: () => num('tama-stage'), nanpu: () => num('nanpure-done') };
+  const SUM = { kari: () => num('zakuzaku-count'), umi: () => Object.values(obj('shinkai-save').got || {}).reduce((s, v) => s + (Number(v) || 0), 0), hana: () => num('hana-stage'), tama: () => num('tama-stage'), nanpu: () => num('nanpure-done'), houseki: () => num('houseki-done') };
   function grow() {
     const st = obj('rank-stat'), b = st.base || (st.base = {}), wk = week(); let ch = false; for (const g in SUM) { const v = SUM[g](); if (b[g] === v) continue; if (b[g] !== undefined && v > b[g] && wk.w >= START) { wk.v[g] = (wk.v[g] || 0) + v - b[g]; save('rank-week', wk); } b[g] = v; ch = true; } if (ch) save('rank-stat', st);
   }
