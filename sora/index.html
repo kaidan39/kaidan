@@ -293,17 +293,18 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
       if (state !== 'play') { e.preventDefault(); if (state === 'ready' || (canRestart && !fall)) start(); }
     }
   });
-  // ゲームの画面の左半分を押すと左へ、右半分を押すと右へ（「はじめる」などのボタンを押したときは除く）
-  stage.addEventListener('pointerdown', e => {
-    if (e.target.closest('button')) return;
+  // 画面の左半分を押すと左へ、右半分を押すと右へ。ボタンのすき間・ボタンの下・画面の端を押しても進む（上の見出し・小窓・ほかのボタンは除く）
+  document.addEventListener('pointerdown', e => {
+    if (e.button > 0 || !e.target.closest || e.target.closest('button, a, header, dialog, [role=status]') || dev.open || $('skins').open) return;
     e.preventDefault();
     const r = stage.getBoundingClientRect();
     move(e.clientX < r.left + r.width / 2 ? -1 : 1);
   });
   $('leftBtn').addEventListener('pointerdown', e => { e.preventDefault(); move(-1); });
   $('rightBtn').addEventListener('pointerdown', e => { e.preventDefault(); move(1); });
-  $('startBtn').addEventListener('click', start);
-  $('againBtn').addEventListener('click', () => { if (canRestart) start(); });
+  // 「はじめる」「もう一度」は、出ていればいつでも、ふれた瞬間に始める（指がすべったり、ほかの指がふれたままだったりすると click が出ないため）
+  const press = () => { if (state !== 'play' && !fall) start(); };
+  for (const id of ['startBtn', 'againBtn']) for (const n of ['pointerdown', 'click']) $(id).addEventListener(n, e => { if (n === 'click' || !e.button) press(); });
 
   // ---- 場面（from 段目から始まる。この数字を変えると、背景も足場も飛ぶものも一緒に変わる。h は背景の計算用なので変えない） ----
   const ZONES = [
