@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ほどいてロープ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#22395c;--deep:#182a46;--ink:#f4f8ff;--soft:#b9cbe6;--accent:#ffd05a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+[hidden]{display:none!important}
+button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header,#stage,#msg,.tools,#try{width:100%;max-width:720px}
+.back{display:block;font-size:15px;font-weight:800;color:var(--soft);text-decoration:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{margin:0;font-size:16px;line-height:1.3;font-weight:800;color:var(--soft)}
+#no{font-size:clamp(28px,8vw,38px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+#kind{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:99px;background:var(--accent);color:#2a2005;font-size:14px;font-weight:800;vertical-align:middle}
+h1,#no,#kind{white-space:nowrap}
+.side{display:flex;align-items:center;gap:8px;flex:none}
+#clock{text-align:right;font-size:13px;line-height:1.25;color:var(--soft);white-space:nowrap}
+#clock b{display:block;font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums}#clock.hurry b{color:#ffa08a}
+.side button{min-width:46px;height:46px;padding:0 12px;border:0;border-radius:99px;background:rgba(255,255,255,.14);font-size:14px;font-weight:800;white-space:nowrap}#helpBtn{font-size:20px}
+#stage{position:relative;flex:1;min-height:200px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#msg{min-height:1.5em;text-align:center;font-weight:800;font-size:15px}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tools button{min-height:62px;padding:6px 2px;border:0;border-radius:16px;background:rgba(255,255,255,.14);font-weight:800;font-size:15px;line-height:1.3}
+.tools small{display:block;font-size:13px;color:var(--soft);font-weight:500}
+.tools button:active{background:rgba(255,255,255,.26)}
+.tools button:disabled{opacity:.4;cursor:default}
+.tools button[aria-pressed=true]{background:var(--accent);color:#2a2005}.tools button[aria-pressed=true] small{color:#2a2005}
+.card{position:absolute;inset:0;margin:auto;width:min(88%,320px);height:max-content;padding:22px;border-radius:22px;background:var(--deep);text-align:center;z-index:3}
+.card h2{margin:0;font-size:24px;line-height:1.3}.card p{margin:4px 0 14px;color:var(--soft)}
+#stars{font-size:38px;line-height:1.2;letter-spacing:.1em;color:var(--accent)}
+.main{min-height:50px;width:100%;padding:8px 24px;border:0;border-radius:99px;background:var(--accent);color:#2a2005;font-weight:800;font-size:18px}
+dialog{width:min(92vw,400px);max-height:90dvh;overflow:auto;touch-action:pan-y;border:0;border-radius:22px;padding:22px;background:var(--deep);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 8px;font-size:21px;line-height:1.3}dialog h3{margin:12px 0 0;font-size:16px}dialog p,dialog li{font-size:15px}dialog ul{margin:0 0 10px;padding-left:1.3em}
+dialog p{margin:8px 0;color:var(--soft)}
+dialog label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:800;cursor:pointer}
+dialog label input{width:22px;height:22px;accent-color:var(--accent)}
+dialog .main{margin-top:12px}
+dialog input[type=text],dialog input[type=number]{width:100%;min-height:48px;padding:8px 14px;border:2px solid var(--soft);border-radius:14px;background:var(--bg);color:inherit;font:inherit;-webkit-user-select:text;user-select:text}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.row.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.row button,.wide{min-height:46px;border:0;border-radius:14px;background:rgba(255,255,255,.14);font-weight:800;font-size:15px}.wide{width:100%;margin-top:8px}
+.look{padding:6px}.look canvas{display:block;width:100%;border-radius:10px;margin-bottom:4px}.look[aria-pressed=true]{background:var(--accent);color:#2a2005}
+#devTag{font-size:13px;color:var(--accent)}
+#try{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#try button{min-height:44px;padding:2px;border:0;border-radius:12px;background:var(--accent);color:#2a2005;font-weight:800;font-size:12px;white-space:nowrap;letter-spacing:-.04em}
+@media (max-width:360px){.top,.side{gap:6px}#no{font-size:23px}#kind{margin-left:4px;padding:1px 8px;font-size:12px}#clock b{font-size:20px}.side button{padding:0 9px}h1{font-size:14px}}
+</style>
+</head>
+<body>
+<div id="try" hidden><button type="button" id="tPrev">前の面</button><button type="button" id="tNext">次の面</button><button type="button" id="tEnd">クリア直前へ</button><button type="button" id="tDev">開発用</button></div>
+<header>
+  <a class="back" id="back" href="../" hidden>← メニュー</a>
+  <div class="top">
+    <div><h1>ほどいてロープ <span id="devTag" hidden></span></h1><div><span id="no"></span><span id="kind" hidden></span></div></div>
+    <div class="side"><div id="clock"><b id="time"></b><span id="moves"></span></div><button type="button" id="lookBtn">見た目</button><button type="button" id="helpBtn" aria-label="遊び方と設定">？</button></div>
+  </div>
+</header>
+<main id="stage">
+  <canvas id="cv" role="img" aria-label="穴のあいた板と、からまったロープ"></canvas>
+  <div class="card" id="clear" hidden><h2>全部ほどけました</h2><div id="stars"></div><p id="clearText"></p><button type="button" class="main" id="nextBtn">次の面へ</button></div>
+  <div class="card" id="late" hidden><h2>時間切れです</h2><p>何度でも、のばして続けられます。のばすと、星は2つまでになります。</p><button type="button" class="main" id="moreBtn">60秒のばす</button><button type="button" class="wide" id="retryBtn">最初からやり直す</button></div>
+</main>
+<div id="msg" role="status"></div>
+<div class="tools">
+  <button type="button" id="undoBtn">もどす<small>1手前へ</small></button>
+  <button type="button" id="hintBtn">ヒント<small id="hintLeft"></small></button>
+  <button type="button" id="cutBtn" aria-pressed="false">はさみ<small id="cutLeft"></small></button>
+  <button type="button" id="againBtn">やり直す<small>最初から</small></button>
+</div>
+
+<dialog id="help">
+  <h2>遊び方</h2>
+  <ul>
+    <li>ロープの端（丸い玉）をつかんで、空いている穴へ動かします。玉を押してから穴を押しても動きます。</li>
+    <li>動かした端は、いつもほかのロープの上を通ります。</li>
+    <li>ほかのロープと重ならなくなったロープは、板から外れます。</li>
+    <li>全部のロープが外れると、クリアです。</li>
+  </ul>
+  <p>下を通っているロープは、上のロープを先にどかすと外しやすくなります。少ない手でほどくと、星がふえます。</p>
+  <p>はさみは、好きなロープを1本だけ切って外せます。使うと、星は2つまでになります。</p>
+  <label><input type="checkbox" id="limit">時間制限をつける</label>
+  <label><input type="checkbox" id="sound">音を出す</label>
+  <button type="button" class="main" id="helpClose">とじる</button>
+</dialog>
+
+<dialog id="look">
+  <h2>見た目</h2>
+  <h3>板</h3><div class="row two" id="boards"></div>
+  <h3>ロープ</h3><div class="row two" id="styles"></div>
+  <button type="button" class="main" id="lookClose">とじる</button>
+</dialog>
+
+<dialog id="dev">
+  <form id="devLock"><h2>ひみつのメニュー</h2><input type="text" id="devWord" autocomplete="off" autocapitalize="off" aria-label="合言葉"><p id="devMsg" role="status"></p><button class="main">開く</button></form>
+  <div id="devMenu" hidden>
+    <h2>開発者ツール</h2>
+    <p>使うと、ページを開き直すまで記録は残りません。</p>
+    <div class="row" id="devWarp"></div>
+    <input type="number" id="devNo" min="1" inputmode="numeric" placeholder="好きな面の番号" aria-label="面の番号"><button type="button" class="wide" id="devGo">この面へ行く</button>
+    <label><input type="checkbox" id="devAuto">自動で遊ぶ</label>
+    <label><input type="checkbox" id="devFree">ヒントとはさみを使い放題</label>
+    <label><input type="checkbox" id="devStop">時間を止める</label>
+    <button type="button" class="wide" id="devBack">使う前の記録にもどす</button>
+    <button type="button" class="main" id="devClose">とじる</button>
+  </div>
+</dialog>
+<script>
+{
+  const TRIAL = false;   // お試し版だけ true（記録を残さず、上に確認用のボタンが出る）
+  const $ = id => document.getElementById(id);
+
+  function rng(text) {                                                   // 番号から決まる乱数（同じ番号は、いつも同じ面になる）
+    let h = 2166136261;
+    for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+
+  // ---- からまりの計算 ----
+  // ロープ＝折れ線 p（点の一覧）と、1区間ごとの高さ h（大きいほど上を通る）。ends＝両端がささっている穴
+  const side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  function hit(a, b, c, d) {                                             // 線 ab と線 cd の交わる場所（ab の上の 0〜1）。交わらなければ -1
+    const s1 = side(a, b, c), s2 = side(a, b, d); if ((s1 > 0) === (s2 > 0)) return -1; const s3 = side(c, d, a), s4 = side(c, d, b); if ((s3 > 0) === (s4 > 0)) return -1; return s3 / (s3 - s4);
+  }
+  const inside = (p, q, r, x) => { const a = side(p, q, x) > 0, b = side(q, r, x) > 0, c = side(r, p, x) > 0; return a === b && b === c; };
+  const segs = (rs, no) => { const o = []; for (const B of rs) if (B !== no) for (let j = 0; j < B.h.length; j++) o.push([B.p[j], B.p[j + 1], B.h[j], B]); return o; };
+
+  // 曲がり角 p-q-r を、まっすぐ p-r にちぢめられるか。ちぢめられるなら新しい高さ、だめなら null
+  function cut(rs, A, i) {
+    const p = A.p[i - 1], q = A.p[i], r = A.p[i + 1], u = A.h[i - 1], v = A.h[i], strands = [], need = { over: [], under: [] }, pairs = [], all = [];
+    for (const B of rs) {
+      if (B === A) continue; let cur = inside(p, q, r, B.p[0]) ? { e: 3 } : null, st = cur ? { pc: [] } : null; const open = x => { cur = x; st = { pc: [] }; };
+      const close = x => {
+        const a = cur, sg = z => z.e === 0 ? (z.t > u ? 1 : -1) : z.e === 1 ? (z.t > v ? 1 : -1) : -1; cur = null; strands.push(st);
+        if (a.e !== 2 && x.e !== 2) { if (sg(a) !== sg(x)) return false; st.s = sg(a); }                                    // 上と下の両方で引っかかっている
+        else if (a.e === 2 && x.e === 2) { pairs.push([a.t, x.t]); st.t = a.t; }
+        else { const [m, o] = a.e === 2 ? [a, x] : [x, a]; st.s = sg(o); (st.s > 0 ? need.over : need.under).push(m.t); }
+        return true;
+      };
+      for (let j = 0; j < B.h.length; j++) {
+        const a = B.p[j], b = B.p[j + 1], t = B.h[j], ev = []; all.push(t);
+        [[p, q], [q, r], [p, r]].forEach(([c, d], e) => { const k = hit(a, b, c, d); if (k >= 0) ev.push({ k, e, t }); }); ev.sort((x, y) => x.k - y.k);
+        if (cur) st.pc.push([a, b, t]);
+        for (const x of ev) if (cur) { if (!close(x)) return null; } else { open(x); st.pc.push([a, b, t]); }
+      }
+      if (cur && !close({ e: 3 })) return null;
+    }
+    const lo = Math.max(-1e9, ...need.under), hi = Math.min(1e9, ...need.over); if (lo >= hi) return null;
+    const c = [...new Set([...all, u, v])].sort((a, b) => a - b), tries = [v, u, c[0] - 1, ...c.map((x, k) => k + 1 < c.length ? (x + c[k + 1]) / 2 : x + 1)];
+    for (const h of tries) {
+      if (h <= lo || h >= hi || pairs.some(([a, b]) => (a > h) !== (b > h))) continue;
+      let ok = true; const S = strands.map(s => ({ pc: s.pc, s: s.s || (s.t > h ? 1 : -1) }));
+      for (let a = 0; a < S.length && ok; a++) for (let b = a + 1; b < S.length && ok; b++) {                              // 間をすりぬけられない組み合わせ
+        if (S[a].s === S[b].s) continue; const [U, D] = S[a].s > 0 ? [S[a], S[b]] : [S[b], S[a]];
+        for (const x of U.pc) for (const y of D.pc) if (x[2] < y[2]) { const k = hit(x[0], x[1], y[0], y[1]); if (k >= 0 && inside(p, q, r, [x[0][0] + (x[1][0] - x[0][0]) * k, x[0][1] + (x[1][1] - x[0][1]) * k])) ok = false; }
+      }
+      if (ok) return h;
+    }
+    return null;
+  }
+  // 曲がり角を、からまりを変えない範囲で内がわへ寄せる（ぴんと張って見えるように）
+  function relax(rs, A, i) {
+    const p = A.p[i - 1], q = A.p[i], r = A.p[i + 1], o = segs(rs, A), m = [(p[0] + r[0]) / 2, (p[1] + r[1]) / 2], L = Math.hypot(m[0] - q[0], m[1] - q[1]); if (L < .3) return false;
+    const list = (a, b) => o.map((s, k) => hit(a, b, s[0], s[1]) >= 0 ? k : -1).filter(k => k >= 0).join(), l0 = list(p, q), l1 = list(q, r), pts = []; for (const B of rs) if (B !== A) pts.push(...B.p);
+    for (const f of [.6, .3, .15]) {
+      const at = k => [q[0] + (m[0] - q[0]) * k, q[1] + (m[1] - q[1]) * k], g = at(Math.min(.98, f + .3 / L)), n = at(f);
+      if ([n, g].every(z => list(p, z) === l0 && list(z, r) === l1 && !pts.some(x => inside(p, q, z, x) || inside(q, z, r, x)))) { A.p[i] = n; return L * f > .05; }
+    }
+    return false;
+  }
+  function tighten(rs) {
+    for (let k = 0; k < 40; k++) {
+      let ch = false; for (const A of rs) for (let i = 1; i < A.p.length - 1; i++) { const h = cut(rs, A, i); if (h !== null) { A.p.splice(i, 1); A.h.splice(i - 1, 2, h); i--; ch = true; } }
+      if (ch) continue; if (k > 25) break; for (const A of rs) for (let i = 1; i < A.p.length - 1; i++) if (relax(rs, A, i)) ch = true; if (!ch) break;
+    }
+  }
+  const crossings = (rs, A) => { const o = segs(rs, A); let n = 0; for (let i = 0; i < A.h.length; i++) for (const s of o) if (hit(A.p[i], A.p[i + 1], s[0], s[1]) >= 0) n++; return n; };
+  const copy = rs => rs.map(r => ({ ...r, p: r.p.map(x => x.slice()), h: r.h.slice(), ends: r.ends.slice() }));
+  const holeAt = (g, i) => { const r = Math.sin(i * 127.1 + 311.7) * 43758.5453, s = Math.sin(i * 269.5 + 183.3) * 43758.5453; return [i % g.w + (r - Math.floor(r) - .5) * .14, Math.floor(i / g.w) + (s - Math.floor(s) - .5) * .14]; };   // 線がぴったり重ならないように、ほんの少しずらす
+  function shift(g, rs, id, e, hole) {                                   // ロープ id の端 e（0か1）を、上を通して穴 hole へ移す
+    const A = rs.find(r => r.id === id); if (!e) { A.p.reverse(); A.h.reverse(); }
+    const q = A.p[A.p.length - 1], top = Math.max(...rs.flatMap(r => r.h)) + 1; q[0] += .017 * Math.sin(top * 7.3); q[1] += .017 * Math.cos(top * 7.3); A.p.push(holeAt(g, hole)); A.h.push(top);
+    if (!e) { A.p.reverse(); A.h.reverse(); } A.ends[e] = hole; tighten(rs);
+  }
+  function loosen(rs) {                                                  // ほかと重ならないロープを外す。外れたロープの一覧を返す
+    const out = []; for (;;) { const f = rs.filter(r => !crossings(rs, r)); if (!f.length) return out; out.push(...f); for (const r of f) rs.splice(rs.indexOf(r), 1); tighten(rs); }
+  }
+
+  // ---- 面を作る：ほどけた形から逆にからませるので、必ずほどける ----
+  function plan(n) {
+    const t = [[1, 3, 4, 2, 1], [2, 3, 4, 2, 2], [3, 3, 5, 3, 3], [5, 4, 5, 4, 4], [8, 4, 5, 5, 5], [13, 4, 6, 6, 6], [20, 4, 6, 7, 7], [30, 5, 6, 8, 8], [45, 5, 7, 9, 10], [70, 5, 7, 10, 12], [1e18, 5, 7, 11, 13]].find(q => n <= q[0]), hard = n >= 15 && n % 10 === 0, r = rng('plan' + n);
+    return { w: t[1], d: t[2], ropes: t[3] + (n > 70 ? Math.floor(r() * 3) - 1 : 0), mix: t[4] + (hard ? 3 : 0) + (n > 70 ? Math.floor(r() * 3) : 0), kind: hard ? '難問' : '' };
+  }
+  function build(n) {
+    const pl = plan(n);
+    for (let k = 0; ; k++) {
+      const r = rng('rope' + n + ':' + k), g = { w: pl.w, d: pl.d }, H = g.w * g.d, pick = a => a[Math.floor(r() * a.length)], rs = [], used = new Set(); let guard = 0;
+      while (rs.length < pl.ropes && guard++ < 400) {                    // 重ならないロープを置く
+        const a = Math.floor(r() * H), b = Math.floor(r() * H), p = holeAt(g, a), q = holeAt(g, b), L = Math.hypot(p[0] - q[0], p[1] - q[1]);
+        if (a === b || used.has(a) || used.has(b) || L > 3.3 || rs.some(s => hit(p, q, s.p[0], s.p[1]) >= 0)) continue; used.add(a).add(b); rs.push({ id: rs.length, p: [p, q], h: [rs.length], ends: [a, b] });
+      }
+      if (rs.length < pl.ropes) continue; const back = []; let last = -1;
+      for (let m = 0; m < pl.mix + 6; m++) {
+        const alone = rs.filter(q => !crossings(rs, q)); if (m >= pl.mix && !alone.length) break;
+        const taken = new Set(rs.flatMap(q => q.ends)), empty = Array.from({ length: H }, (_, i) => i).filter(i => !taken.has(i)); let best = null;
+        for (let c = 0; c < 8; c++) {
+          const A = pick(alone.length && r() < .75 ? alone : rs), e = r() < .5 ? 0 : 1, to = pick(empty); if (A.id * 2 + e === last) continue; const t = copy(rs); shift(g, t, A.id, e, to);
+          const x = t.reduce((s, q) => s + Math.min(4, crossings(t, q)) + (q.p.length - 2) * 1.5, 0) - t.filter(q => !crossings(t, q)).length * 3 - Math.max(0, ...t.map(q => q.p.length - 5)) * 6; if (!best || x > best.x) best = { x, t, A: A.id, e, from: A.ends[e] };
+        }
+        if (!best) continue; rs.splice(0, rs.length, ...best.t); last = best.A * 2 + best.e; back.unshift([best.A, best.e, best.from]);
+      }
+      if (rs.some(q => !crossings(rs, q))) continue;
+      const t = copy(rs), way = []; for (const [id, e, to] of back) { if (!t.some(q => q.id === id)) continue; shift(g, t, id, e, to); loosen(t); way.push([id, e, to]); }   // 本当にほどけるか、最後までやってみる
+      if (!t.length) return { ...g, ropes: rs, way, kind: pl.kind, tries: k + 1 };
+    }
+  }
+  // ---- 次の一手をさがす（ヒント用） ----  全部の動かし方をためして、いちばんほどけるものを選ぶ。seen＝もう通った形
+  const keyOf = rs => rs.map(r => r.id + ':' + r.ends + ':' + r.p.length + ':' + crossings(rs, r)).join('|');
+  function advise(g, ropes, seen) {
+    const tk = new Set(ropes.flatMap(q => q.ends)), em = []; for (let i = 0; i < g.w * g.d; i++) if (!tk.has(i)) em.push(i); let best = null;
+    for (const A of ropes) for (const e of [0, 1]) for (const to of em) {
+      const t = copy(ropes); shift(g, t, A.id, e, to); const out = loosen(t).length; let x = -out * 14 + t.reduce((s, q) => s + crossings(t, q) + (q.p.length - 2) * 1.5, 0); if (seen && seen.has(keyOf(t))) x += 40;
+      if (!best || x < best.x) best = { x, id: A.id, e, to, out };
+    }
+    return best;
+  }
+
+  // ---- 遊びの状態 ----
+  const HINTS = 3, CUTS = 1, KEY = 'rope-save', stage = $('stage'), cv = $('cv'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dev = { get open() { return $('dev').open; }, used: TRIAL, auto: false, free: false, stop: false };
+  const set = { sound: true, limit: true, board: 0, style: 0 };
+  let no = 1, lv = null, ropes = [], moves = 0, hints = 0, cuts = 0, left = 0, late = false, more = 0, over = false, hist = [], step = 0, seen = new Set(), stars = '';   // step＝作ったときのほどき方を何手目まで進んだか（外れたら -1）
+  let sel = null, drag = null, mark = null, cutOn = false, geo = null, morph = null, gone = [], raf = 0, wait = 0;
+  const now = () => performance.now(), say = t => { $('msg').textContent = t; }, limitOf = l => 40 + l.way.length * 12 + l.ropes.length * 4;
+  const COLORS = ['#ff5a52', '#ffd42e', '#38b6ff', '#5fd35a', '#ff8fd0', '#ff9630', '#a77bff', '#f7f7f2', '#19c9b4', '#b5e61d', '#c2703a', '#4a6cff', '#d9a5ff', '#8c97a8'];
+
+  // ---- 記録 ----
+  function store() {
+    if (dev.used) return;
+    try { localStorage.setItem(KEY, JSON.stringify({ no, ropes, moves, hints, cuts, left, more, over, stars, set })); localStorage.setItem('rope-done', String(stars.length)); } catch (e) {}
+  }
+  function restore() {
+    let s = null; try { if (!TRIAL) s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    if (!s || !(s.no >= 1)) { open(1); return; }
+    Object.assign(set, s.set); stars = String(s.stars || ''); if (s.over || !s.moves || !Array.isArray(s.ropes) || !s.ropes.length) { open(s.over ? s.no + 1 : s.no); return; }
+    open(s.no, true); ropes = s.ropes; ({ moves, hints, cuts, left, more } = s); step = -1; show(); late = set.limit && left <= 0; $('late').hidden = !late;
+  }
+
+  // ---- 進める ----
+  function open(n, quiet) {
+    no = n; lv = build(n); ropes = copy(lv.ropes); moves = hints = cuts = more = step = 0; left = limitOf(lv); late = over = cutOn = false; hist = []; seen = new Set(); sel = drag = mark = morph = null; gone = [];
+    $('clear').hidden = $('late').hidden = true; layout(); show(); if (!quiet) store();
+    say(n === 1 ? '赤い玉をつかんで、空いている穴へ動かしてください' : n === 2 ? '重ならなくなったロープは外れます' : '');
+  }
+  const starsOf = () => { const s = moves <= lv.way.length + 1 ? 3 : moves <= lv.way.length * 1.7 + 1 ? 2 : 1; return more || cuts ? Math.min(2, s) : s; };
+  const empty = i => i >= 0 && i < lv.w * lv.d && !ropes.some(r => r.ends.includes(i));
+  function skip() { while (step >= 0 && step < lv.way.length && !ropes.some(r => r.id === lv.way[step][0])) step++; }
+  const snap = () => { hist.push({ ropes: copy(ropes), step }); if (hist.length > 300) hist.shift(); };
+  function move(id, e, to, from) {                                       // from＝指で引っぱっていたときの線（そこから縮む動きを見せる）
+    if (over || late || !empty(to)) return false; const was = new Map(ropes.map(r => [r.id, r.p.map(x => x.slice())])); if (from) was.set(id, from); snap(); skip();
+    const w = step >= 0 && lv.way[step]; step = w && w[0] === id && w[1] === e && w[2] === to ? step + 1 : -1; shift(lv, ropes, id, e, to); moves++; sel = mark = null; settle(was); return true;
+  }
+  function settle(was) {                                                 // 外れたロープを片づけて、終わったかを調べる
+    const before = copy(ropes), out = loosen(ropes); seen.add(keyOf(ropes)); const t = now(); morph = calm ? null : { t, was };
+    out.forEach((r, k) => { gone.push({ r: before.find(q => q.id === r.id), t: t + (calm ? 0 : 200 + k * 130), was: was.get(r.id) }); beep(620 + k * 110, .12, .2 + k * .13); }); if (!out.length) beep(300, .06);
+    if (!ropes.length) finish(); show(); store();
+  }
+  function finish() {
+    over = true; const k = starsOf(); if (!dev.used && no === stars.length + 1) stars += k; $('stars').textContent = '★'.repeat(k) + '☆'.repeat(3 - k); $('clearText').textContent = `${no.toLocaleString('ja-JP')}面を${moves}手でクリア`; say('');
+    [523, 659, 784, 1047].forEach((f, i) => beep(f, .16, .55 + i * .11)); const n = no; setTimeout(() => { if (over && n === no) { $('clear').hidden = false; if (!document.querySelector('dialog[open]')) $('nextBtn').focus({ preventScroll: true }); } }, calm ? 0 : 900);
+  }
+  function undo() { if (over || late || !hist.length) return; const h = hist.pop(); ropes = h.ropes; step = h.step; moves = Math.max(0, moves - 1); sel = mark = morph = null; gone = []; cutOn = false; say(''); show(); store(); }
+  function advice() { skip(); const w = step >= 0 && lv.way[step]; if (w) return { id: w[0], e: w[1], to: w[2] }; return advise(lv, ropes, seen); }
+  function hint() {
+    if (over || late || mark || (!dev.free && hints >= HINTS)) return; const m = advice(); if (!m) return; hints++; cutOn = false; mark = m; sel = { id: m.id, e: m.e }; beep(660, .1); say('光る玉を、光る穴へ動かしてください'); show(); store();
+  }
+  function snip(id) {
+    if (over || late || (!dev.free && cuts >= CUTS)) return; const k = ropes.findIndex(r => r.id === id); if (k < 0) return; snap(); const was = new Map(ropes.map(r => [r.id, r.p.map(x => x.slice())])), r = ropes.splice(k, 1)[0]; cuts++; cutOn = false; step = -1; sel = mark = null; gone.push({ r, t: now(), was: null, cut: true }); moves++;
+    beep(1200, .05); beep(900, .05, .07); say(''); tighten(ropes); settle(was);
+  }
+
+  // ---- 絵 ----
+  const BOARDS = [
+    { name: 'デニム', bg: '#22395c', deep: '#182a46', soft: '#b9cbe6', top: '#3f6296', hole: '#1c3050', rim: '#6f93c8' },
+    { name: '木の板', bg: '#4a2f1d', deep: '#352012', soft: '#e3c6a6', top: '#c08a55', hole: '#5e3b20', rim: '#dcae7c' },
+    { name: '芝生', bg: '#1f4a34', deep: '#153625', soft: '#b5dcc4', top: '#3c8a58', hole: '#1b4a2e', rim: '#74bd8b' },
+    { name: '夜空', bg: '#15142e', deep: '#0e0d22', soft: '#b8b5e0', top: '#2b2958', hole: '#0f0e26', rim: '#6a66b0' }];
+  const STYLES = ['ねじり', 'つるつる', 'しましま', '点線'];
+  const shade = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
+  function layout() {
+    const W = stage.clientWidth, H = stage.clientHeight, d = Math.min(3, devicePixelRatio || 1); if (!W || !H || !lv) return; cv.width = W * d; cv.height = H * d;
+    const s = Math.min(W / (lv.w + .14), H / (lv.d + .14), 104); geo = { W, H, d, s, x: (W - s * (lv.w - 1)) / 2, y: (H - s * (lv.d - 1)) / 2 }; wake();
+  }
+  const at = p => [geo.x + p[0] * geo.s, geo.y + p[1] * geo.s];
+  // 折れ線の角をまるめて、区間ごとの点の一覧にする
+  function round(p) {
+    const n = p.length - 1, out = [], C = [], bow = [];
+    for (let i = 1; i < n; i++) { const q = p[i], a = p[i - 1], b = p[i + 1], la = Math.hypot(a[0] - q[0], a[1] - q[1]) || 1e-6, lb = Math.hypot(b[0] - q[0], b[1] - q[1]) || 1e-6, cos = ((a[0] - q[0]) * (b[0] - q[0]) + (a[1] - q[1]) * (b[1] - q[1])) / la / lb, sharp = Math.max(0, (cos - .55) / .45), r = Math.min(.3 + sharp * .2, la * .45, lb * .45);
+      let nx = -(a[1] - q[1]) / la, ny = (a[0] - q[0]) / la; if (nx * (b[0] - q[0]) + ny * (b[1] - q[1]) > 0) { nx = -nx; ny = -ny; }                          // 急な折り返しは、輪に見えるように左右へふくらませる
+      bow[i] = [nx * sharp * .1, ny * sharp * .1]; C[i] = [[q[0] + (a[0] - q[0]) * r / la, q[1] + (a[1] - q[1]) * r / la], q, [q[0] + (b[0] - q[0]) * r / lb, q[1] + (b[1] - q[1]) * r / lb]]; }
+    const quad = (i, t) => { const [a, q, b] = C[i]; return [0, 1].map(k => (1 - t) ** 2 * a[k] + 2 * t * (1 - t) * q[k] + t * t * b[k] + bow[i][k] * Math.sin(2 * Math.PI * t)); };
+    for (let j = 0; j < n; j++) { const o = []; if (C[j]) for (let t = .5; t < .99; t += .0625) o.push(quad(j, t)); const a = C[j] ? C[j][2] : p[j], b = C[j + 1] ? C[j + 1][0] : p[j + 1], m = Math.max(1, Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) / .25)); for (let k = 0; k <= m; k++) o.push([a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m]); if (C[j + 1]) for (let t = .0625; t < .51; t += .0625) o.push(quad(j + 1, t)); out.push(o); }
+    return out;
+  }
+  function blend(pc, was, k) {                                           // 前の線 was から、今の線 pc へ k（0〜1）だけ近づけた形
+    if (k >= 1 || !was) return pc; const old = round(was).flat(), cum = a => { const c = [0]; for (let i = 1; i < a.length; i++) c.push(c[i - 1] + Math.hypot(a[i][0] - a[i - 1][0], a[i][1] - a[i - 1][1])); return c; }, co = cum(old), cn = cum(pc.flat()), Lo = co[co.length - 1], Ln = cn[cn.length - 1] || 1; let i = 0, j = 0;
+    return pc.map(o => o.map(q => { const s = cn[i++] / Ln * Lo; while (j < co.length - 2 && co[j + 1] < s) j++; const f = Math.min(1, (s - co[j]) / (co[j + 1] - co[j] || 1)), x = old[j], y = old[j + 1]; return [0, 1].map(d => (x[d] + (y[d] - x[d]) * f) * (1 - k) + q[d] * k); }));
+  }
+  function piece(c, o, color, w, style) {                                // ロープの1区間（下のロープがかくれるように、ふちどりをつける）
+    const path = () => { c.beginPath(); o.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); }; c.lineJoin = 'round';
+    c.lineCap = 'butt'; c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = w * 1.62; path(); c.stroke(); c.strokeStyle = shade(color, -.55); c.lineWidth = w * 1.26; path(); c.stroke(); c.lineCap = 'round'; c.strokeStyle = color; c.lineWidth = w; path(); c.stroke();
+    if (style === 1) { c.strokeStyle = shade(color, .6); c.lineWidth = w * .26; c.save(); c.translate(-w * .16, -w * .2); path(); c.stroke(); c.restore(); return; }
+    if (style === 3) { c.strokeStyle = shade(color, color === '#f7f7f2' ? -.5 : .75); c.lineWidth = w * .3; c.setLineDash([.01, w * .85]); path(); c.stroke(); c.setLineDash([]); return; }
+    c.lineCap = 'butt'; c.strokeStyle = style === 2 ? shade(color, color === '#f7f7f2' ? -.45 : .72) : shade(color, -.32); c.lineWidth = w * (style === 2 ? .42 : .15); c.beginPath(); const gap = w * (style === 2 ? 1.1 : .56); let rest = gap / 2;
+    for (let i = 1; i < o.length; i++) { const [x, y] = o[i - 1], dx = o[i][0] - x, dy = o[i][1] - y, L = Math.hypot(dx, dy); if (!L) continue; const ux = dx / L, uy = dy / L, sl = style === 2 ? 0 : .3; while (rest <= L) { const X = x + ux * rest, Y = y + uy * rest; c.moveTo(X - uy * w * .47 - ux * w * sl, Y + ux * w * .47 - uy * w * sl); c.lineTo(X + uy * w * .47 + ux * w * sl, Y - ux * w * .47 + uy * w * sl); rest += gap; } rest -= L; } c.stroke();
+  }
+  function knob(c, x, y, r, color, up) {
+    c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.arc(x, y + r * (up ? .5 : .2), r * 1.06, 0, 7); c.fill(); c.fillStyle = shade(color, -.5); c.beginPath(); c.arc(x, y, r * 1.08, 0, 7); c.fill(); c.fillStyle = color; c.beginPath(); c.arc(x, y, r * .9, 0, 7); c.fill();
+    c.strokeStyle = shade(color, -.28); c.lineWidth = r * .14; c.beginPath(); c.arc(x, y, r * .5, 0, 7); c.stroke(); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(x - r * .34, y - r * .38, r * .2, 0, 7); c.fill();
+  }
+  function board(c, b, x, y, w, h, r) { c.fillStyle = shade(b.top, -.4); c.beginPath(); c.roundRect(x, y + r * .22, w, h, r); c.fill(); c.fillStyle = b.top; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); c.strokeStyle = b.rim; c.lineWidth = 2; if (b === BOARDS[0]) c.setLineDash([7, 5]); c.beginPath(); c.roundRect(x + 5, y + 5, w - 10, h - 10, r * .8); c.stroke(); c.setLineDash([]); }
+  function dent(c, b, x, y, r) { c.fillStyle = b.rim; c.beginPath(); c.arc(x, y, r * 1.2, 0, 7); c.fill(); c.fillStyle = b.hole; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+  const pull = () => { const r = ropes.find(q => q.id === drag.id); if (!r) return null; const p = r.p.map(x => x.slice()), h = r.h.slice(), top = Math.max(...ropes.flatMap(q => q.h)) + 1; if (drag.e) { p.push(drag.p); h.push(top); } else { p.unshift(drag.p); h.unshift(top); } return { r, p, h }; };
+  function draw() {
+    if (!geo) return; const c = cv.getContext('2d'), { W, H, d, s } = geo, b = BOARDS[set.board] || BOARDS[0], t = now(), rw = s * .19; let busy = false; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); board(c, b, geo.x - s * .55, geo.y - s * .55, s * (lv.w + .1), s * (lv.d + .1) - 2, s * .3);
+    const pulse = calm ? .7 : .5 + .5 * Math.sin(t / 220), tap = sel && !drag; for (let i = 0; i < lv.w * lv.d; i++) { const [x, y] = at(holeAt(lv, i)); dent(c, b, x, y, s * .15); const on = mark ? mark.to === i : drag ? drag.to === i : tap && empty(i); if (on && !over) { c.strokeStyle = '#ffe27a'; c.globalAlpha = tap && !mark ? .75 : .55 + .45 * pulse; c.lineWidth = s * (mark || drag ? .08 : .045); c.beginPath(); c.arc(x, y, s * (mark || drag ? .27 : .21), 0, 7); c.stroke(); c.globalAlpha = 1; if (mark) busy = !calm; } }
+    let k = 1; if (morph) { k = Math.min(1, (t - morph.t) / 230); k = 1 - (1 - k) ** 3; if (k >= 1) morph = null; else busy = true; } const parts = [], knobs = [], style = set.style;
+    const add = (r, p, h, was, f) => { const pc = blend(round(p), was, f).map(o => o.map(at)); pc.forEach((o, j) => parts.push([h[j], o, COLORS[r.id % COLORS.length]])); const last = pc[pc.length - 1]; return [pc[0][0], last[last.length - 1]]; };
+    for (const r of ropes) { const D = drag && drag.id === r.id && pull(), E = D ? add(r, D.p, D.h, null, 1) : add(r, r.p, r.h, morph && morph.was.get(r.id), k); for (const e of [0, 1]) knobs.push([r, e, E[e]]); }
+    gone = gone.filter(g => t < g.t + 420); const fly = []; for (const g of gone) { busy = true; if (t < g.t) { const E = add(g.r, g.r.p, g.r.h, g.was, morph ? k : 1); for (const e of [0, 1]) knobs.push([g.r, -1, E[e]]); } else fly.push(g); }
+    parts.sort((x, y) => x[0] - y[0]); for (const [, o, col] of parts) piece(c, o, col, rw, style);
+    for (const [r, e, q] of knobs) { const on = sel && sel.id === r.id && sel.e === e || drag && drag.id === r.id && drag.e === e; if (on && !drag) { c.strokeStyle = '#ffe27a'; c.lineWidth = s * .06; c.beginPath(); c.arc(q[0], q[1] - s * .08, s * .33, 0, 7); c.stroke(); } knob(c, q[0], q[1] - (on ? s * .08 : 0), s * (on ? .255 : .22), COLORS[r.id % COLORS.length], on); }
+    for (const g of fly) { const f = calm ? 1 : (t - g.t) / 420, pc = round(g.r.p).map(o => o.map(at)), col = COLORS[g.r.id % COLORS.length]; c.save(); c.globalAlpha = Math.max(0, 1 - f); c.translate(0, -s * f * 1.1); if (g.cut) c.setLineDash([]); for (const o of pc) piece(c, o, col, rw * (1 + f * .3), style); const last = pc[pc.length - 1]; for (const q of [pc[0][0], last[last.length - 1]]) knob(c, q[0], q[1], s * .22, col, true); c.restore(); }
+    if (busy) wake();
+  }
+  function wake() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
+  const clockText = v => { v = Math.max(0, Math.ceil(v)); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); };
+  function tickText() { const b = BOARDS[set.board]; $('time').hidden = !set.limit; $('time').textContent = clockText(left); $('clock').classList.toggle('hurry', set.limit && left <= 15 && !over); return b; }
+  function show() {
+    const b = tickText() || BOARDS[0], st = document.documentElement.style; st.setProperty('--bg', b.bg); st.setProperty('--deep', b.deep); st.setProperty('--soft', b.soft);
+    $('no').textContent = no.toLocaleString('ja-JP') + '面'; $('kind').hidden = !lv.kind; $('kind').textContent = lv.kind; $('moves').textContent = `${moves}手・残り${ropes.length}本`; $('undoBtn').disabled = over || !hist.length; $('againBtn').disabled = over || !moves;
+    $('hintBtn').disabled = over || (!dev.free && hints >= HINTS); $('hintLeft').textContent = dev.free ? '使い放題' : `あと${HINTS - hints}回`; $('cutBtn').disabled = over || (!dev.free && cuts >= CUTS); $('cutLeft').textContent = dev.free ? '使い放題' : `あと${CUTS - cuts}回`; $('cutBtn').setAttribute('aria-pressed', cutOn);
+    $('devTag').hidden = !dev.used; $('devTag').textContent = TRIAL ? 'お試し版' : '記録なし'; wake();
+  }
+
+  // ---- 指とマウス ----
+  const spot = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - geo.x) / geo.s, (e.clientY - r.top - geo.y) / geo.s]; }, far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  function nearEnd(q) { let best = null; for (const r of ropes) for (const e of [0, 1]) { const D = far(q, holeAt(lv, r.ends[e])); if (D < .62 && (!best || D < best.D)) best = { D, id: r.id, e }; } return best; }
+  function nearHole(q, m) { let best = -1, D = m; for (let i = 0; i < lv.w * lv.d; i++) if (empty(i)) { const f = far(q, holeAt(lv, i)); if (f < D) { D = f; best = i; } } return best; }
+  function nearRope(q) { let best = null; for (const r of ropes) for (let j = 0; j < r.h.length; j++) { const a = r.p[j], b = r.p[j + 1], L = far(a, b) ** 2 || 1, k = Math.max(0, Math.min(1, ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / L)), D = far(q, [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]) - r.h[j] * 1e-5; if (D < .35 && (!best || D < best.D)) best = { D, id: r.id }; } return best; }
+  let press = null;
+  cv.addEventListener('pointerdown', e => {
+    if (over || late || dev.open || !geo || press) return; e.preventDefault(); const q = spot(e);
+    if (cutOn) { const r = nearRope(q); if (r) snip(r.id); else { cutOn = false; say(''); show(); } return; }
+    const end = nearEnd(q), hole = nearHole(q, .5); if (sel && hole >= 0 && (!end || far(q, holeAt(lv, hole)) < end.D)) { if (!move(sel.id, sel.e, hole)) show(); else say(''); return; }
+    if (!end) { sel = mark = null; say(''); show(); return; }
+    const same = sel && sel.id === end.id && sel.e === end.e; if (!same) mark = null; sel = { id: end.id, e: end.e }; press = { id: e.pointerId, x: e.clientX, y: e.clientY, same, up: e.pointerType === 'touch' ? .55 : 0 }; try { cv.setPointerCapture(e.pointerId); } catch (x) {} beep(440, .04); show();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!press || e.pointerId !== press.id) return; if (!drag && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 9) return;
+    const q = spot(e); q[1] -= press.up; q[0] = Math.max(-.5, Math.min(lv.w - .5, q[0])); q[1] = Math.max(-.5, Math.min(lv.d - .5, q[1])); if (!drag) drag = { ...sel }; drag.p = q; drag.to = nearHole(q, .72); const own = holeAt(lv, ropes.find(r => r.id === drag.id).ends[drag.e]); if (drag.to >= 0 && far(q, own) < far(q, holeAt(lv, drag.to))) drag.to = -1; wake();
+  });
+  function release(e, ok) {
+    if (!press || e.pointerId !== press.id) return; const same = press.same; press = null;
+    if (drag) { const D = drag, P = pull(); drag = null; if (ok && D.to >= 0 && P && move(D.id, D.e, D.to, P.p)) say(''); else { sel = null; if (mark) sel = { id: mark.id, e: mark.e }; show(); } return; }
+    if (same && !mark) sel = null; if (sel && !mark) say('動かす先の穴を押してください'); else if (!mark) say(''); show();
+  }
+  cv.addEventListener('pointerup', e => release(e, true)); cv.addEventListener('pointercancel', e => release(e, false));
+
+  // ---- 時間（最初の1手から進む。小窓を開いている間と、画面を見ていない間は止まる） ----
+  let last = now();
+  setInterval(() => {
+    const t = now(), dt = Math.min(1, (t - last) / 1000); last = t; if (!set.limit || over || late || dev.stop || dev.auto || !moves || document.hidden || document.querySelector('dialog[open]')) return; const was = left; left -= dt;
+    if (Math.ceil(left) !== Math.ceil(was)) { tickText(); if (left <= 5 && left > 0) beep(500, .05); if (Math.ceil(left) % 5 === 0) store(); }
+    if (left <= 0) { left = 0; late = true; drag = press = sel = mark = null; $('late').hidden = false; $('moreBtn').focus({ preventScroll: true }); beep(240, .3); show(); store(); }
+  }, 200);
+
+  // ---- 音 ----
+  let ac = null;
+  function beep(f, len, wait = 0) {
+    if (!set.sound || (dev.auto && dev.used)) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime + wait; o.type = 'triangle'; o.frequency.value = f;
+      v.gain.setValueAtTime(.0001, ac.currentTime); v.gain.setValueAtTime(.13, t); v.gain.exponentialRampToValueAtTime(.001, t + len + .08); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + len + .1);
+    } catch (e) {}
+  }
+
+  // ---- ボタン ----
+  $('undoBtn').onclick = undo; $('hintBtn').onclick = hint; $('nextBtn').onclick = () => open(no + 1);
+  $('cutBtn').onclick = () => { if (over || late || (!dev.free && cuts >= CUTS)) return; cutOn = !cutOn; sel = mark = null; say(cutOn ? '切りたいロープを押してください' : ''); show(); };
+  $('againBtn').onclick = $('retryBtn').onclick = () => { if (!over) open(no); };
+  $('moreBtn').onclick = () => { late = false; more++; left = 60; $('late').hidden = true; show(); store(); };
+  function closeOutside(d) {                                             // 小窓の外がわを押しても閉じる
+    let out = false; const off = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+    d.addEventListener('pointerdown', e => { out = off(e); }); d.addEventListener('click', e => { if (out && off(e)) d.close(); out = false; });
+  }
+  for (const d of ['help', 'look', 'dev']) closeOutside($(d));
+  $('helpBtn').onclick = () => { $('sound').checked = set.sound; $('limit').checked = set.limit; $('help').showModal(); $('helpClose').focus(); };
+  $('helpClose').onclick = () => $('help').close(); $('lookClose').onclick = () => $('look').close();
+  $('sound').onchange = e => { set.sound = e.target.checked; store(); };
+  $('limit').onchange = e => { set.limit = e.target.checked; if (!set.limit) { late = false; $('late').hidden = true; } else if (left <= 0) left = 60; show(); store(); };
+  function looks() {
+    for (const [box, key, list] of [['boards', 'board', BOARDS.map(b => b.name)], ['styles', 'style', STYLES]]) {
+      $(box).textContent = ''; list.forEach((name, i) => {
+        const el = document.createElement('button'), c = document.createElement('canvas'), x = c.getContext('2d'), b = BOARDS[key === 'board' ? i : set.board], s = key === 'style' ? i : set.style; el.type = 'button'; el.className = 'look'; c.width = 300; c.height = 120; board(x, b, 0, 0, 300, 114, 24);
+        for (const q of [[60, 90], [150, 90], [240, 30], [150, 30]]) dent(x, b, q[0], q[1], 13); const p = (a, z) => Array.from({ length: 9 }, (_, k) => [a[0] + (z[0] - a[0]) * k / 8, a[1] + (z[1] - a[1]) * k / 8]); piece(x, p([60, 30], [240, 90]), COLORS[0], 19, s); piece(x, p([60, 90], [240, 30]), COLORS[1], 19, s); for (const [u, v, n] of [[60, 30, 0], [240, 90, 0], [60, 90, 1], [240, 30, 1]]) knob(x, u, v, 21, COLORS[n]);
+        el.append(c, name); el.setAttribute('aria-pressed', set[key] === i); el.onclick = () => { set[key] = i; looks(); $(box).children[i].focus(); show(); store(); }; $(box).append(el);
+      });
+    }
+  }
+  $('lookBtn').onclick = () => { looks(); $('look').showModal(); $('lookClose').focus({ preventScroll: true }); $('look').scrollTop = 0; };
+  if (location.hostname.endsWith('github.io')) $('back').hidden = false;
+  new ResizeObserver(() => { if (lv) layout(); }).observe(stage);
+
+  // スマホで画面がズームしないようにする
+  for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+
+  // ---- ひみつのメニュー（タイトルを3秒以内に7回押すと出る） ----
+  const WORD = '9eba7ddb411e63b259165d5b62ff43049735c81d48afd15cc2bfa5a86ebb5738';   // 合言葉そのものは書かず、読めない形にしたものとくらべる（全部のゲームで同じ合言葉）
+  let taps = [], unlocked = TRIAL;
+  function devShow() { $('devLock').hidden = unlocked; $('devMenu').hidden = !unlocked; if (!dev.open) $('dev').showModal(); (unlocked ? $('devClose') : $('devWord')).focus(); }
+  document.addEventListener('click', e => {
+    if (dev.open || !e.target.closest('h1')) return;
+    const t = Date.now(); taps = taps.filter(v => t - v < 3000).concat(t); if (taps.length >= 7) { taps = []; devShow(); }
+  });
+  $('devLock').addEventListener('submit', async e => {
+    e.preventDefault(); let hash = '';
+    try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sora:' + $('devWord').value.trim().toLowerCase())); hash = Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join(''); } catch (err) {}
+    $('devWord').value = '';
+    if (hash === WORD) { unlocked = true; $('devMsg').textContent = ''; devShow(); } else $('devMsg').textContent = '合言葉がちがいます。';
+  });
+  $('dev').addEventListener('close', () => { $('devMsg').textContent = ''; });
+  $('devClose').onclick = () => $('dev').close();
+  $('devBack').onclick = () => location.reload();
+  const warp = n => { if (!(n >= 1 && n <= 1e12)) return; dev.used = true; open(Math.floor(n)); $('dev').close(); };
+  for (const n of [5, 15, 30, 50, 100, 10000]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = n.toLocaleString('ja-JP') + '面'; b.onclick = () => warp(n); $('devWarp').append(b); }
+  $('devGo').onclick = () => warp(Number($('devNo').value));
+  for (const [id, k] of [['devAuto', 'auto'], ['devFree', 'free'], ['devStop', 'stop']]) $(id).onchange = e => { dev[k] = e.target.checked; dev.used = true; show(); };
+  setInterval(() => {                                                    // 自動で遊ぶ
+    if (!dev.auto || dev.open) return; if (over) { if (++wait > 3) { wait = 0; open(no + 1); } return; } const a = advice(); if (a) move(a.id, a.e, a.to);
+  }, 750);
+
+  if (TRIAL) {                                                           // お試し版だけのボタン
+    $('try').hidden = false; $('tDev').onclick = devShow; $('tPrev').onclick = () => { if (no > 1) open(no - 1); }; $('tNext').onclick = () => open(no + 1);
+    $('tEnd').onclick = () => { if (over || late) return; open(no); for (;;) { skip(); const w = lv.way[step], t = copy(ropes); shift(lv, t, ...w); loosen(t); if (!t.length) break; ropes = t; step++; moves++; } say('あと1手でクリアです'); show(); };
+  }
+
+  restore();
+
+  // テストのときだけ、中の状態を外から見られるようにする（URL に ?test を付けたとき）
+  if (location.search.includes('test')) window.__r = { build, open, move, undo, hint, snip, advice, holeAt, crossings, set, dev, at, looks, get geo() { return geo; }, get lv() { return lv; }, get ropes() { return ropes; }, get no() { return no; }, get over() { return over; }, get late() { return late; }, set left(v) { left = v; }, get left() { return left; }, get moves() { return moves; }, get stars() { return stars; }, get sel() { return sel; }, get mark() { return mark; }, get hints() { return hints; }, get cuts() { return cuts; } };
+}
+</script>
+<!-- ランキングの共通の部品 -->
+<script src="../rank.js"></script>
+</body>
+</html>

@@ -55,6 +55,7 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
   <details class="news" id="news">
     <summary><span class="nt">更新のお知らせ</span><i id="newsDot" hidden>新着</i></summary>
     <ul>
+      <li><small>12月27日</small><b>ほどいてロープ</b><span>新しいゲームです。からまったロープの端を動かして、全部ほどきます。面は終わりなく続きます。ランキングと称号にも入りました。</span></li>
       <li><small>12月27日</small><b>きらきら宝石箱</b><span>新しいゲームです。宝石を色ごとに床へはめて、ドット絵を完成させます。約700種類の絵が、終わりなく出ます。ランキングと称号にも入りました。</span></li>
       <li><small>12月26日</small><b>消灯後の校舎</b><span>少し遊びやすくしました。つかまっても、2回まではカギを持ったまま続けられるようになりました。長く走れて、体力の回復も速くなっています。</span></li>
       <li><small>12月26日</small><b>空の階段</b><span>自分のさいこう記録の段に、旗が立つようになりました。上の場面のスキンが、下の場面にまれに落ちていることもあります。</span></li>
@@ -292,6 +293,18 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
       <span class="best">完成 <b id="bestHouseki">0</b> 枚</span>
     </div>
   </a>
+  <a class="game" href="rope/">
+    <svg class="icon" viewBox="0 0 88 88" aria-hidden="true">
+      <rect width="88" height="88" rx="18" fill="#3f6296"/><rect x="5" y="5" width="78" height="78" rx="14" fill="none" stroke="#8fb0de" stroke-width="2" stroke-dasharray="6 4"/><g fill="#1c3050"><circle cx="44" cy="18" r="4.500"/><circle cx="18" cy="44" r="4.500"/><circle cx="70" cy="44" r="4.500"/><circle cx="44" cy="70" r="4.500"/></g>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 18L70 70" stroke="#7a2320" stroke-width="13"/><path d="M18 18L70 70" stroke="#ff5a52" stroke-width="9"/><path d="M18 70L70 18" stroke="#7a6410" stroke-width="13"/><path d="M18 70L70 18" stroke="#ffd42e" stroke-width="9"/><path d="M44 18Q66 46 44 70" stroke="#14527a" stroke-width="13"/><path d="M44 18Q66 46 44 70" stroke="#38b6ff" stroke-width="9"/></g>
+      <circle cx="18" cy="18" r="9" fill="#7a2320"/><circle cx="18" cy="18" r="7.200" fill="#ff5a52"/><circle cx="15.5" cy="15" r="1.800" fill="#fff" opacity=".7"/><circle cx="70" cy="70" r="9" fill="#7a2320"/><circle cx="70" cy="70" r="7.200" fill="#ff5a52"/><circle cx="67.5" cy="67" r="1.800" fill="#fff" opacity=".7"/><circle cx="18" cy="70" r="9" fill="#7a6410"/><circle cx="18" cy="70" r="7.200" fill="#ffd42e"/><circle cx="15.5" cy="67" r="1.800" fill="#fff" opacity=".7"/><circle cx="70" cy="18" r="9" fill="#7a6410"/><circle cx="70" cy="18" r="7.200" fill="#ffd42e"/><circle cx="67.5" cy="15" r="1.800" fill="#fff" opacity=".7"/><circle cx="44" cy="18" r="9" fill="#14527a"/><circle cx="44" cy="18" r="7.200" fill="#38b6ff"/><circle cx="41.5" cy="15" r="1.800" fill="#fff" opacity=".7"/><circle cx="44" cy="70" r="9" fill="#14527a"/><circle cx="44" cy="70" r="7.200" fill="#38b6ff"/><circle cx="41.5" cy="67" r="1.800" fill="#fff" opacity=".7"/>
+    </svg>
+    <div>
+      <h2>ほどいてロープ</h2>
+      <p class="desc">からまったロープの端を動かして、全部ほどきます。面は終わりなく続き、時間制限はなくすこともできます。</p>
+      <span class="best">クリア <b id="bestRope">0</b> 面</span>
+    </div>
+  </a>
 </main>
 <script src="utsusu/utsusu.js"></script>
 <script>
@@ -309,12 +322,12 @@ h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
   show('bestHana', 'hana-stage');
   show('bestYoru', 'yoru-night');
   show('bestDoko', 'doko-stage');
-  show('bestKart', 'kart-win'); show('bestMure', 'mure-stage'); show('bestTama', 'tama-stage'); show('bestKaikei', 'okaikei-best'); show('bestNanpu', 'nanpure-done'); show('bestHouseki', 'houseki-done');
+  show('bestKart', 'kart-win'); show('bestMure', 'mure-stage'); show('bestTama', 'tama-stage'); show('bestKaikei', 'okaikei-best'); show('bestNanpu', 'nanpure-done'); show('bestHouseki', 'houseki-done'); show('bestRope', 'rope-done');
   // ころころ大宇宙の記録は「19.5万km」のような文字なので、そのまま表示する
   const showText = (id, key) => { try { document.getElementById(id).textContent = localStorage.getItem(key) || 'まだありません'; } catch (e) {} };
   showText('bestKoro', 'korokoro-best');
   // ゲームからもどったとき（ブラウザの「戻る」も）に記録を新しくする
-  addEventListener('pageshow', () => { showTotal(); show('bestSora', 'sora-kaidan-best'); show('bestIro', 'iro-wake-best'); show('bestKari', 'zakuzaku-count'); show('bestUmi', 'shinkai-kinds'); show('bestHana', 'hana-stage'); show('bestYoru', 'yoru-night'); show('bestDoko', 'doko-stage'); show('bestKart', 'kart-win'); show('bestMure', 'mure-stage'); show('bestTama', 'tama-stage'); show('bestKaikei', 'okaikei-best'); show('bestNanpu', 'nanpure-done'); show('bestHouseki', 'houseki-done'); showText('bestKoro', 'korokoro-best'); });
+  addEventListener('pageshow', () => { showTotal(); show('bestSora', 'sora-kaidan-best'); show('bestIro', 'iro-wake-best'); show('bestKari', 'zakuzaku-count'); show('bestUmi', 'shinkai-kinds'); show('bestHana', 'hana-stage'); show('bestYoru', 'yoru-night'); show('bestDoko', 'doko-stage'); show('bestKart', 'kart-win'); show('bestMure', 'mure-stage'); show('bestTama', 'tama-stage'); show('bestKaikei', 'okaikei-best'); show('bestNanpu', 'nanpure-done'); show('bestHouseki', 'houseki-done'); show('bestRope', 'rope-done'); showText('bestKoro', 'korokoro-best'); });
   // 更新のお知らせ：前に開いたときから増えていたら「新着」と出す
   { const n = document.getElementById('news'), key = 'menu-news', now = n.querySelector('li').textContent; let old = ''; try { old = localStorage.getItem(key); } catch (e) {}
     document.getElementById('newsDot').hidden = old === now;
