@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ナンプレ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e6ebf5,#141a29);--card:light-dark(#fff,#1f283d);--ink:light-dark(#1c2742,#e8edf8);--soft:light-dark(#556180,#a3b0cf);--btn:light-dark(#fff,#2b3754);--accent:light-dark(#2b56c9,#8fb0ff);--on:light-dark(#fff,#10182b);--thin:light-dark(#c3cce0,#3a486b);--peer:light-dark(#eef2fb,#27324d);--same:light-dark(#c9d8ff,#3d528a);--sel:light-dark(#ffe28a,#7a6420);--bad:light-dark(#c92a2a,#ff9c9c)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+[hidden]{display:none!important}
+button{font-family:inherit;color:inherit;cursor:pointer;touch-action:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+body>*{width:100%;max-width:560px}
+.back{display:block;font-size:15px;font-weight:800;color:var(--soft);text-decoration:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{margin:0;font-size:22px;line-height:1.3;font-weight:800}
+#devTag{font-size:12px;color:var(--soft)}
+.round{width:46px;height:46px;flex:none;border:0;border-radius:50%;background:var(--btn);font-size:19px;font-weight:800}
+.main{min-height:54px;padding:8px 28px;border:0;border-radius:16px;background:var(--accent);color:var(--on);font-weight:800;font-size:19px;line-height:1.3}
+.main:disabled{opacity:.4;cursor:default}
+.sub{min-height:48px;padding:6px 12px;border:0;border-radius:16px;background:var(--btn);font-weight:800;font-size:15px;line-height:1.3}
+.sub{white-space:nowrap;padding-inline:4px}dialog .sub{background:var(--bg)}
+.sub:disabled{opacity:.4;cursor:default}
+dialog{width:min(92vw,400px);max-width:none;max-height:90dvh;overflow:auto;touch-action:pan-y;border:0;border-radius:22px;padding:22px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,15,25,.6)}
+dialog h2{margin:0 0 8px;font-size:21px;line-height:1.3}dialog li{font-size:15px}dialog ul{margin:0 0 10px;padding-left:1.3em}
+dialog p{margin:8px 0;font-size:15px;color:var(--soft)}
+dialog label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:800;cursor:pointer}
+dialog label input{width:22px;height:22px;accent-color:var(--accent)}
+dialog .main,dialog .wide{width:100%;margin-top:10px}
+dialog input[type=text],dialog input[type=number]{width:100%;min-height:48px;padding:8px 14px;border:2px solid var(--soft);border-radius:14px;background:var(--bg);color:inherit;font:inherit;-webkit-user-select:text;user-select:text}
+#tryBtn{min-height:40px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:800;font-size:14px}
+.info{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800;color:var(--soft);font-size:15px}
+.info b{color:var(--ink);font-variant-numeric:tabular-nums}
+#levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#levels button{min-height:44px;padding:2px;border:2px solid transparent;border-radius:12px;background:var(--btn);font-weight:800;font-size:15px}
+#levels button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+#wrap{flex:1;min-height:240px;display:grid;place-items:center}
+#board{position:relative;display:grid;grid-template:repeat(9,minmax(0,1fr))/repeat(9,minmax(0,1fr));background:var(--ink);border:3px solid var(--ink);border-radius:8px;gap:1px;overflow:hidden}
+.c{border:0;padding:0;margin:0;background:var(--card);display:grid;place-items:center;font-weight:500;font-size:var(--fs);line-height:1;color:var(--accent);box-shadow:0 0 0 1px var(--thin)}
+.c:focus-visible{outline-offset:-3px}
+.c.r{margin-right:2px}.c.b{margin-bottom:2px}
+.c.fix{font-weight:800;color:var(--ink)}
+.c.peer{background:var(--peer)}.c.same{background:var(--same)}.c.sel{background:var(--sel)}
+.c.bad{color:var(--bad);text-decoration:underline;text-underline-offset:3px}
+.c.tip{text-decoration:overline dotted}
+.memo{width:100%;height:100%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);font-size:calc(var(--fs)*.48);place-items:center;color:var(--soft);font-weight:800}
+.memo .on{color:var(--ink);background:var(--same);border-radius:3px;padding:0 .2em}
+#life{font-size:21px;letter-spacing:2px;line-height:1;color:var(--bad)}#life i{font-style:normal;opacity:.28}
+#msg{min-height:3em;display:grid;place-items:center;text-align:center;font-weight:800;font-size:15px}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tools [aria-pressed=true]{background:var(--accent);color:var(--on)}
+#pad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+#pad button{min-height:58px;padding:0;border:0;border-radius:12px;background:var(--btn);font-weight:800;font-size:25px;line-height:1.1}
+#pad small{display:block;font-size:12px;color:var(--soft);font-weight:500;white-space:nowrap}
+@media (max-width:360px){#pad small{font-size:10px;letter-spacing:-.05em}.tools .sub{font-size:14px}}
+#pad button:disabled{opacity:.25;cursor:default}
+#clear{position:fixed;inset:0;max-width:none;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:color-mix(in srgb,var(--bg) 88%,transparent);padding:20px}
+#clear h2{margin:0;font-size:42px;line-height:1.2}#clear p{margin:0;font-size:17px}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" hidden>← メニュー</a>
+  <div class="top"><h1>ナンプレ <span id="devTag" hidden></span></h1><button type="button" class="round" id="helpBtn" aria-label="遊び方と設定">？</button></div>
+</header>
+<button type="button" id="tryBtn" hidden>開発者ツールを開く</button>
+<div id="levels" role="group" aria-label="難しさ"></div>
+<div class="info"><span><b id="no"></b> 問目</span><span id="life" role="img"></span><span id="rec"></span><b id="time">0:00</b></div>
+<main id="wrap"><div id="board"></div></main>
+<div id="msg" role="status"></div>
+<div class="tools">
+  <button type="button" class="sub" id="undoBtn">もどす</button>
+  <button type="button" class="sub" id="eraseBtn">消す</button>
+  <button type="button" class="sub" id="memoBtn" aria-pressed="false">予想メモ</button>
+  <button type="button" class="sub" id="hintBtn">ヒント</button>
+</div>
+<div id="pad"></div>
+<section id="clear" hidden><h2 id="clearHead"></h2><p id="clearText"></p><button type="button" class="main" id="nextBtn">次の問題へ</button><button type="button" class="sub" id="skipBtn">別の問題にする</button></section>
+
+<dialog id="help">
+  <h2>遊び方</h2>
+  <ul>
+    <li>空いているマスに1〜9の数字を入れます。</li>
+    <li>どのたての列、横の行、太い線で囲んだ3×3のブロックにも、同じ数字は1回しか入りません。</li>
+    <li>ライフは1問に5つです。まちがった数字を入れると1つ減り、なくなると最初からです。「もどす」を押しても、ライフはもどりません。</li>
+    <li>「予想メモ」を押すと、入りそうな数字を1つのマスにいくつでも小さく書いておけます。メモではライフは減りません。もう一度同じ数字を押すと消えます。</li>
+    <li>「ヒント」は、次に決まるマスと、その理由を教えます。</li>
+  </ul>
+  <p>問題は終わりなく出ます。答えは必ず1つです。難しさごとに、途中から再開できます。</p>
+  <label><input type="checkbox" id="sound">音を出す</label>
+  <button type="button" class="sub wide" id="resetBtn">この問題を最初からやり直す</button>
+  <button type="button" class="main" id="helpClose">とじる</button>
+</dialog>
+<dialog id="dev">
+  <form id="devLock"><h2>ひみつのメニュー</h2><input type="text" id="devWord" autocomplete="off" autocapitalize="off" aria-label="合言葉"><p id="devMsg" role="status"></p><button class="main">開く</button></form>
+  <div id="devMenu" hidden>
+    <h2>開発者ツール</h2>
+    <p>使うと、ページを開き直すまで記録は残りません。</p>
+    <input type="number" id="devNo" min="1" inputmode="numeric" placeholder="好きな問題の番号" aria-label="問題の番号">
+    <button type="button" class="sub wide" id="devGo">この問題へ行く</button>
+    <button type="button" class="sub wide" id="devEnd">残り1マスにする</button>
+    <label><input type="checkbox" id="devAuto">自動で解く</label>
+    <label><input type="checkbox" id="devAns">答えをうすく見る</label>
+    <label><input type="checkbox" id="devTime">時間を止める</label>
+    <label><input type="checkbox" id="devSafe">ライフが減らない</label>
+    <button type="button" class="sub wide" id="devLife">ライフを残り1つにする</button>
+    <button type="button" class="sub wide" id="devBack">使う前の記録にもどす</button>
+    <button type="button" class="main" id="devClose">とじる</button>
+  </div>
+</dialog>
+<script>
+{
+  const TRIAL = false;                                                   // お試し版だけ true にする
+  const $ = id => document.getElementById(id), KEY = TRIAL ? 'nanpure-try' : 'nanpure-save';
+  const dev = { get open() { return $('dev').open; }, used: TRIAL, auto: false, time: false, ans: false, safe: false };
+  let set = { sound: true };
+  // ---- どのゲームでも同じ部品 ----
+  function rng(text) {                                                   // 文字から決まる乱数（同じ文字なら、いつも同じ順番で出る）
+    let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  let ac = null;
+  function beep(f, len, late = 0) {
+    if (!set.sound || dev.auto) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + late; o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.001, t + len + .05); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .06);
+    } catch (e) {}
+  }
+  function press(b, act) {                                               // 指でふれたらすぐ動く。キーボードでも押せる
+    b.addEventListener('pointerdown', e => { if (e.button || b.disabled) return; e.preventDefault(); act(); });
+    b.addEventListener('click', e => { if (e.detail === 0) act(); });
+  }
+  function closeOutside(d) {                                             // 小窓の外がわを押しても閉じる
+    let out = false; const off = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+    d.addEventListener('pointerdown', e => { out = off(e); }); d.addEventListener('click', e => { if (out && off(e)) d.close(); out = false; });
+  }
+  if (location.hostname.endsWith('github.io')) $('back').hidden = false;
+  for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });   // スマホで画面がズームしないようにする
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+
+  // ---- ひみつのメニュー（タイトルを3秒以内に7回押すと出る） ----
+  const WORD = '9eba7ddb411e63b259165d5b62ff43049735c81d48afd15cc2bfa5a86ebb5738';   // 合言葉そのものは書かず、読めない形にしたものとくらべる（全部のゲームで同じ合言葉）
+  let taps = [], unlocked = TRIAL;
+  function devShow() { $('devLock').hidden = unlocked; $('devMenu').hidden = !unlocked; if (!dev.open) $('dev').showModal(); (unlocked ? $('devClose') : $('devWord')).focus(); }
+  document.addEventListener('click', e => {
+    if (dev.open || !e.target.closest('h1')) return;
+    const now = Date.now(); taps = taps.filter(t => now - t < 3000).concat(now); if (taps.length >= 7) { taps = []; devShow(); }
+  });
+  $('devLock').addEventListener('submit', async e => {
+    e.preventDefault(); let hash = '';
+    try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sora:' + $('devWord').value.trim().toLowerCase())); hash = Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join(''); } catch (err) {}
+    $('devWord').value = '';
+    if (hash === WORD) { unlocked = true; $('devMsg').textContent = ''; devShow(); } else $('devMsg').textContent = '合言葉がちがいます。';
+  });
+  $('devClose').onclick = () => $('dev').close();
+  $('devBack').onclick = () => location.reload();
+  $('tryBtn').hidden = !TRIAL; $('tryBtn').onclick = devShow;
+  const tag = () => { $('devTag').hidden = !dev.used; $('devTag').textContent = TRIAL ? 'お試し版（記録なし）' : '開発者ツール中（記録なし）'; };
+  closeOutside($('dev')); closeOutside($('help'));
+  $('helpClose').onclick = () => $('help').close();
+  // ---- 盤のきまり（マスは 0〜80。候補は、9けたの2進数で持つ） ----
+  const ROW = i => Math.floor(i / 9), COL = i => i % 9, BOX = i => Math.floor(i / 27) * 3 + Math.floor(i % 9 / 3), N9 = [...Array(9).keys()], ALL = 511;
+  const UNITS = [...N9.map(b => N9.map(k => Math.floor(b / 3) * 27 + (b % 3) * 3 + Math.floor(k / 3) * 9 + k % 3)), ...N9.map(r => N9.map(k => r * 9 + k)), ...N9.map(c => N9.map(k => k * 9 + c))];
+  const PEERS = [...Array(81).keys()].map(i => [...new Set(UNITS.filter(u => u.includes(i)).flat())].filter(j => j !== i));
+  const bits = m => { let n = 0; while (m) { m &= m - 1; n++; } return n; }, low = m => 31 - Math.clz32(m & -m);
+  function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  // 答えの数を数える（limit こ見つけたらやめる）。r をわたすと、でたらめな順に入れて完成した盤を作る
+  function search(g, limit, r, out) {
+    const R = Array(9).fill(ALL), C = Array(9).fill(ALL), B = Array(9).fill(ALL), a = g.slice(); let found = 0;
+    for (let i = 0; i < 81; i++) if (a[i]) { const m = ~(1 << (a[i] - 1)); R[ROW(i)] &= m; C[COL(i)] &= m; B[BOX(i)] &= m; }
+    (function go() {
+      let at = -1, mm = 0, few = 10;
+      for (let i = 0; i < 81; i++) if (!a[i]) { const m = R[ROW(i)] & C[COL(i)] & B[BOX(i)], n = bits(m); if (n < few) { few = n; at = i; mm = m; if (n < 2) break; } }
+      if (at < 0) { found++; if (out) out.push(a.slice()); return; }
+      const ds = []; for (let m = mm; m; m &= m - 1) ds.push(low(m)); if (r) shuffle(ds, r);
+      for (const d of ds) { const b = 1 << d; a[at] = d + 1; R[ROW(at)] ^= b; C[COL(at)] ^= b; B[BOX(at)] ^= b; go(); a[at] = 0; R[ROW(at)] ^= b; C[COL(at)] ^= b; B[BOX(at)] ^= b; if (found >= limit) return; }
+    })();
+    return found;
+  }
+
+  // ---- 人と同じ考え方で解く（難しさを測るのと、ヒントに使う） ----
+  const cands = g => g.map((v, i) => v ? 0 : PEERS[i].reduce((m, j) => g[j] ? m & ~(1 << (g[j] - 1)) : m, ALL));
+  function single(c, lv) {                                               // 次に決まるマスを1つさがす
+    for (let u = 0; u < 27; u++) for (let d = 0; d < 9; d++) { let at = -1, n = 0; for (const i of UNITS[u]) if (c[i] >> d & 1) { at = i; if (++n > 1) break; } if (n === 1) return { i: at, v: d + 1, u, lv: 1 }; }
+    if (lv > 1) for (let i = 0; i < 81; i++) if (c[i] && !(c[i] & (c[i] - 1))) return { i, v: low(c[i]) + 1, u: -1, lv: 2 };
+    return null;
+  }
+  function narrow(c) {                                                   // 候補をへらす（ブロックと列の関係、2つ組）
+    const cut = (i, m) => { if (c[i] & m) { c[i] &= ~m; return true; } return false; }; let hit = false;
+    for (let u = 0; u < 27; u++) for (let d = 0; d < 9; d++) {
+      const s = UNITS[u].filter(i => c[i] >> d & 1); if (s.length < 2 || s.length > 3) continue;
+      for (let w = 0; w < 27; w++) if (w !== u && s.every(i => UNITS[w].includes(i))) for (const i of UNITS[w]) if (!s.includes(i)) hit = cut(i, 1 << d) || hit;
+    }
+    if (hit) return true;
+    for (const U of UNITS) for (let x = 0; x < 9; x++) for (let y = x + 1; y < 9; y++) {
+      const a = U[x], b = U[y]; if (!c[a] || !c[b]) continue;
+      const m = c[a] | c[b]; if (bits(m) === 2) for (const i of U) if (i !== a && i !== b) hit = cut(i, m) || hit;
+      let both = c[a] & c[b]; for (const i of U) if (i !== a && i !== b) both &= ~c[i];
+      if (bits(both) === 2) { hit = cut(a, ~both & ALL) || hit; hit = cut(b, ~both & ALL) || hit; }
+      if (hit) return true;
+    }
+    return false;
+  }
+  function grade(g, max = 3) {                                           // 1〜3＝その考え方で解ける、4＝もっと難しい
+    const a = g.slice(), c = cands(a); let lv = 1, left = a.filter(v => !v).length;
+    while (left) {
+      const s = single(c, max);
+      if (s) { lv = Math.max(lv, s.lv); a[s.i] = s.v; c[s.i] = 0; for (const j of PEERS[s.i]) c[j] &= ~(1 << (s.v - 1)); left--; }
+      else if (max > 2 && narrow(c)) lv = 3; else return 4;
+    }
+    return lv;
+  }
+
+  // ---- 問題を作る（難しさと番号から決まる。答えが1つだけになるように、数字をぬいていく） ----
+  const LEVELS = [{ name: 'やさしい', max: 1, keep: 40 }, { name: 'ふつう', max: 2, keep: 31 }, { name: '難しい', max: 3, need: 3, keep: 24 }, { name: '達人', max: 9, need: 4, keep: 22 }];
+  function make(d, n) {
+    const L = LEVELS[d];
+    for (let k = 0; ; k++) {
+      const r = rng(`np${d}:${n}:${k}`), out = []; search(Array(81).fill(0), 1, r, out);
+      const sol = out[0], g = sol.slice(); let left = 81;
+      for (const i of shuffle([...Array(41).keys()], r)) {
+        const j = 80 - i, a = g[i], b = g[j]; if (left - (i === j ? 1 : 2) < L.keep) continue;
+        g[i] = g[j] = 0; if (L.max < 9 ? grade(g, L.max) > L.max : search(g, 2) > 1) { g[i] = a; g[j] = b; } else left -= i === j ? 1 : 2;
+      }
+      if (!L.need || grade(g) === L.need) return { g, sol };
+    }
+  }
+
+  // ---- 今の状態と記録 ----
+  let rec = { d: 0, n: [1, 1, 1, 1], done: [0, 0, 0, 0], fast: [0, 0, 0, 0], cur: [null, null, null, null] };
+  let pz = null, v = [], memo = [], tips = [], sec = 0, sel = 40, memoOn = false, hist = [], over = false, life = 5; const LIVES = 5;
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { Object.assign(rec, s.rec); Object.assign(set, s.set); } } catch (e) {}
+  function store() {
+    if (!pz || dev.used) return; rec.cur[rec.d] = over ? null : { v: v.join(''), memo, tips, sec: Math.floor(sec), life };
+    try { localStorage.setItem(KEY, JSON.stringify({ rec, set })); localStorage.setItem('nanpure-done', String(rec.done.reduce((a, b) => a + b))); } catch (e) {}
+  }
+  function open(d, fresh) {
+    rec.d = d; pz = make(d, rec.n[d]); const c = fresh ? null : rec.cur[d]; over = false; hist = []; $('clear').hidden = true;
+    v = c ? [...c.v].map(Number) : pz.g.slice(); memo = c ? c.memo.slice() : Array(81).fill(0); tips = c ? c.tips.slice() : []; sec = c ? c.sec : 0; life = c && c.life ? c.life : LIVES;
+    sel = v.indexOf(0); say(''); show(); store();
+  }
+
+  // ---- 入れる・消す ----
+  const say = t => { $('msg').textContent = t; }, keep = () => { hist.push([v.slice(), memo.slice(), tips.slice()]); if (hist.length > 200) hist.shift(); };
+  function enter(k) {
+    if (over || pz.g[sel] || tips.includes(sel)) return; say('');
+    if (memoOn) { if (v[sel]) return; keep(); memo[sel] ^= 1 << (k - 1); beep(520, .03); }
+    else {
+      keep();
+      if (v[sel] === k) v[sel] = 0;
+      else if (k === pz.sol[sel]) { fill(sel, k); beep(440 + k * 30, .06); }
+      else {                                                             // まちがい：ライフを1つ減らす（書いてあるメモは残しておく）
+        v[sel] = k; if (!dev.safe) life--; beep(180, .2); if (life <= 0) { fail(); return; }
+        say(`「${k}」はちがいます。ライフはあと${life}つです`);
+      }
+    }
+    after();
+  }
+  function fill(i, k) { v[i] = k; memo[i] = 0; for (const j of PEERS[i]) memo[j] &= ~(1 << (k - 1)); }   // 同じ行・列・ブロックのメモからも消す
+  function erase() { if (over || pz.g[sel] || tips.includes(sel) || !(v[sel] || memo[sel])) return; keep(); if (v[sel]) v[sel] = 0; else memo[sel] = 0; say(''); after(); }
+  function undo() { if (over || !hist.length) return; [v, memo, tips] = hist.pop(); say(''); beep(260, .05); after(); }
+  function hint() {
+    if (over) return;
+    const w = v.findIndex((x, i) => x && x !== pz.sol[i]); if (w >= 0) { sel = w; show(); say('この数字がちがっています。直してから、もう一度ヒントを押しましょう'); return; }
+    const c = cands(v); let s = single(c, 2), deep = false;
+    while (!s && narrow(c)) { deep = true; s = single(c, 2); }
+    if (!s) { const i = v.indexOf(0); s = { i, v: pz.sol[i], u: -2 }; }
+    keep(); sel = s.i; fill(s.i, s.v); tips.push(s.i); beep(620, .1);
+    const place = s.u < 9 ? 'ブロック' : s.u < 18 ? '行' : '列';
+    say(s.u === -2 ? `ここは「${s.v}」です。いくつも先まで読まないと決まらないマスです` : (deep ? '候補をしぼっていくと、' : '') + (s.u < 0 ? `このマスに入る数字は「${s.v}」だけです` : `この${place}で「${s.v}」が入るのは、このマスだけです`));
+    after();
+  }
+  function memoSwitch() { memoOn = !memoOn; say(memoOn ? '予想メモ中：入りそうな数字をいくつでも書けます' : ''); show(); }
+  function after() {
+    if (v.every((x, i) => x === pz.sol[i])) finish();
+    show(); store();
+  }
+  function fail() {                                                      // ライフがなくなったとき
+    over = true; const d = rec.d; $('clearHead').textContent = 'ライフがなくなりました'; $('clearHead').style.fontSize = '28px';
+    $('clearText').innerHTML = `${LEVELS[d].name}　${rec.n[d].toLocaleString('ja-JP')}問目<br>あと${v.filter((x, i) => x !== pz.sol[i]).length}マスでした。予想メモで候補をしぼってみましょう`;
+    $('nextBtn').textContent = 'この問題に再挑戦'; $('skipBtn').hidden = false; $('clear').hidden = false; $('nextBtn').focus({ preventScroll: true }); beep(200, .3, .2); show(); store();
+  }
+  function finish() {
+    over = true; const d = rec.d, t = Math.floor(sec), clean = !tips.length, first = clean && (!rec.fast[d] || t < rec.fast[d]);
+    if (!dev.used) { rec.done[d]++; if (first) rec.fast[d] = t; }
+    $('clearHead').textContent = '完成！'; $('clearHead').style.fontSize = ''; $('nextBtn').textContent = '次の問題へ'; $('skipBtn').hidden = true;
+    $('clearText').innerHTML = `${LEVELS[d].name}　${rec.n[d].toLocaleString('ja-JP')}問目<br>残ったライフ ${life}つ<br>時間 ${clockText(t)}　ヒント ${tips.length}回${first && !dev.used ? '<br>最も速い記録です！' : ''}`;
+    rec.n[d]++; $('clear').hidden = false; $('nextBtn').focus({ preventScroll: true }); [523, 659, 784, 1047].forEach((f, i) => beep(f, .16, i * .1));
+  }
+
+  // ---- 画面 ----
+  const clockText = t => { t = Math.floor(t); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
+  const cells = [...Array(81).keys()].map(i => { const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; press(b, () => { sel = i; show(); }); $('board').append(b); return b; });
+  const pads = N9.map(k => { const b = document.createElement('button'); b.type = 'button'; press(b, () => enter(k + 1)); $('pad').append(b); return b; });
+  const lvs = LEVELS.map((L, d) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = L.name; b.onclick = () => { if (d !== rec.d) { store(); open(d); } }; $('levels').append(b); return b; });
+  function show() {
+    const val = v[sel];
+    cells.forEach((b, i) => {
+      const x = v[i], bad = x && x !== pz.sol[i];
+      b.className = 'c' + (COL(i) % 3 === 2 && COL(i) < 8 ? ' r' : '') + (ROW(i) % 3 === 2 && ROW(i) < 8 ? ' b' : '') + (pz.g[i] ? ' fix' : '') + (i === sel ? ' sel' : val && x === val ? ' same' : PEERS[sel].includes(i) ? ' peer' : '') + (bad ? ' bad' : '') + (tips.includes(i) ? ' tip' : '');
+      if (x) b.textContent = x; else if (dev.ans) b.innerHTML = `<span style="opacity:.35">${pz.sol[i]}</span>`; else if (memo[i]) b.innerHTML = `<span class="memo">${N9.map(k => `<i style="font-style:normal"${val === k + 1 && memo[i] >> k & 1 ? ' class="on"' : ''}>${memo[i] >> k & 1 ? k + 1 : ''}</i>`).join('')}</span>`; else b.textContent = '';
+      b.setAttribute('aria-label', `${ROW(i) + 1}行${COL(i) + 1}列 ${x || '空き'}${bad ? '（まちがい）' : ''}`);
+    });
+    pads.forEach((b, k) => { const left = 9 - v.filter(x => x === k + 1).length; b.innerHTML = `${k + 1}<small>${memoOn ? 'メモ' : 'あと' + Math.max(0, left)}</small>`; b.disabled = left <= 0 && val !== k + 1; });
+    lvs.forEach((b, d) => b.setAttribute('aria-pressed', d === rec.d));
+    $('no').textContent = (over && life > 0 ? rec.n[rec.d] - 1 : rec.n[rec.d]).toLocaleString('ja-JP'); $('rec').textContent = rec.fast[rec.d] ? '最速 ' + clockText(rec.fast[rec.d]) : '';
+    $('life').innerHTML = '♥\uFE0E'.repeat(Math.max(0, life)) + '<i>♥\uFE0E</i>'.repeat(LIVES - Math.max(0, life)); $('life').setAttribute('aria-label', `ライフ あと${life}`);
+    $('memoBtn').setAttribute('aria-pressed', memoOn); $('undoBtn').disabled = over || !hist.length; $('time').textContent = clockText(sec); tag();
+  }
+  function fit() { const s = Math.floor(Math.min($('wrap').clientWidth, $('wrap').clientHeight)); $('board').style.width = $('board').style.height = s + 'px'; $('board').style.setProperty('--fs', s / 9 * .62 + 'px'); }
+  new ResizeObserver(fit).observe($('wrap'));
+
+  $('undoBtn').onclick = undo; $('eraseBtn').onclick = erase; $('hintBtn').onclick = hint; $('memoBtn').onclick = memoSwitch;
+  $('nextBtn').onclick = () => open(rec.d, true); $('skipBtn').onclick = () => { rec.n[rec.d]++; open(rec.d, true); };
+  $('helpBtn').onclick = () => { $('sound').checked = set.sound; $('help').showModal(); $('helpClose').focus(); };
+  for (const k of ['sound']) $(k).onchange = e => { set[k] = e.target.checked; show(); store(); };
+  $('resetBtn').onclick = () => { $('help').close(); if (!over) open(rec.d, true); };
+  document.addEventListener('keydown', e => {
+    if (dev.open || $('help').open || over || e.metaKey || e.ctrlKey || e.altKey) return; const m = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9 }[e.key];
+    if (m) { sel = (sel + m + 81) % 81; e.preventDefault(); show(); } else if (/^[1-9]$/.test(e.key)) enter(Number(e.key)); else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') erase(); else if (e.key === 'm') memoSwitch(); else if (e.key === 'z') undo();
+  });
+  let last = performance.now(), n = 0;
+  setInterval(() => {
+    const t = performance.now(), dt = Math.min(1, (t - last) / 1000); last = t; if (dev.open || $('help').open || document.hidden) return;
+    if (dev.auto) { if (over) { if (++n > 6) { n = 0; open(rec.d, true); } } else { const w = v.findIndex((x, i) => x && x !== pz.sol[i]); if (w >= 0) { v[w] = 0; } hint(); } }
+    if (!over && !dev.time) { sec += dt; $('time').textContent = clockText(sec); if (++n % 40 === 0) store(); }
+  }, 250);
+  addEventListener('pagehide', store);
+
+  for (const [id, k] of [['devTime', 'time'], ['devAuto', 'auto'], ['devAns', 'ans'], ['devSafe', 'safe']]) $(id).onchange = e => { dev[k] = e.target.checked; dev.used = true; show(); };
+  $('devLife').onclick = () => { dev.used = true; if (!over) life = 1; $('dev').close(); show(); };
+  $('devGo').onclick = () => { const k = Math.floor(Number($('devNo').value)); if (!(k >= 1 && k <= 1e12)) return; dev.used = true; rec.n[rec.d] = k; $('dev').close(); open(rec.d, true); };
+  $('devEnd').onclick = () => { dev.used = true; $('dev').close(); if (over) return; const i = v.findIndex((x, i) => x !== pz.sol[i]); keep(); v = pz.sol.slice(); v[i] = 0; memo.fill(0); sel = i; show(); say(`あと1マスです。「${pz.sol[i]}」を入れると完成します`); };
+  open(rec.d);
+  if (location.search.includes('test')) window.__np = { make, search, grade, open, enter, erase, undo, hint, dev, LEVELS, get rec() { return rec; }, get s() { return { v, memo, tips, sel, over, pz, sec, life }; }, set sel(i) { sel = i; }, set memoOn(b) { memoOn = b; } };
+}
+</script>
+<!-- ランキングの共通の部品 -->
+<script src="../rank.js"></script>
+</body>
+</html>

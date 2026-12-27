@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>お会計名人</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#d9ebe4;--card:#fffdf7;--ink:#20352f;--soft:#56706a;--btn:#fff;--accent:#d8432f;--on:#fff;--tray:#2f6b5c;--purse:#8b4a2f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+[hidden]{display:none!important}
+button{font-family:inherit;color:inherit;cursor:pointer;touch-action:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+body>*{width:100%;max-width:560px}
+.back{display:block;font-size:15px;font-weight:800;color:var(--soft);text-decoration:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{margin:0;font-size:22px;line-height:1.3;font-weight:800}
+#devTag{font-size:12px;color:var(--soft)}
+.round{width:46px;height:46px;flex:none;border:0;border-radius:50%;background:var(--btn);font-size:19px;font-weight:800}
+.main{min-height:54px;padding:8px 28px;border:0;border-radius:16px;background:var(--accent);color:var(--on);font-weight:800;font-size:19px;line-height:1.3}
+.main:disabled{opacity:.4;cursor:default}
+.sub{min-height:48px;padding:6px 12px;border:0;border-radius:16px;background:var(--btn);font-weight:800;font-size:15px;line-height:1.3}
+.sub{white-space:nowrap;padding-inline:4px}dialog .sub{background:var(--bg)}
+.sub:disabled{opacity:.4;cursor:default}
+dialog{width:min(92vw,400px);max-width:none;max-height:90dvh;overflow:auto;touch-action:pan-y;border:0;border-radius:22px;padding:22px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,15,25,.6)}
+dialog h2{margin:0 0 8px;font-size:21px;line-height:1.3}dialog li{font-size:15px}dialog ul{margin:0 0 10px;padding-left:1.3em}
+dialog p{margin:8px 0;font-size:15px;color:var(--soft)}
+dialog label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:800;cursor:pointer}
+dialog label input{width:22px;height:22px;accent-color:var(--accent)}
+dialog .main,dialog .wide{width:100%;margin-top:10px}
+dialog input[type=text],dialog input[type=number]{width:100%;min-height:48px;padding:8px 14px;border:2px solid var(--soft);border-radius:14px;background:var(--bg);color:inherit;font:inherit;-webkit-user-select:text;user-select:text}
+#tryBtn{min-height:40px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:800;font-size:14px}
+.info{display:flex;gap:14px;align-items:baseline;font-size:14px;color:var(--soft);font-weight:800;min-height:30px}
+.info b{font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+#timeBar{height:10px;border-radius:9px;background:rgba(32,53,47,.15);overflow:hidden}
+#timeBar i{display:block;height:100%;background:var(--accent);transform-origin:left}
+#receipt{background:var(--card);padding:10px 16px 12px;box-shadow:0 2px 6px rgba(30,60,50,.15);border-radius:4px}
+#receipt ul{list-style:none;margin:2px 0 4px;padding:0;font-size:14px;color:var(--soft);line-height:1.45}
+#receipt li{display:flex;justify-content:space-between}
+#shop{font-weight:800;font-size:14px}
+.sum{display:flex;justify-content:space-between;align-items:baseline;border-top:2px dashed #cfd8d2;padding-top:4px;font-weight:800}
+.sum b{font-size:34px;line-height:1.15;font-variant-numeric:tabular-nums}
+#tray{flex:1;min-height:110px;background:var(--tray);border-radius:18px;padding:8px 12px;color:#fff;display:flex;flex-direction:column;box-shadow:inset 0 0 0 4px rgba(255,255,255,.16)}
+.trayTop{display:flex;justify-content:space-between;font-weight:800;font-size:15px;gap:8px}
+#pieces{flex:1;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:5px;overflow:auto;touch-action:pan-y;padding:4px 0}
+.p{border:0;padding:0;background:none;flex:none;display:grid;place-items:center;min-width:44px;min-height:44px}
+.coin{position:relative;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1;color:#26302d;background:var(--m);box-shadow:inset 0 0 0 3px rgba(255,255,255,.35),inset 0 0 0 4px rgba(0,0,0,.18),0 2px 3px rgba(0,0,0,.3)}
+.y500{--m:#e3c463}.y100{--m:#d5dadd}.y50{--m:#d5dadd}.y10{--m:#c9814f}.y5{--m:#dcb94a}.y1{--m:#f1f3f4}
+.y50,.y5{align-items:start;padding-top:5px;font-size:11px}
+.y50::after,.y5::after{content:"";position:absolute;left:50%;top:58%;width:11px;height:11px;margin:-5.5px;border-radius:50%;background:var(--hole,#2f6b5c);box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.note{width:74px;height:40px;border-radius:4px;display:grid;place-items:center;font-weight:800;font-size:15px;color:#26302d;background:linear-gradient(90deg,transparent 0 7px,rgba(255,255,255,.4) 7px 9px,transparent 9px 65px,rgba(255,255,255,.4) 65px 67px,transparent 67px),var(--m);box-shadow:0 2px 3px rgba(0,0,0,.3)}
+.y10000{--m:#cdb98c}.y5000{--m:#c3a8cf}.y1000{--m:#9fc3dd}
+#purse{background:var(--purse);border-radius:18px;padding:8px 10px 10px;color:#fff;--hole:#8b4a2f}
+.purseTop{display:flex;justify-content:space-between;font-weight:800;font-size:14px;gap:8px}
+.notes,.coins{display:grid;gap:6px;margin-top:6px}.notes{grid-template-columns:repeat(3,minmax(0,1fr))}.coins{grid-template-columns:repeat(6,minmax(0,1fr))}
+.w{border:0;border-radius:12px;background:rgba(0,0,0,.2);padding:6px 0 3px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;font-weight:800;font-size:14px;line-height:1.2}
+.w:disabled{opacity:.35;cursor:default}
+.acts{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+#cover{position:fixed;inset:0;max-width:none;z-index:3;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;overflow:auto;touch-action:pan-y}
+#cover>*{width:100%;max-width:400px}
+#cover h2{margin:0;font-size:38px;line-height:1.2}#cover p{margin:0}
+#cover .main small,#cover .sub small{display:block;font-size:13px;font-weight:500}
+#rankName{font-size:30px;font-weight:800;color:var(--accent);line-height:1.3}
+#missed{text-align:left;font-size:14px;background:var(--card);border-radius:14px;padding:10px 14px}#missed p{margin:0 0 4px}#missed div{padding:4px 0;border-top:1px solid #dfe6e1}
+#result{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:calc(100% - 28px);z-index:2;background:var(--card);border-radius:20px;padding:14px 18px;text-align:center;box-shadow:0 6px 24px rgba(20,40,35,.4);--hole:#fffdf7}
+#result h2{margin:0;font-size:26px;line-height:1.3;color:var(--accent)}#result p{margin:2px 0;font-size:15px}
+.give{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:4px 0}
+.give .coin{width:36px;height:36px;font-size:13px}.give .y50,.give .y5{font-size:10px;padding-top:3px}.give .note{height:34px;width:62px;font-size:13px;background:var(--m)}
+@media (max-height:640px){#receipt ul{display:none}.info{min-height:0}#tray{min-height:84px}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" hidden>← メニュー</a>
+  <div class="top"><h1>お会計名人 <span id="devTag" hidden></span></h1><div style="display:flex;gap:8px"><button type="button" class="round" id="quitBtn" aria-label="はじめの画面にもどる">✕</button><button type="button" class="round" id="helpBtn" aria-label="遊び方と設定">？</button></div></div>
+</header>
+<button type="button" id="tryBtn" hidden>開発者ツールを開く</button>
+<div class="info"><span><b id="cnt">1</b> 人目</span><span id="scoreBox"><b id="score">0</b> 点</span><span id="streakBox" hidden><b id="streak">0</b> 連続</span><span id="leftBox" style="margin-left:auto">残り <b id="left">60</b> 秒</span></div>
+<div id="timeBar"><i id="bar"></i></div>
+<section id="receipt" aria-label="会計"><div id="shop"></div><ul id="items"></ul><div class="sum"><span>合計</span><b id="price"></b></div></section>
+<section id="tray" aria-label="トレー"><div class="trayTop"><span>トレー</span><span id="paid" aria-live="polite"></span></div><div id="pieces"></div></section>
+<section id="purse" aria-label="財布"><div class="purseTop"><span>財布</span><span id="purseInfo"></span></div><div class="notes" id="notes"></div><div class="coins" id="coins"></div></section>
+<div class="acts"><button type="button" class="sub" id="clearBtn">全部もどす</button><button type="button" class="main" id="payBtn">払う</button></div>
+<section id="result" role="status" hidden></section>
+<section id="cover"></section>
+
+<dialog id="help">
+  <h2>遊び方</h2>
+  <ul>
+    <li>財布のお金を押してトレーに出し、「払う」を押します。トレーのお金は、押すと財布にもどります。</li>
+    <li>ぴったり払うか、おつりの枚数がいちばん少ない払い方をすると高得点です。</li>
+    <li>例：211円のとき、500円玉・10円玉・1円玉を出すと、おつりは100円玉3枚だけです。</li>
+    <li>おつりは財布に入り、次の会計でもそのまま使います。小銭をためすぎないようにしましょう。</li>
+    <li>検定は60秒から始まり、よい払い方をすると時間がのびます。最後に、財布の小銭が少ないほどボーナスがつきます。</li>
+  </ul>
+  <label><input type="checkbox" id="sound">音を出す</label>
+  <button type="button" class="main" id="helpClose">とじる</button>
+</dialog>
+<dialog id="dev">
+  <form id="devLock"><h2>ひみつのメニュー</h2><input type="text" id="devWord" autocomplete="off" autocapitalize="off" aria-label="合言葉"><p id="devMsg" role="status"></p><button class="main">開く</button></form>
+  <div id="devMenu" hidden>
+    <h2>開発者ツール</h2>
+    <p>使うと、ページを開き直すまで記録は残りません。</p>
+    <label><input type="checkbox" id="devTime">時間を止める</label>
+    <label><input type="checkbox" id="devAuto">自動で遊ぶ</label>
+    <label><input type="checkbox" id="devShow">いちばんよい払い方を見る</label>
+    <input type="number" id="devNo" min="0" inputmode="numeric" placeholder="数字（何人目・点数）" aria-label="何人目、または点数">
+    <button type="button" class="sub wide" id="devSkip">この人数目へ行く</button>
+    <button type="button" class="sub wide" id="devEnd">この点数で結果を見る</button>
+    <button type="button" class="sub wide" id="devMany">財布を小銭でいっぱいにする</button>
+    <button type="button" class="sub wide" id="devBack">使う前の記録にもどす</button>
+    <button type="button" class="main" id="devClose">とじる</button>
+  </div>
+</dialog>
+<script>
+{
+  const TRIAL = false;                                                   // お試し版だけ true にする
+  const $ = id => document.getElementById(id), KEY = TRIAL ? 'okaikei-try' : 'okaikei-save';
+  const dev = { get open() { return $('dev').open; }, used: TRIAL, auto: false, time: false, show: false };
+  let set = { sound: true };
+  // ---- どのゲームでも同じ部品 ----
+  function rng(text) {                                                   // 文字から決まる乱数（同じ文字なら、いつも同じ順番で出る）
+    let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  let ac = null;
+  function beep(f, len, late = 0) {
+    if (!set.sound || dev.auto) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + late; o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.001, t + len + .05); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .06);
+    } catch (e) {}
+  }
+  function press(b, act) {                                               // 指でふれたらすぐ動く。キーボードでも押せる
+    b.addEventListener('pointerdown', e => { if (e.button || b.disabled) return; e.preventDefault(); act(); });
+    b.addEventListener('click', e => { if (e.detail === 0) act(); });
+  }
+  function closeOutside(d) {                                             // 小窓の外がわを押しても閉じる
+    let out = false; const off = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+    d.addEventListener('pointerdown', e => { out = off(e); }); d.addEventListener('click', e => { if (out && off(e)) d.close(); out = false; });
+  }
+  if (location.hostname.endsWith('github.io')) $('back').hidden = false;
+  for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });   // スマホで画面がズームしないようにする
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+
+  // ---- ひみつのメニュー（タイトルを3秒以内に7回押すと出る） ----
+  const WORD = '9eba7ddb411e63b259165d5b62ff43049735c81d48afd15cc2bfa5a86ebb5738';   // 合言葉そのものは書かず、読めない形にしたものとくらべる（全部のゲームで同じ合言葉）
+  let taps = [], unlocked = TRIAL;
+  function devShow() { $('devLock').hidden = unlocked; $('devMenu').hidden = !unlocked; if (!dev.open) $('dev').showModal(); (unlocked ? $('devClose') : $('devWord')).focus(); }
+  document.addEventListener('click', e => {
+    if (dev.open || !e.target.closest('h1')) return;
+    const now = Date.now(); taps = taps.filter(t => now - t < 3000).concat(now); if (taps.length >= 7) { taps = []; devShow(); }
+  });
+  $('devLock').addEventListener('submit', async e => {
+    e.preventDefault(); let hash = '';
+    try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sora:' + $('devWord').value.trim().toLowerCase())); hash = Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join(''); } catch (err) {}
+    $('devWord').value = '';
+    if (hash === WORD) { unlocked = true; $('devMsg').textContent = ''; devShow(); } else $('devMsg').textContent = '合言葉がちがいます。';
+  });
+  $('devClose').onclick = () => $('dev').close();
+  $('devBack').onclick = () => location.reload();
+  $('tryBtn').hidden = !TRIAL; $('tryBtn').onclick = devShow;
+  const tag = () => { $('devTag').hidden = !dev.used; $('devTag').textContent = TRIAL ? 'お試し版（記録なし）' : '開発者ツール中（記録なし）'; };
+  closeOutside($('dev')); closeOutside($('help'));
+  $('helpClose').onclick = () => $('help').close();
+  // ---- お金の計算 ----
+  const YEN = [10000, 5000, 1000, 500, 100, 50, 10, 5, 1], START = [1, 1, 4, 1, 4, 1, 4, 1, 4];
+  const value = w => w.reduce((s, n, i) => s + n * YEN[i], 0), pieces = w => w.reduce((s, n) => s + n, 0), coinsOf = w => pieces(w.slice(3)), yen = n => n.toLocaleString('ja-JP') + '円';
+  const change = v => YEN.map(y => { const n = Math.floor(v / y); v -= n * y; return n; });
+  // いちばんよい出し方をさがす：おつりの枚数が最も少なく、その中で手持ちをたくさん使えるもの
+  function best(w, price) {
+    const total = value(w), rows = [new Int16Array(total + 1).fill(-1)]; rows[0][0] = 0; let top = 0;
+    for (let i = 0; i < 9; i++) {
+      const a = rows[i], b = a.slice(); 
+      for (let k = 1; k <= w[i]; k++) for (let v = 0, d = k * YEN[i]; v <= top; v++) if (a[v] >= 0 && a[v] + k > b[v + d]) b[v + d] = a[v] + k;
+      top += w[i] * YEN[i]; rows.push(b);
+    }
+    let at = -1, few = 1e9; const last = rows[9];
+    for (let v = price; v <= total; v++) if (last[v] >= 0) { const n = pieces(change(v - price)); if (n < few || (n === few && last[v] > last[at])) { few = n; at = v; } }
+    const use = Array(9).fill(0);
+    for (let i = 8, v = at; i >= 0; i--) for (let k = 0; k <= w[i]; k++) { const u = v - k * YEN[i]; if (u >= 0 && rows[i][u] >= 0 && rows[i][u] + k === rows[i + 1][v]) { use[i] = k; v = u; break; } }
+    return { use, few };
+  }
+
+  // ---- お店と品物（名前, いちばん安い, いちばん高い） ----
+  const SHOPS = [
+    ['コンビニ', 0, [['おにぎり', 118, 228], ['お茶', 98, 178], ['サンドイッチ', 248, 438], ['肉まん', 128, 238], ['アイス', 148, 328]]],
+    ['パン屋', 0, [['メロンパン', 140, 260], ['カレーパン', 160, 290], ['食パン', 210, 480], ['クロワッサン', 150, 320], ['牛乳', 98, 180]]],
+    ['文房具店', 0, [['ノート', 110, 280], ['消しゴム', 60, 160], ['シャープペン', 150, 880], ['のり', 98, 230], ['ファイル', 88, 350]]],
+    ['八百屋', 0, [['にんじん', 88, 198], ['トマト', 128, 398], ['りんご', 98, 298], ['大根', 118, 268], ['みかん', 298, 680]]],
+    ['スーパー', 1, [['卵', 198, 358], ['お米', 1980, 4280], ['牛肉', 598, 1980], ['洗剤', 248, 698], ['お菓子', 98, 328]]],
+    ['本屋', 1, [['文庫本', 528, 1089], ['雑誌', 590, 1100], ['参考書', 990, 2090], ['図鑑', 1980, 3960]]],
+    ['洋服店', 1, [['靴下', 330, 990], ['Tシャツ', 1290, 3490], ['ぼうし', 1490, 3290], ['セーター', 2490, 5990]]],
+    ['レストラン', 1, [['ハンバーグ', 780, 1580], ['スパゲッティ', 690, 1380], ['サラダ', 320, 680], ['ケーキ', 380, 720], ['ジュース', 220, 480]]]
+  ];
+  function shopping(n, r) {
+    const pick = a => a[Math.floor(r() * a.length)];
+    for (;;) {
+      const s = pick(SHOPS.filter(x => n > 8 || !x[1])), count = Math.min(s[2].length, n <= 3 ? 1 : n <= 8 ? 1 + Math.floor(r() * 2) : 1 + Math.floor(r() * 3)), left = s[2].slice(), items = [];
+      while (items.length < count) { const [name, a, b] = left.splice(Math.floor(r() * left.length), 1)[0]; items.push([name, a + Math.floor(r() * (b - a + 1))]); }
+      const price = items.reduce((t, i) => t + i[1], 0); if (price <= 9999) return { shop: s[0], items, price };
+    }
+  }
+
+  // ---- 称号 ----
+  const RANKS = [[0, '財布を忘れた人'], [3000, '小銭見習い'], [8000, 'おつかい上手'], [15000, 'やりくり係'], [30000, '小銭使い'], [50000, 'レジ前の達人'], [80000, 'お会計名人'], [120000, '伝説の財布'], [180000, 'おつりの神様']];
+  const rankOf = s => RANKS.filter(r => s >= r[0]).pop();
+
+  // ---- 記録 ----
+  let rec = { best: 0, pays: 0, top: 0, prac: null };
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { Object.assign(rec, s.rec); Object.assign(set, s.set); } } catch (e) {}
+  function store() { if (dev.used) return; try { localStorage.setItem(KEY, JSON.stringify({ rec, set })); localStorage.setItem('okaikei-best', String(rec.best)); } catch (e) {} }
+
+  // ---- ゲームの流れ ----
+  let mode = '', phase = 'title', purse = START.slice(), tray = Array(9).fill(0), now = null, ans = null, n = 0, score = 0, streak = 0, left = 60, miss = [], timer = 0, topup = false;
+  const LIMIT = 60, plus = () => Math.max(1, 6 - Math.floor(n / 8));   // よい払い方でのびる秒数。進むほど短くなる
+  function begin(m) {
+    mode = m; purse = START.slice(); n = 0; score = 0; streak = 0; left = LIMIT; miss = [];
+    if (m === 'free' && rec.prac) { purse = rec.prac.w.slice(); n = rec.prac.n; streak = rec.prac.s; }
+    $('cover').hidden = true; next();
+  }
+  function next() {
+    clearTimeout(timer); $('result').hidden = true; n++; tray.fill(0); now = shopping(n, Math.random); topup = false;
+    while (value(purse) < now.price + 1000) { purse[1]++; purse[2] += 5; topup = true; }   // お金が足りなくなる前に、1万円おろす
+    ans = best(purse, now.price); phase = 'play'; show();
+  }
+  function put(i) { if (phase !== 'play' || purse[i] <= tray[i]) return; tray[i]++; beep(i < 3 ? 300 : 700 + i * 40, .04); show(); }
+  function take(i) { if (phase !== 'play' || !tray[i]) return; tray[i]--; beep(240, .04); show(); }
+  function pay() {
+    const paid = value(tray); if (phase !== 'play' || paid < now.price) return;
+    const back = change(paid - now.price), c = pieces(back), d = c - ans.few; phase = 'result';
+    const [word, pt] = d === 0 ? (c ? ['最高の払い方！', 900] : ['ぴったり！', 1000]) : d <= 2 ? ['おしい！', 500] : d <= 5 ? ['まあまあ', 200] : ['もったいない…', 50];
+    streak = d === 0 ? streak + 1 : 0; const got = pt + (d === 0 ? Math.min(streak - 1, 10) * 100 : 0); score += got;
+    if (d) miss.push({ price: now.price, tray: tray.slice(), c, ans });
+    purse = purse.map((k, i) => k - tray[i] + back[i]);
+    let more = 0; if (mode === 'test' && d === 0) { const b = left; left = Math.min(LIMIT, left + plus()); more = Math.round(left - b); }
+    if (!dev.used) { rec.pays++; rec.top = Math.max(rec.top, streak); if (mode === 'free') rec.prac = { w: purse, n, s: streak }; store(); }
+    if (d === 0) [660, 880, c ? 0 : 1100].forEach((f, i) => f && beep(f, .1, i * .08)); else beep(220, .15);
+    const R = $('result'); R.innerHTML = `<h2>${word}</h2><p>${c ? `おつり ${yen(paid - now.price)}（${c}枚）` : 'おつりなし'}${mode === 'test' ? `　＋${got}点${more ? `　＋${more}秒` : ''}` : ''}</p>` + (c ? `<div class="give">${art(back)}</div>` : '')
+      + (mode === 'free' && d ? `<p><b>もっとよい払い方</b>（${ans.few ? `おつり${ans.few}枚` : 'おつりなし'}）</p><div class="give">${art(ans.use)}</div>` : '') + (mode === 'free' ? '<button type="button" class="main" id="goNext" style="margin-top:8px;width:100%">次のお会計へ</button>' : '');
+    R.hidden = false; show();
+    if (mode === 'free') { $('goNext').onclick = next; $('goNext').focus({ preventScroll: true }); if (dev.auto) timer = setTimeout(next, 500); }
+    else timer = setTimeout(() => { if (phase === 'result') next(); }, d ? 1300 : 900);
+  }
+  function finish() {
+    phase = 'end'; clearTimeout(timer); $('result').hidden = true;
+    const k = coinsOf(purse), bonus = score ? Math.max(0, 20 - k) * 150 : 0, sum = score + bonus, r = rankOf(sum), up = RANKS.find(x => x[0] > sum), fresh = sum > rec.best;
+    if (!dev.used) { rec.best = Math.max(rec.best, sum); store(); if (sum > 0 && window.Rank) Rank.play('kaikei', sum); }
+    $('cover').innerHTML = `<p>検定の結果</p><div id="rankName">${r[1]}</div><h2>${sum.toLocaleString('ja-JP')}点</h2><p>${n - 1}人分のお会計　財布の小銭${k}枚で ＋${bonus}点</p><p>${fresh && !dev.used ? '最高記録です！' : `最高記録 ${rec.best.toLocaleString('ja-JP')}点`}${up ? `<br>次の称号「${up[1]}」まで あと${(up[0] - sum).toLocaleString('ja-JP')}点` : ''}</p>`
+      + (miss.length ? `<div id="missed"><p><b>もっとよい払い方があったお会計</b></p>${miss.slice(-3).map(m => `<div>${yen(m.price)}：${words(m.tray)}（おつり${m.c}枚）<br>→ ${words(m.ans.use)}（${m.ans.few ? `おつり${m.ans.few}枚` : 'ぴったり'}）</div>`).join('')}</div>` : '')
+      + '<button type="button" class="main" id="goTest">もう一度</button><button type="button" class="sub" id="goHome">はじめの画面へ</button>';
+    $('cover').hidden = false; $('goTest').onclick = () => begin('test'); $('goHome').onclick = title; [523, 659, 784, 1047].forEach((f, i) => beep(f, .16, i * .1)); tag();
+  }
+  function title() {
+    phase = 'title'; clearTimeout(timer); $('result').hidden = true; store();
+    $('cover').innerHTML = `<h1 style="font-size:40px">お会計名人</h1><p>小銭をためない、かしこい払い方をめざそう</p><p>${rec.best ? `最高記録 <b>${rec.best.toLocaleString('ja-JP')}点</b>（${rankOf(rec.best)[1]}）<br>` : ''}${rec.pays ? `これまでのお会計 ${rec.pays.toLocaleString('ja-JP')}回　最高 ${rec.top}連続` : ''}</p>
+      <button type="button" class="main" id="goTest">検定<small>時間内に高得点をめざす</small></button><button type="button" class="sub" id="goFree">練習${rec.prac ? 'の続き' : ''}<small>時間制限なし・終わりなし</small></button><button type="button" class="sub" id="goHelp">遊び方と設定</button>${TRIAL ? '<button type="button" class="sub" id="goDev">開発者ツール</button>' : ''}`;
+    $('cover').hidden = false; $('goTest').onclick = () => begin('test'); $('goFree').onclick = () => begin('free'); $('goHelp').onclick = help; if (TRIAL) $('goDev').onclick = devShow;
+  }
+
+  // ---- 画面 ----
+  const one = i => `<span class="${i < 3 ? 'note' : 'coin'} y${YEN[i]}">${YEN[i]}</span>`, art = w => w.map((k, i) => one(i).repeat(k)).join(''), words = w => w.map((k, i) => k ? `${yen(YEN[i])}×${k}` : '').filter(Boolean).join('・');
+  const slots = YEN.map((y, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'w'; b.innerHTML = one(i) + '<span></span>'; press(b, () => put(i)); $(i < 3 ? 'notes' : 'coins').append(b); return b; });
+  function show() {
+    const paid = value(tray), rest = phase === 'result' ? purse : purse.map((k, i) => k - tray[i]);
+    $('shop').textContent = now.shop + (topup ? '　（銀行で1万円おろしました）' : ''); $('items').innerHTML = now.items.map(i => `<li><span>${i[0]}</span><span>${yen(i[1])}</span></li>`).join(''); $('price').textContent = yen(now.price);
+    slots.forEach((b, i) => { b.disabled = !rest[i] || phase !== 'play'; b.lastChild.textContent = '×' + rest[i]; b.setAttribute('aria-label', `${yen(YEN[i])}を出す（残り${rest[i]}枚）`); });
+    const P = $('pieces'); P.textContent = '';
+    tray.forEach((k, i) => { for (let j = 0; j < k; j++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'p'; b.innerHTML = one(i); b.setAttribute('aria-label', yen(YEN[i]) + 'を財布にもどす'); press(b, () => take(i)); P.append(b); } });
+    if (!paid) P.textContent = '下の財布からお金を出してください';
+    $('paid').textContent = paid ? yen(paid) + (mode === 'free' ? (paid < now.price ? `（あと${yen(now.price - paid)}）` : `（おつり${yen(paid - now.price)}）`) : '') : '';
+    $('purseInfo').textContent = dev.show && phase === 'play' ? '答え：' + words(ans.use) : `小銭 ${coinsOf(rest)}枚`;
+    $('payBtn').disabled = phase !== 'play' || paid < now.price; $('clearBtn').disabled = phase !== 'play' || !paid;
+    $('cnt').textContent = n; $('score').textContent = score.toLocaleString('ja-JP'); $('streak').textContent = streak; $('scoreBox').hidden = $('leftBox').hidden = $('timeBar').hidden = mode !== 'test'; $('streakBox').hidden = mode === 'test' && streak < 2;
+    clock(); tag();
+  }
+  function clock() { $('left').textContent = Math.ceil(left); $('bar').style.transform = `scaleX(${left / LIMIT})`; }
+  const help = () => { $('sound').checked = set.sound; $('help').showModal(); $('helpClose').focus(); };
+  $('payBtn').onclick = pay; $('clearBtn').onclick = () => { if (phase === 'play') { tray.fill(0); show(); } };
+  $('helpBtn').onclick = help; $('sound').onchange = e => { set.sound = e.target.checked; store(); };
+  $('quitBtn').onclick = () => { if (phase !== 'end') title(); };
+
+  // 時間を進める（説明やメニューを開いている間と、結果を見せている間は止まる）
+  let last = performance.now(), hidden = false, wait = 0;
+  document.addEventListener('visibilitychange', () => { hidden = document.hidden; });
+  setInterval(() => {
+    const t = performance.now(), dt = Math.min(.5, (t - last) / 1000); last = t;
+    if (phase !== 'play' || dev.open || $('help').open || hidden) return;
+    if (dev.auto && (wait += dt) > .5) { wait = 0; tray = ans.use.slice(); show(); pay(); return; }
+    if (mode === 'test' && !dev.time) { left -= dt; if (left <= 0) { left = 0; clock(); finish(); } else clock(); }
+  }, 100);
+
+  for (const [id, k] of [['devTime', 'time'], ['devAuto', 'auto'], ['devShow', 'show']]) $(id).onchange = e => { dev[k] = e.target.checked; dev.used = true; tag(); if (phase === 'play') show(); };
+  $('devSkip').onclick = () => { dev.used = true; if (!mode || phase === 'title' || phase === 'end') begin('test'); n = Math.max(0, Math.floor(Number($('devNo').value) || 20) - 1); next(); $('dev').close(); };
+  $('devEnd').onclick = () => { dev.used = true; if (phase === 'title' || phase === 'end') begin('test'); mode = 'test'; score = Math.max(0, Math.floor(Number($('devNo').value) || 0)); $('dev').close(); finish(); };
+  $('devMany').onclick = () => { dev.used = true; if (phase !== 'play') begin('free'); purse = [1, 1, 6, 2, 9, 3, 9, 4, 12]; n--; next(); $('dev').close(); };
+  title(); tag();
+  if (location.search.includes('test')) window.__pay = { best, change, value, pieces, shopping, YEN, START, begin, put, take, pay, next, dev, get rec() { return rec; }, get s() { return { mode, phase, purse, tray, now, ans, n, score, streak, left }; }, set left(v) { left = v; } };
+}
+</script>
+<!-- ランキングの共通の部品 -->
+<script src="../rank.js"></script>
+</body>
+</html>

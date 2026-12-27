@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ボールソート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#12343b;--deep:#0c262c;--ink:#f3f7f2;--soft:#b3cbc8;--accent:#ffd23c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;transition:background .8s}
+[hidden]{display:none!important}
+button{font-family:inherit;color:inherit;cursor:pointer;touch-action:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header,#stage,#msg,.tools{width:100%;max-width:720px}
+.back{display:block;font-size:15px;font-weight:800;color:var(--soft);text-decoration:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:16px;line-height:1.3;font-weight:800;color:var(--soft)}
+#no{font-size:clamp(28px,8vw,38px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+#kind{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:99px;background:var(--accent);color:#1d2630;font-size:14px;font-weight:800;vertical-align:middle;line-height:1.5}
+.side{display:flex;align-items:center;gap:12px;flex:none;font-size:14px;color:var(--soft)}
+.side b{font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+#helpBtn{width:46px;height:46px;border:0;border-radius:50%;background:rgba(255,255,255,.14);font-size:20px;font-weight:800}
+#stage{position:relative;flex:1;min-height:200px}
+.tube{position:absolute;padding:0;border:3px solid rgba(255,255,255,.55);border-top:0;background:rgba(255,255,255,.09);transition:border-color .2s,background .2s}
+.tube::before{content:"";position:absolute;left:-8px;right:-8px;top:-4px;height:6px;border-radius:6px;background:rgba(255,255,255,.7)}
+.tube.sel{border-color:var(--accent);background:rgba(255,255,255,.18)}
+.tube.done{border-color:var(--accent)}.tube.done::before{background:var(--accent);height:10px;top:-8px}
+.tube.hint{animation:hint .7s ease-in-out infinite alternate}
+@keyframes hint{to{background:rgba(255,210,60,.5);border-color:var(--accent)}}
+.ball{position:absolute;left:0;top:0;border-radius:50%;pointer-events:none;display:grid;place-items:center;font-weight:800;line-height:1;color:rgba(0,0,0,.5);background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.75),rgba(255,255,255,0) 32%),radial-gradient(circle at 45% 40%,rgba(0,0,0,0) 55%,rgba(0,0,0,.28)),var(--c);transition:transform .13s ease-out}
+.ball.lt{color:rgba(255,255,255,.75)}
+.nosym .ball{font-size:0!important}
+.bit{position:absolute;left:0;top:0;width:10px;height:10px;border-radius:3px;pointer-events:none}
+#msg{min-height:1.5em;text-align:center;font-weight:800;font-size:15px}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tools button{min-height:62px;padding:6px 2px;border:0;border-radius:16px;background:rgba(255,255,255,.14);font-weight:800;font-size:15px;line-height:1.3}
+.tools small{display:block;font-size:13px;color:var(--soft);font-weight:500}
+.tools button:active{background:rgba(255,255,255,.26)}
+.tools button:disabled{opacity:.4;cursor:default}
+#clear{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:color-mix(in srgb,var(--deep) 78%,transparent);border-radius:22px}
+#clear h2{margin:0;font-size:40px;line-height:1.2}#clear p{margin:0}
+.main{min-height:54px;padding:8px 34px;border:0;border-radius:99px;background:var(--accent);color:#1d2630;font-weight:800;font-size:19px}
+dialog{width:min(92vw,380px);max-height:90dvh;overflow:auto;touch-action:pan-y;border:0;border-radius:22px;padding:22px;background:var(--deep);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 8px;font-size:21px;line-height:1.3}dialog p,dialog li{font-size:15px}dialog ul{margin:0 0 10px;padding-left:1.3em}
+dialog p{margin:8px 0;color:var(--soft)}
+dialog label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:800;cursor:pointer}
+dialog label input{width:22px;height:22px;accent-color:var(--accent)}
+dialog .main{width:100%;margin-top:12px}
+dialog input[type=text],dialog input[type=number]{width:100%;min-height:48px;padding:8px 14px;border:2px solid var(--soft);border-radius:14px;background:var(--bg);color:inherit;font:inherit;-webkit-user-select:text;user-select:text}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.row button,.wide{min-height:46px;border:0;border-radius:14px;background:rgba(255,255,255,.14);font-weight:800;font-size:15px}.wide{width:100%;margin-top:8px}
+#devTag{font-size:13px;color:var(--accent);font-weight:800}
+@media (prefers-reduced-motion:reduce){.tube.hint{animation:none;background:rgba(255,210,60,.5)}}
+/* ---- 見た目（1 今の形は、上の書き方のまま） ---- */
+/* 明るい見た目で共通 */
+.l2,.l4,.l6{color-scheme:light}
+:is(.l2,.l4,.l6) :is(.tools button,#helpBtn,.row button,.wide){background:rgba(255,255,255,.75)}
+/* 2 木のおもちゃ */
+.l2{--bg:#e9cfa3;--deep:#f6e6c8;--ink:#4a2c12;--soft:#7a5532;--accent:#e2782a;background:repeating-linear-gradient(90deg,#e9cfa3 0 46px,#e3c593 46px 48px,#ecd4ab 48px 110px,#dfc08d 110px 112px)}
+.l2>.tube{border-color:#8f5a2b;background:rgba(110,62,22,.22)}.l2>.tube::before{background:#8f5a2b}
+.l2>.ball{background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.35),rgba(255,255,255,0) 40%),repeating-radial-gradient(ellipse at 20% 120%,rgba(70,30,0,.13) 0 2px,transparent 2px 8px),var(--c);box-shadow:inset 0 -3px 5px rgba(60,25,0,.35)}
+/* 3 ネオン */
+.l3{--bg:#07070f;--deep:#12122a;--ink:#f2f4ff;--soft:#a4a8d0;--accent:#ff4fd8}
+.l3>.tube{border-color:#4654c8;background:rgba(70,84,200,.1);box-shadow:0 0 12px rgba(90,110,255,.35)}.l3>.tube::before{background:#6a7aff}
+.l3>.tube:is(.sel,.done){border-color:var(--accent);box-shadow:0 0 18px var(--accent)}
+.l3>.ball{--v:color-mix(in srgb,var(--c) 80%,#fff);color:var(--v);background:radial-gradient(circle,#0b0b18 52%,transparent 56%),var(--v);box-shadow:0 0 9px var(--c)}
+/* 4 あめ玉 */
+.l4{--bg:#ffe3ec;--deep:#fff6f9;--ink:#6b2a48;--soft:#94536f;--accent:#ff9ec0}
+.l4>.tube{border-color:#fff;background:rgba(255,255,255,.55);box-shadow:0 4px 10px rgba(190,80,120,.22)}.l4>.tube::before{background:#ff9ec0}.l4>.tube.sel{border-color:#e0457f}.l4>.tube.done{border-color:#ff9ec0}
+.l4>.ball{background:radial-gradient(circle at 32% 26%,#fff 0 9%,transparent 11%),repeating-conic-gradient(from 20deg,rgba(255,255,255,.42) 0 30deg,transparent 30deg 60deg),var(--c);box-shadow:inset 0 -4px 7px rgba(90,20,50,.25)}
+.l4>.ball,.l4>.ball.lt{color:rgba(40,10,30,.62)}
+/* 5 色水 */
+.l5{--bg:#1b2b4b;--deep:#12203a;--ink:#f0f6ff;--soft:#afc2e0;--accent:#7fe3ff}
+.l5>.tube{border-radius:4px 4px 12px 12px!important}
+.l5>.ball{border-radius:0;background:linear-gradient(90deg,rgba(255,255,255,.35) 0 12%,transparent 26% 80%,rgba(0,0,0,.18)),var(--c);box-shadow:-2px 0 var(--c),2px 0 var(--c)}
+/* 6 にこにこ */
+.l6{--bg:#cdeffb;--deep:#f2fcff;--ink:#17455a;--soft:#3d6e84;--accent:#ffd23c}
+.l6>.tube{border-color:#fff;background:rgba(255,255,255,.5)}.l6>.tube::before{background:#fff}.l6>.tube:is(.sel,.done){border-color:#ffb400}.l6>.tube.done::before{background:#ffb400}
+.l6>.ball{box-shadow:inset 0 -4px 6px rgba(0,0,0,.16);background:var(--c)}.l6>.ball{font-size:0!important}
+.l6>.ball::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 42%,#222 0 8%,transparent 9.5%),radial-gradient(circle at 68% 42%,#222 0 8%,transparent 9.5%),radial-gradient(circle at 20% 60%,rgba(255,110,140,.6) 0 8%,transparent 10%),radial-gradient(circle at 80% 60%,rgba(255,110,140,.6) 0 8%,transparent 10%)}
+.l6>.ball::after{content:"";position:absolute;left:36%;top:46%;width:28%;height:22%;border-bottom:2.5px solid #222;border-radius:50%}
+#stage.l2{background:none}
+#lookBtn{min-height:46px;padding:0 14px;border:0;border-radius:99px;background:rgba(255,255,255,.14);color:var(--ink);font-size:14px;font-weight:800;white-space:nowrap}
+:is(.l2,.l4,.l6) #lookBtn{background:rgba(255,255,255,.75)}
+#lookList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+#lookList button{position:relative;min-height:92px;padding:52px 6px 8px;border:3px solid transparent;border-radius:16px;background-color:var(--bg);color:var(--ink);font-weight:800;font-size:15px;line-height:1.3}
+#lookList .l1{--bg:#12343b;--ink:#f3f7f2}
+#lookList button[aria-pressed=true]{outline:4px solid var(--accent);outline-offset:2px}
+#lookList .ball{width:34px;height:34px;top:12px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" hidden>← メニュー</a>
+  <div class="top">
+    <div><h1>ボールソート <span id="devTag" hidden>開発者ツール中・記録は残りません</span></h1><div><span id="no"></span><span id="kind" hidden></span></div></div>
+    <div class="side"><span><b id="moves">0</b> 手</span><button type="button" id="lookBtn">見た目</button><button type="button" id="helpBtn" aria-label="遊び方と設定">？</button></div>
+  </div>
+</header>
+<main id="stage">
+  <div id="clear" hidden><h2>クリア！</h2><p id="clearText"></p><button type="button" class="main" id="nextBtn">次の面へ</button></div>
+</main>
+<div id="msg" role="status"></div>
+<div class="tools">
+  <button type="button" id="undoBtn">もどす<small>何回でも</small></button>
+  <button type="button" id="againBtn">やり直す<small>最初から</small></button>
+  <button type="button" id="hintBtn">ヒント<small id="hintLeft"></small></button>
+  <button type="button" id="addBtn">筒を足す<small id="addLeft"></small></button>
+</div>
+
+<dialog id="help">
+  <h2>遊び方</h2>
+  <ul>
+    <li>筒を押してボールを選び、移したい筒を押します。</li>
+    <li>ボールは、空の筒か、いちばん上が同じ色の筒に移せます。</li>
+    <li>同じ色が続いているボールは、まとめて動きます。</li>
+    <li>1本の筒を1つの色でいっぱいにして、全部の色をそろえるとクリアです。</li>
+  </ul>
+  <p>面は終わりなく続きます。どの面も必ずクリアできます。</p>
+  <label><input type="checkbox" id="sound">音を出す</label>
+  <label><input type="checkbox" id="sym">ボールに記号をつける</label>
+  <button type="button" class="main" id="helpClose">とじる</button>
+</dialog>
+
+<dialog id="look">
+  <h2>見た目を選ぶ</h2>
+  <div id="lookList"></div>
+  <button type="button" class="main" id="lookClose">とじる</button>
+</dialog>
+
+<dialog id="dev">
+  <form id="devLock"><h2>ひみつのメニュー</h2><input type="text" id="devWord" autocomplete="off" autocapitalize="off" aria-label="合言葉"><p id="devMsg" role="status"></p><button class="main">開く</button></form>
+  <div id="devMenu" hidden>
+    <h2>開発者ツール</h2>
+    <p>使うと、ページを開き直すまで記録は残りません。</p>
+    <div class="row" id="devWarp"></div>
+    <input type="number" id="devNo" min="1" inputmode="numeric" placeholder="好きな面の番号" aria-label="面の番号"><button type="button" class="wide" id="devGo">この面へ行く</button>
+    <label><input type="checkbox" id="devAuto">自動で遊ぶ</label>
+    <label><input type="checkbox" id="devFree">ヒントと筒を使い放題</label>
+    <button type="button" class="wide" id="devBack">使う前の記録にもどす</button>
+    <button type="button" class="main" id="devClose">とじる</button>
+  </div>
+</dialog>
+
+<script>
+{
+  const $ = id => document.getElementById(id), stage = $('stage');
+  // ---- ボールの色（色, 記号, 記号を白くするか） ----
+  const COLORS = [['#e8413c', '●', 1], ['#2f6fed', '▲', 1], ['#ffd21f', '■'], ['#2fa84f', '◆', 1], ['#ff8a1f', '★'], ['#8e4be0', '＋', 1], ['#5fd0f5', '▼'], ['#ff8fc0', '◐'], ['#8a5230', '×', 1], ['#f4f4f4', '◎'], ['#b5e61d', '＝'], ['#3a4256', '◇', 1]];
+  const NAMES = ['赤', '青', '黄色', '緑', 'オレンジ', '紫', '水色', 'ピンク', '茶色', '白', '黄緑', '紺'];
+  const BACK = [['#12343b', '#0c262c'], ['#2b2a55', '#1d1c3d'], ['#4a2438', '#331827'], ['#1f3d2a', '#142a1c'], ['#4a3320', '#332315'], ['#273449', '#1a2433']];   // 10面ごとに背景が変わる
+  const HINTS = 3;
+
+  // ---- 面を作る（面の番号から決まる乱数で作るので、同じ番号はいつも同じ面） ----
+  function rng(text) {
+    let h = 2166136261;
+    for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  // 面の決まり：色の数は少しずつ増えて、180面で12色になり、そこからは同じくらいの難しさが続く
+  function plan(n) {
+    if (n === 1) return { colors: 2, cap: 4, empty: 1, kind: '' };
+    const max = [3, 7, 14, 24, 39, 59, 89, 129, 179].findIndex(v => n <= v), top = max < 0 ? 12 : max + 3, r = rng('plan' + n), e = n % 10;
+    const hard = n >= 20 && e === 0, long = n >= 48 && e === 8;
+    const colors = hard || n < 40 ? top : top - Math.floor(r() * 4);
+    return { colors: long ? Math.min(colors, 10) : colors, cap: long ? 5 : 4, empty: 2, kind: hard ? '難しい面' : long ? '長い筒の面' : '' };
+  }
+  function build(n) {
+    const p = plan(n);
+    for (let k = 0; ; k++) {
+      if (k && k % 20 === 0 && p.colors > 3) p.colors--;             // なかなか作れないときは、色を1つへらす
+      const r = rng(n + ':' + k), all = [];
+      for (let c = 0; c < p.colors; c++) for (let i = 0; i < p.cap; i++) all.push(c);
+      for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+      const t = [];
+      for (let i = 0; i < p.colors; i++) t.push(all.slice(i * p.cap, (i + 1) * p.cap));
+      if (t.some(a => a.every(c => c === a[0]))) continue;            // 最初からそろっている筒があれば作り直す
+      for (let i = 0; i < p.empty; i++) t.push([]);
+      if (solve(t, p.cap, 4000)) return { ...p, tubes: t };           // 本当に解けた面だけを使う
+    }
+  }
+
+  // ---- 解き方をさがす（面づくりとヒントに使う）。解けた＝手の一覧、解けない＝null、とちゅうであきらめた＝undefined ----
+  const run = s => { let k = 1; while (k < s.length && s[s.length - 1 - k] === s[s.length - 1]) k++; return s.length ? k : 0; };
+  function options(st, cap) {
+    const out = [];
+    for (let a = 0; a < st.length; a++) {
+      const s = st[a]; if (!s.length) continue;
+      const k = run(s), one = k === s.length; if (one && k === cap) continue;
+      let empty = false;
+      for (let b = 0; b < st.length; b++) {
+        if (a === b) continue; const d = st[b];
+        if (!d.length) { if (one || empty) continue; empty = true; out.push([a, b, 1]); }
+        else if (d.length < cap && d[d.length - 1] === s[s.length - 1]) out.push([a, b, cap - d.length >= k ? (one ? 5 : 3) : 0]);
+      }
+    }
+    return out.sort((x, y) => y[2] - x[2]);
+  }
+  function pour(st, a, b, cap) {
+    const k = Math.min(run(st[a]), cap - st[b].length), o = st.slice();
+    o[b] = st[b].concat(st[a].slice(st[a].length - k)); o[a] = st[a].slice(0, st[a].length - k); return o;
+  }
+  const solved = (st, cap) => st.every(s => !s.length || (s.length === cap && run(s) === cap));
+  function solve(first, cap, limit) {
+    const key = st => st.map(s => s.join('.')).sort().join('|'), seen = new Set([key(first)]), stack = [{ st: first, mv: options(first, cap), i: 0 }];
+    if (solved(first, cap)) return [];
+    while (stack.length) {
+      const f = stack[stack.length - 1];
+      if (f.i >= f.mv.length) { stack.pop(); continue; }
+      const [a, b] = f.mv[f.i++], st = pour(f.st, a, b, cap), k = key(st);
+      if (seen.has(k)) continue;
+      if (solved(st, cap)) return stack.map(g => g.mv[g.i - 1].slice(0, 2));
+      if (seen.size >= limit) return undefined;
+      seen.add(k); stack.push({ st, mv: options(st, cap), i: 0 });
+    }
+    return null;
+  }
+
+  // ---- 今の状態 ----
+  const dev = { get open() { return $('dev').open; }, used: false, auto: false, free: false };
+  let no = 1, lv = null, tubes = [], els = [], log = [], sel = -1, over = false, hints = 0, way = [], geo = null, set = { sound: true, sym: true, look: 1 }, wait = 0, epoch = 0;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const colorsOf = () => tubes.map(t => t.map(b => b.c)), full = t => t.length === lv.cap && t.every(b => b.c === t[0].c), added = () => log.filter(m => m[0] < 0).length;
+
+  // ---- 記録（動かした手の一覧を残しておき、開いたときに同じ手をたどる） ----
+  function store() {
+    if (dev.used) return;
+    try { localStorage.setItem('tama-save', JSON.stringify({ no, log, hints, over, set })); localStorage.setItem('tama-stage', String(over ? no : no - 1)); } catch (e) {}
+  }
+  function restore() {
+    let s = null; try { s = JSON.parse(localStorage.getItem('tama-save')); } catch (e) {}
+    if (!s || !(s.no >= 1)) { open(1); return; }
+    Object.assign(set, s.set);
+    if (s.over) { open(s.no + 1); return; }
+    open(s.no); hints = s.hints || 0;
+    for (const [a, b] of s.log || []) {
+      if (a < 0) addTube(); else if (tubes[a] && tubes[b] && canMove(a, b)) shift(a, b); else break;
+    }
+    layout(); show();
+  }
+
+  // ---- 面を始める ----
+  function open(n, again) {
+    epoch++; no = n; if (!again) { lv = build(n); hints = 0; }
+    log = []; sel = -1; over = false; way = []; $('clear').hidden = true;
+    for (const e of stage.querySelectorAll('.ball,.tube,.bit')) e.remove();
+    els = []; tubes = lv.tubes.map(t => t.map(c => {
+      const el = document.createElement('div'); el.className = 'ball' + (COLORS[c][2] ? ' lt' : ''); el.style.setProperty('--c', COLORS[c][0]); stage.append(el);
+      return { c, el };
+    }));
+    tubes.forEach(makeTube);
+    const [bg, deep] = BACK[Math.floor((n - 1) / 10) % BACK.length];
+    document.documentElement.style.setProperty('--bg', bg); document.documentElement.style.setProperty('--deep', deep);
+    say(n === 1 ? '筒を押してボールを選び、移したい筒を押します' : '');
+    layout(); show(); store();
+  }
+  function makeTube() {
+    const b = document.createElement('button'), i = els.length; b.type = 'button'; b.className = 'tube';
+    b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); tap(i); });
+    b.addEventListener('click', e => { if (e.detail === 0) tap(i); });   // キーボードで押したとき
+    stage.prepend(b); els.push(b);
+  }
+
+  // ---- ならべる ----
+  function layout() {
+    const W = stage.clientWidth, H = stage.clientHeight, T = tubes.length, cap = lv.cap; if (!W || !H) return;
+    let best = null;
+    for (let rows = 1; rows <= 4; rows++) {
+      const per = Math.ceil(T / rows), d = Math.min(62, W / (per * 1.42), H / (rows * (cap + 1.8)));
+      if (!best || d > best.d + .5) best = { rows, per, d };
+    }
+    const { rows, per } = best, d = Math.floor(best.d), sx = Math.min(W / per, d * 1.75), sy = Math.min(H / rows, d * (cap + 2.3));
+    geo = { d, at: i => { const r = Math.floor(i / per), n = Math.min(per, T - r * per); return { x: W / 2 + (i % per - (n - 1) / 2) * sx, y: H / 2 + (r - (rows - 1) / 2) * sy + d * .55 + cap * d / 2 }; } };   // y＝筒の底
+    els.forEach((e, i) => {
+      const p = geo.at(i), w = d + 10;
+      e.style.cssText = `left:${p.x - w / 2}px;top:${p.y - cap * d - 6}px;width:${w}px;height:${cap * d + 12}px;border-radius:4px 4px ${w / 2}px ${w / 2}px`;
+    });
+    for (const t of tubes) for (const b of t) { b.el.style.width = b.el.style.height = d + 'px'; b.el.style.fontSize = d * .42 + 'px'; }
+    place();
+  }
+  const spot = (i, k) => { const p = geo.at(i); return [p.x - geo.d / 2, p.y - (k + 1) * geo.d + 1]; };
+  const rim = i => { const p = geo.at(i); return [p.x - geo.d / 2, p.y - (lv.cap + 1) * geo.d - 12]; };
+  const css = ([x, y]) => `translate(${x}px,${y}px)`;
+  function place() {
+    if (!geo) return;
+    tubes.forEach((t, i) => t.forEach((b, k) => { b.el.style.transform = css(i === sel && k === t.length - 1 ? rim(i) : spot(i, k)); }));
+  }
+  function show() {
+    tubes.forEach((t, i) => {
+      const done = t.length && full(t);
+      els[i].classList.toggle('sel', i === sel); els[i].classList.toggle('done', !!done);
+      els[i].setAttribute('aria-label', `筒${i + 1}：` + (t.length ? t.slice().reverse().map(b => NAMES[b.c]).join('、') : '空') + (done ? '（完成）' : ''));
+      els[i].setAttribute('aria-pressed', i === sel);
+      for (const b of t) b.el.textContent = COLORS[b.c][1];
+    });
+    $('no').textContent = no.toLocaleString('ja-JP') + '面'; $('kind').hidden = !lv.kind; $('kind').textContent = lv.kind;
+    $('moves').textContent = log.filter(m => m[0] >= 0).length;
+    $('undoBtn').disabled = $('againBtn').disabled = over || !log.length;
+    $('hintBtn').disabled = over || (!dev.free && hints >= HINTS); $('hintLeft').textContent = dev.free ? '使い放題' : `あと${HINTS - hints}回`;
+    $('addBtn').disabled = over || (dev.free ? tubes.length >= 20 : added() >= 1); $('addLeft').textContent = dev.free ? '使い放題' : `あと${Math.max(0, 1 - added())}本`;
+    document.body.classList.toggle('nosym', !set.sym); $('devTag').hidden = !dev.used;
+  }
+  // ---- 見た目 ----
+  const LOOKS = ['ガラス', '木', 'ネオン', 'あめ玉', '色水', 'にこにこ'];
+  const lookBtns = LOOKS.map((t, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'l' + (i + 1); b.textContent = t;
+    [0, 2, 1].forEach((c, k) => { const e = document.createElement('div'); e.className = 'ball' + (COLORS[c][2] ? ' lt' : ''); e.style.cssText = `--c:${COLORS[c][0]};left:calc(50% + ${k * 38 - 55}px)`; e.textContent = COLORS[c][1]; b.append(e); });
+    b.onclick = () => { set.look = i + 1; dress(); store(); }; $('lookList').append(b); return b;
+  });
+  function dress() {
+    for (let i = 1; i <= LOOKS.length; i++) for (const e of [document.body, stage]) e.classList.toggle('l' + i, i === set.look);
+    lookBtns.forEach((b, i) => b.setAttribute('aria-pressed', i + 1 === set.look));
+  }
+  const say = t => { $('msg').textContent = t; };
+  const unhint = () => els.forEach(e => e.classList.remove('hint'));
+
+  // ---- 動かす ----
+  const canMove = (a, b) => { const s = tubes[a], d = tubes[b]; return a !== b && s.length > 0 && d.length < lv.cap && (!d.length || d[d.length - 1].c === s[s.length - 1].c); };
+  function shift(a, b) {                                                // 中身だけを動かす
+    const s = tubes[a], d = tubes[b];
+    let k = 1; while (k < s.length && s[s.length - 1 - k].c === s[s.length - 1].c) k++;
+    k = Math.min(k, lv.cap - d.length); const got = [];
+    for (let i = 0; i < k; i++) { const x = s.pop(); d.push(x); got.push(x); }
+    log.push([a, b, k]); return got;
+  }
+  function fly(balls, a, b, from) {
+    if (calm || !geo) return;
+    balls.forEach((x, i) => {
+      const k = tubes[b].indexOf(x);
+      x.el.style.zIndex = 2;
+      x.el.animate([{ transform: css(from[i]) }, { transform: css(rim(a)), offset: .25 }, { transform: css(rim(b)), offset: .65 }, { transform: css(spot(b, k)), easing: 'ease-in' }], { duration: 300, delay: i * 55, fill: 'backwards' }).onfinish = () => { x.el.style.zIndex = ''; };
+    });
+  }
+  function move(a, b) {
+    const s = tubes[a], from = s.map((x, i) => i === s.length - 1 && sel === a ? rim(a) : spot(a, i)).reverse();
+    const got = shift(a, b); sel = -1; unhint(); say(''); place(); fly(got, a, b, from); show(); beep(330 + got[0].c * 25, .07);
+    const now = epoch;
+    if (full(tubes[b])) setTimeout(() => { if (now !== epoch) return; beep(660, .1); beep(880, .14, .09); burst(b); }, calm ? 0 : 420);
+    if (solved(colorsOf(), lv.cap)) finish();
+    else if (!options(colorsOf(), lv.cap).length) say(added() ? '動かせるボールがありません。「もどす」か「やり直す」を使いましょう' : '動かせるボールがありません。「もどす」か「筒を足す」を使いましょう');
+    store();
+  }
+  function tap(i) {
+    if (over || dev.open) return;
+    if (sel < 0) {
+      if (!tubes[i].length || full(tubes[i])) return;
+      sel = i; beep(440, .04);
+    } else if (sel === i) sel = -1;
+    else if (canMove(sel, i)) { move(sel, i); return; }
+    else if (tubes[i].length && !full(tubes[i])) { sel = i; beep(440, .04); }   // 移せない筒を押したら、そちらを選びなおす
+    else { sel = -1; beep(180, .08); }
+    place(); show();
+  }
+  function undo() {
+    if (over || !log.length) return;
+    const [a, b, k] = log.pop(); sel = -1; unhint(); say(''); way = [];
+    if (a < 0) { tubes.pop(); els.pop().remove(); layout(); }
+    else { for (let i = 0; i < k; i++) tubes[a].push(tubes[b].pop()); place(); }
+    beep(260, .05); show(); store();
+  }
+  function addTube() { tubes.push([]); makeTube(); log.push([-1, 0, 0]); }
+
+  // ---- ヒント ----
+  function nextStep() {                                                  // 前に見つけた解き方の続きなら、それを使う
+    const now = JSON.stringify(colorsOf());
+    let i = way.findIndex(w => w.at === now);
+    if (i < 0) {
+      let st = colorsOf(); const ans = solve(st, lv.cap, 40000); way = [];
+      if (!ans) return ans;
+      for (const [a, b] of ans) { way.push({ at: JSON.stringify(st), a, b }); st = pour(st, a, b, lv.cap); }
+      i = 0;
+    }
+    return way[i];
+  }
+  function hint() {
+    if (over || (!dev.free && hints >= HINTS)) return;
+    const w = nextStep(); sel = -1; place(); unhint(); show();
+    if (w === null) { say('ここからはそろえられません。「もどす」で前にもどりましょう'); return; }
+    if (!w) { say('ヒントが見つかりませんでした。少しもどすと見つかるかもしれません'); return; }
+    if (!dev.free) hints++;
+    els[w.a].classList.add('hint'); els[w.b].classList.add('hint');
+    say(`${NAMES[tubes[w.a][tubes[w.a].length - 1].c]}のボールを、光っているもう1本の筒へ`); show(); store();
+  }
+
+  // ---- クリア ----
+  function finish() {
+    over = true; const now = epoch, n = log.filter(m => m[0] >= 0).length;
+    setTimeout(() => {
+      if (now !== epoch) return;
+      $('clearText').textContent = `${no.toLocaleString('ja-JP')}面を${n}手でクリアしました`; $('clear').hidden = false; if (!dev.open) $('nextBtn').focus({ preventScroll: true });
+      [523, 659, 784, 1047].forEach((f, i) => beep(f, .16, i * .1));
+    }, calm ? 200 : 1000);
+    show();
+  }
+  function burst(i) {
+    if (calm) return; const p = geo.at(i), c = COLORS[tubes[i][0] ? tubes[i][0].c : 0][0];
+    for (let k = 0; k < 14; k++) {
+      const e = document.createElement('div'); e.className = 'bit'; e.style.background = k % 3 ? c : '#ffd23c'; stage.append(e);
+      const x = p.x - 5, y = p.y - lv.cap * geo.d, dx = (Math.random() - .5) * geo.d * 3.4, up = geo.d * (.6 + Math.random());
+      e.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: `translate(${x + dx * .6}px,${y - up}px) rotate(200deg)`, offset: .4 }, { transform: `translate(${x + dx}px,${y + geo.d}px) rotate(420deg)`, opacity: 0 }], { duration: 750, easing: 'ease-out' }).onfinish = () => e.remove();
+    }
+  }
+
+  // ---- 音 ----
+  let ac = null;
+  function beep(f, len, late = 0) {
+    if (!set.sound || (dev.auto && dev.used)) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + late; o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.001, t + len + .05); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .06);
+    } catch (e) {}
+  }
+
+  // ---- ボタン ----
+  $('undoBtn').onclick = undo;
+  $('againBtn').onclick = () => { if (!over && log.length) open(no, true); };
+  $('hintBtn').onclick = hint;
+  $('addBtn').onclick = () => { if (over || (!dev.free && added() >= 1)) return; sel = -1; unhint(); way = []; addTube(); say('空の筒を1本足しました'); layout(); show(); store(); };
+  $('nextBtn').onclick = () => open(no + 1);
+  document.addEventListener('keydown', e => { if (!dev.open && !$('help').open && !$('look').open && !e.metaKey && !e.ctrlKey && (e.key === 'z' || e.key === 'Backspace')) undo(); });
+  function closeOutside(d) {                                             // 小窓の外がわを押しても閉じる
+    let out = false; const off = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+    d.addEventListener('pointerdown', e => { out = off(e); }); d.addEventListener('click', e => { if (out && off(e)) d.close(); out = false; });
+  }
+  closeOutside($('help')); closeOutside($('look')); $('lookBtn').onclick = () => { $('look').showModal(); lookBtns[set.look - 1].focus(); }; $('lookClose').onclick = () => $('look').close(); closeOutside($('dev'));
+  $('helpBtn').onclick = () => { $('sound').checked = set.sound; $('sym').checked = set.sym; $('help').showModal(); $('helpClose').focus(); };
+  $('helpClose').onclick = () => $('help').close();
+  for (const k of ['sound', 'sym']) $(k).onchange = e => { set[k] = e.target.checked; show(); store(); };
+  if (location.hostname.endsWith('github.io')) $('back').hidden = false;
+  new ResizeObserver(() => { if (lv) layout(); }).observe(stage);
+
+  // スマホで画面がズームしないようにする
+  for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+
+  // ---- ひみつのメニュー（タイトルを3秒以内に7回押すと出る） ----
+  const WORD = '9eba7ddb411e63b259165d5b62ff43049735c81d48afd15cc2bfa5a86ebb5738';   // 合言葉そのものは書かず、読めない形にしたものとくらべる（全部のゲームで同じ合言葉）
+  let taps = [], unlocked = false;
+  function devShow() { $('devLock').hidden = unlocked; $('devMenu').hidden = !unlocked; if (!dev.open) $('dev').showModal(); (unlocked ? $('devClose') : $('devWord')).focus(); }
+  document.addEventListener('click', e => {
+    if (dev.open || !e.target.closest('h1')) return;
+    const now = Date.now(); taps = taps.filter(t => now - t < 3000).concat(now); if (taps.length >= 7) { taps = []; devShow(); }
+  });
+  $('devLock').addEventListener('submit', async e => {
+    e.preventDefault(); let hash = '';
+    try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sora:' + $('devWord').value.trim().toLowerCase())); hash = Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join(''); } catch (err) {}
+    $('devWord').value = '';
+    if (hash === WORD) { unlocked = true; $('devMsg').textContent = ''; devShow(); } else $('devMsg').textContent = '合言葉がちがいます。';
+  });
+  $('dev').addEventListener('close', () => { $('devMsg').textContent = ''; });
+  $('devClose').onclick = () => $('dev').close();
+  $('devBack').onclick = () => location.reload();
+  const warp = n => { if (!(n >= 1 && n <= 1e12)) return; dev.used = true; open(Math.floor(n)); $('dev').close(); };
+  for (const n of [20, 48, 100, 200, 1000, 10000]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = n.toLocaleString('ja-JP') + '面'; b.onclick = () => warp(n); $('devWarp').append(b); }
+  $('devGo').onclick = () => warp(Number($('devNo').value));
+  for (const [id, k] of [['devAuto', 'auto'], ['devFree', 'free']]) $(id).onchange = e => { dev[k] = e.target.checked; dev.used = true; show(); };
+  setInterval(() => {                                                    // 自動で遊ぶ
+    if (!dev.auto || dev.open) return;
+    if (over) { if (++wait > 4) { wait = 0; open(no + 1); } return; }
+    const w = nextStep(); if (w) move(w.a, w.b); else if (log.length) undo();
+  }, 420);
+
+  restore(); dress();
+
+  // テストのときだけ、中の状態を外から見られるようにする（URL に ?test を付けたとき）
+  if (location.search.includes('test')) window.__tama = { build, solve, pour, solved, options, plan, open, tap, undo, nextStep, dev, get no() { return no; }, get over() { return over; }, get tubes() { return colorsOf(); }, get log() { return log; }, get lv() { return lv; } };
+}
+</script>
+<!-- ランキングの共通の部品 -->
+<script src="../rank.js"></script>
+</body>
+</html>
