@@ -43,23 +43,26 @@ window.Rank = (() => {
   // ---- 今週のランキング（月曜の0時、日本時間で切りかわる） ----
   const START = 2972, weekNo = t => Math.floor(((t === undefined ? Date.now() : t) + 9 * 36e5 - 4 * 864e5) / (7 * 864e5)), day = () => Math.floor((Date.now() + 9 * 36e5) / 864e5);   // START＝始まる週（2026年12月21日の週。26日の土曜に始めた）
   const save = (k, o) => put(k, JSON.stringify(o)), monday = w => new Date((w * 7 + 4) * 864e5);                                                                // monday＝その週の月曜（getUTC〜で読む）
-  function week() { const w = weekNo(), o = obj('rank-week'); return o.w === w && o.v && o.sent ? o : { w, v: {}, sent: {}, seen: [] }; }
-  const pick = n => weekNo() < START ? -1 : weekNo() % n;                                                                                                       // 今週のコース・舞台が何番目か
+  // rank-week＝いちばん新しい週の数、rank-last＝その前の週の数（日曜のうちに始めて、月曜に終わった回のために残しておく）
+  function week(w = weekNo()) { for (const k of ['rank-week', 'rank-last']) { const o = obj(k); if (o.w === w && o.v && o.sent) return o; } return { w, v: {}, sent: {}, seen: [] }; }
+  function keepW(o) { const c = obj('rank-week'); if (c.w > o.w) save('rank-last', o); else { if (c.w < o.w) save('rank-last', c); save('rank-week', o); } }
+  const openW = () => weekNo(Date.now() - 6 * 36e5);                                                                                                            // まだ記録を受けつけている、いちばん古い週（前の週は、月曜の朝6時まで）
+  const pick = (n, w = weekNo()) => w < START ? -1 : w % n;                                                                                                       // 今週のコース・舞台が何番目か
   // だんだん増える数（刈った数・釣った数・進んだ面）は、前に見たときから増えた分を、今週の数に足す
   const SUM = { kari: () => num('zakuzaku-count'), umi: () => Object.values(obj('shinkai-save').got || {}).reduce((s, v) => s + (Number(v) || 0), 0), hana: () => num('hana-stage'), tama: () => num('tama-stage'), nanpu: () => num('nanpure-done'), houseki: () => num('houseki-done'), rope: () => num('rope-done') };
   function grow() {
-    const st = obj('rank-stat'), b = st.base || (st.base = {}), wk = week(); let ch = false; for (const g in SUM) { const v = SUM[g](); if (b[g] === v) continue; if (b[g] !== undefined && v > b[g] && wk.w >= START) { wk.v[g] = (wk.v[g] || 0) + v - b[g]; save('rank-week', wk); } b[g] = v; ch = true; } if (ch) save('rank-stat', st);
+    const st = obj('rank-stat'), b = st.base || (st.base = {}), wk = week(); let ch = false; for (const g in SUM) { const v = SUM[g](); if (b[g] === v) continue; if (b[g] !== undefined && v > b[g] && wk.w >= START) { wk.v[g] = (wk.v[g] || 0) + v - b[g]; keepW(wk); } b[g] = v; ch = true; } if (ch) save('rank-stat', st);
   }
-  // ゲームが1回終わったときに、ゲームから呼ぶ。v＝その回の記録、x＝そのほかのこと
+  // ゲームが1回終わったときに、ゲームから呼ぶ。v＝その回の記録、x＝そのほかのこと（x.at＝始めた時刻。わたすと、始めた時刻の週の記録になる）
   function play(g, v, x = {}) {
     try {
       const st = obj('rank-stat'), q = st[g] || (st[g] = {}), up = (k, ok) => { q[k] = ok ? (q[k] || 0) + 1 : 0; q[k + 'm'] = Math.max(q[k + 'm'] || 0, q[k]); };
       q.n = (q.n || 0) + 1; if (q.day !== day()) { q.day = day(); q.d = 0; } q.d++; q.dm = Math.max(q.dm || 0, q.d);
       if (g === 'sora' && v === 100) q.just = 1; if (g === 'iro') { q.sum = (q.sum || 0) + v; up('r', v >= 50); if (v === 0) q.zero = 1; } if (g === 'koro' && v < -1) q.small = 1; if (g === 'kart' && v >= 300) q.slow = 1; if (g === 'mure' && !x.win && x.sec < 60) q.fast = 1;
       if (g === 'doko' && !x.free) { up('h', !x.hint); up('m', !x.miss); if (x.left >= .5) q.half = 1; } save('rank-stat', st);
-      const wk = week(), o = wk.v[g]; if (wk.w >= START) {
-        if (g === 'doko') { if (!wk.seen.includes(x.n)) { wk.seen.push(x.n); wk.v.doko = wk.seen.length; } } else if (g === 'kart') { if (x.time && x.n === pick(12)) { v = Math.round(v * 100) / 100; if (o === undefined || v < o) wk.v.kart = v; } } else if (g === 'mure') { if (x.n === pick(10) && v > (o || 0)) wk.v.mure = v; } else if (g === 'koro') { v = Math.round(v * 1000) / 1000; if (o === undefined || v > o) wk.v.koro = v; } else if (v > (o || 0)) wk.v[g] = v;
-        save('rank-week', wk);
+      const wk = week(x.at ? Math.min(weekNo(), Math.max(weekNo(x.at), openW())) : weekNo()), o = wk.v[g]; if (wk.w >= START) {
+        if (g === 'doko') { if (!wk.seen.includes(x.n)) { wk.seen.push(x.n); wk.v.doko = wk.seen.length; } } else if (g === 'kart') { if (x.time && x.n === pick(12, wk.w)) { v = Math.round(v * 100) / 100; if (o === undefined || v < o) wk.v.kart = v; } } else if (g === 'mure') { if (x.n === pick(10, wk.w) && v > (o || 0)) wk.v.mure = v; } else if (g === 'koro') { v = Math.round(v * 1000) / 1000; if (o === undefined || v > o) wk.v.koro = v; } else if (v > (o || 0)) wk.v[g] = v;
+        keepW(wk);
       } dirty.add('play'); later(1200);
     } catch (e) {}
   }
@@ -69,20 +72,22 @@ window.Rank = (() => {
   let tl = null; const titles = () => window.Titles ? Promise.resolve(window.Titles) : tl || (tl = new Promise((ok, ng) => { const e = document.createElement('script'); e.src = BASE + 'titles.js'; e.onload = () => ok(window.Titles); e.onerror = () => { tl = null; e.remove(); ng(new Error('titles')); }; document.head.append(e); }));
 
   // 空の階段で着ているスキンの番号（0＝いつもの子）。順位表の名前の横に絵を出す
-  const skin = () => { const n = num('sora-kaidan-skin-on'); return Number.isInteger(n) && n > 0 && n < 100 && obj('sora-kaidan-skins')[n] ? n : 0; };
+  const skin = () => { const n = num('sora-kaidan-skin-on'); return Number.isInteger(n) && n > 0 && n < 200 && obj('sora-kaidan-skins')[n] ? n : 0; };
 
   // ---- 記録・今週の記録・えらんだ称号・スキンを、まとめて送る ----
   async function pack(all) {
     const c = await load(), now = read(), o = { r: all ? now : await changed(now), w: weekNo(), k: {}, t: {} }; grow(); const wk = week();
     if (wk.w >= START) for (const g in wk.v) if (all || wk.v[g] !== wk.sent[g]) o.k[g] = wk.v[g];
+    const pw = week(wk.w - 1), pk = {}; if (openW() < wk.w && pw.w >= START) { for (const g in pw.v) if (all || pw.v[g] !== pw.sent[g]) pk[g] = pw.v[g]; if (size0(pk)) o.p = { w: pw.w, k: pk }; }   // 前の週の、まだ送っていない分
     try { const T = await titles(), list = T.all().list, sent = obj('rank-tsent'); for (const g of (c.weeks || []).map(q => q.id)) { const t = T.shown(g, list); if (t && (all || sent[g] !== t.id)) o.t[g] = t.id; } } catch (e) {}
     if (skin() !== num('rank-ssent')) o.s = skin(); return o;
   }
-  const size0 = o => Object.keys(o).length, some = o => size0(o.r) + size0(o.k) + size0(o.t) > 0 || o.s !== undefined;
+  const size0 = o => Object.keys(o).length, some = o => size0(o.r) + size0(o.k) + size0(o.t) > 0 || !!o.p || o.s !== undefined;
   async function send(o, n) {
-    const r = await call({ a: 'put', id: id(), name: n || name(), r: o.r, w: o.w, k: o.k, t: o.t, s: o.s }); if (!r.ok) return r; done(o.r); if (typeof r.skin === 'number') put('rank-ssent', String(r.skin));
+    const r = await call({ a: 'put', id: id(), name: n || name(), r: o.r, w: o.w, k: o.k, p: o.p, t: o.t, s: o.s }); if (!r.ok) return r; done(o.r); if (typeof r.skin === 'number') put('rank-ssent', String(r.skin));
     for (const i of Array.isArray(obj('rank-old')) ? obj('rank-old') : []) try { if ((await call({ a: 'bye', id: i })).ok) save('rank-old', obj('rank-old').filter(q => q !== i)); } catch (e) {}      // 「記録をうつす」で1人にまとめた人の、前の名前を消す
-    if (r.week) { const wk = week(); if (wk.w === o.w) { Object.assign(wk.sent, o.k); save('rank-week', wk); } save('rank-tsent', Object.assign(obj('rank-tsent'), o.t)); if (Object.keys(r.week).length) { const st = obj('rank-stat'), w = st.wk || (st.wk = []); if (!w.includes(o.w)) { w.push(o.w); st.wk = w.slice(-60); save('rank-stat', st); } } } return r;
+    if (o.p && r.last) { const pw = week(o.p.w); Object.assign(pw.sent, o.p.k); keepW(pw); }
+    if (r.week) { const wk = week(); if (wk.w === o.w) { Object.assign(wk.sent, o.k); keepW(wk); } save('rank-tsent', Object.assign(obj('rank-tsent'), o.t)); if (Object.keys(r.week).length) { const st = obj('rank-stat'), w = st.wk || (st.wk = []); if (!w.includes(o.w)) { w.push(o.w); st.wk = w.slice(-60); save('rank-stat', st); } } } return r;
   }
 
   const cheer = f => { if (f.length) toast(f.length > 1 ? '称号を' + f.length + 'つもらいました' : '称号「' + f[0].name + '」をもらいました', '見る', f[0].g === 'all' ? '' : 't-' + f[0].g); };
@@ -103,10 +108,10 @@ window.Rank = (() => {
       const c = await load(); if (!c.api) return; const now = read(keys), up = await changed(now), say = c.boards.filter(b => b.say && up[b.id] !== undefined); grow(); let fresh = []; try { fresh = (await titles()).all().fresh; } catch (e) {}
       const got = () => cheer(fresh);
       if (!name()) { if (say.length && !asked && get('rank-off') !== '1' && first && better(say[0], now[say[0].id], first[say[0].id])) { asked = true; toast('この記録を、ランキングに出せます', '名前を決める', say[0].id, true); } got(); fresh = []; return; }
-      const o = await pack(), one = Object.keys(o.k).find(g => !SUM[g]); if (!some(o)) { got(); return; }
-      if (!say.length && !one && Date.now() - slow < 60000) { got(); for (const k of keys) dirty.add(k); later(60000 - (Date.now() - slow) + 500); return; }   // 累計などは、1分に1回まで
+      const o = await pack(), one = Object.keys(o.k).find(g => !SUM[g]), was = o.p && Object.keys(o.p.k).find(g => !SUM[g]); if (!some(o)) { got(); return; }
+      if (!say.length && !one && !was && Date.now() - slow < 60000) { got(); for (const k of keys) dirty.add(k); later(60000 - (Date.now() - slow) + 500); return; }   // 累計などは、1分に1回まで
       let r; try { r = await send(o); } finally { if (!r || r.error) got(); } slow = Date.now(); if (r.error === 'busy') { for (const k of keys) dirty.add(k); later(6000); return; } if (r.error) return;
-      const b = say[0], p = b && r.rank[b.id], wp = one && r.week && r.week[one]; if (p && p <= 100) toast((b.game === '空の階段' || b.game === '色わけボール' || b.game === 'ころころ大宇宙' || b.game === 'お会計名人' ? '' : b.name + '：') + 'ランキング ' + p + '位！' + (wp ? '（今週 ' + wp + '位）' : ''), '見る', b.id); else if (wp && wp <= 100) toast('今週のランキング ' + wp + '位！', '見る', 'w-' + one); got();
+      const b = say[0], p = b && r.rank[b.id], wp = one && r.week && r.week[one], lp = was && r.last && r.last[was]; if (p && p <= 100) toast((b.game === '空の階段' || b.game === '色わけボール' || b.game === 'ころころ大宇宙' || b.game === 'お会計名人' ? '' : b.name + '：') + 'ランキング ' + p + '位！' + (wp ? '（今週 ' + wp + '位）' : ''), '見る', b.id); else if (wp && wp <= 100) toast('今週のランキング ' + wp + '位！', '見る', 'w-' + one); else if (lp && lp <= 100) toast('先週のランキング ' + lp + '位！', '見る', 'w-' + was); got();
     } catch (e) { for (const k of keys) dirty.add(k); } finally { busy = false; }
   }
   // 名前をまだ決めていない人に、今までの記録も出せることを知らせる（ブラウザを開いている間に、ゲームごとに1回だけ）

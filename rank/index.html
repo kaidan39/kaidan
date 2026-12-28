@@ -138,10 +138,11 @@ dialog .link{flex:none;white-space:nowrap}dialog h2{margin:0;font-size:18px;line
     const w = def(); $('list').replaceChildren(); $('mine').hidden = true; $('wk').hidden = !!tab; drawTitles(); if (!data) return; note('');
     if (tab) { table(data[board.id], board, 'まだ記録がありません。1番乗りをねらいましょう！'); return; }
     const n = Rank.weekNo(), s = Math.max(n, Rank.START), a = Rank.monday(s), z = new Date(+a + 6 * 864e5), c = $('champ'); $('wkD').textContent = md(a) + '（月）〜' + (a.getUTCMonth() === z.getUTCMonth() ? z.getUTCDate() + '日' : md(z)) + '（日）'; $('wkL').textContent = ''; c.replaceChildren(); c.className = '';
-    const what = w ? (w.of ? '今週の' + w.what + '「' + w.of[s % w.of.length] + '」の、' : '今週') + w.name + 'をくらべます。' : ''; $('wkR').textContent = what + (w && w.low ? '速いほど上です。' : '') + '月曜の0時に、新しく始まります。';
+    const what = w ? (w.of ? '今週の' + w.what + '「' + w.of[s % w.of.length] + '」の、' : '今週') + w.name + 'をくらべます。' : ''; $('wkR').textContent = what + (w && w.low ? '速いほど上です。' : '') + '月曜の0時に、新しく始まります。' + (w && w.id === 'sora' ? '日曜のうちに1段目を登った回は、終わるのが月曜になっても、日曜までの週の記録になります（朝6時まで）。' : '');
     if (n < Rank.START) { note(md(a) + '（月）から始まります。お楽しみに！'); return; } if (!wdata) { note('今週のランキングは、準備中です。'); return; }
     const left = Math.ceil((+a + 7 * 864e5 - 9 * 36e5 - Date.now()) / 864e5); $('wkL').textContent = left > 1 ? 'あと' + left + '日' : '今日まで';
     const last = (wdata.last || {})[w.id] || [], king = last.filter(q => q[0] === 1); if (king.length) { c.className = 'champ'; c.innerHTML = crown; const t = el('span'), own = king.some(q => q[3]); t.append(el('small', '', own ? 'おめでとうございます！ 先週の王者です' : '先週の王者'), el('b', '', king.map(q => q[1]).join('、'))); c.append(t, el('b', '', Rank.text(w, king[0][2]))); }
+    else if (n > Rank.START && Rank.weekNo(Date.now() - 6 * 36e5) < n) { c.className = 'champ none'; c.textContent = '先週の王者は、集計中です。月曜の朝6時に決まります。'; }
     else if (n > Rank.START) { c.className = 'champ none'; c.textContent = '先週は参加が3人より少なかったので、王者はいません。'; }
     table(wdata.boards[w.id], w, '今週の記録は、まだありません。1番乗りをねらいましょう！');
   }
