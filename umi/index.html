@@ -197,6 +197,7 @@ body{touch-action:pan-y}
   const MOST = { 5: 1 / 18, 6: 1 / 55, 7: 1 / 180 };
   // 深い所ほどむずかしい：えさのきく広さ（1→0.5）と、魚の速さ（1→2倍）
   const reach = d => 1 - Math.min(.5, Math.max(0, d - 250) / 1700), quick = d => 1 + Math.min(1, Math.max(0, d - 250) / 850);
+  const NOTICE = d => 30 + Math.min(36, Math.max(0, d - 200) * .035);   // 針がいっぱいのとき、何メートル手前で激レアから上に気づいて遅くするか（深いほど速いので、早めに気づく）
   const SHY = .3;            // 激レアから上は、えさにあまり寄ってこない（ねらって当てる）
   // 生き物：[名前, 浅いほう(m), 深いほう(m), ねだん, 大きさ, 出やすさ, 絵, 色など]
   //  深さは、このゲーム用に決めたもの（本物のすむ深さとはちがう）
@@ -1199,7 +1200,7 @@ body{touch-action:pan-y}
         if (hook.d >= max()) { hook.d = max(); turn(); } }
       else {
         const full = caught.length >= HOOK[S.hook], ahead = f => !f.gone && f.d < hook.d + 3;   // ahead＝これから通るところにいる
-        const none = full ? !fish.some(f => f.f.rare && ahead(f) && f.d > hook.d - 30) : !fish.some(ahead);   // 激レアから上は、いっぱいでもつれるので、近くにいるときは速くしない
+        const none = full ? !fish.some(f => f.f.rare && ahead(f) && f.d > hook.d - NOTICE(hook.d)) : !fish.some(ahead);   // 激レアから上は、いっぱいでもつれるので、近くにいるときは速くしない
         rush += ((none ? RUSH : 1) - rush) * Math.min(1, dt * (none ? 4 : 14));   // 急に変わらないよう、なめらかに
         const slow = 10 + hook.d / 110, quickV = (10 + hook.d / 40) * RUSH; hook.d -= (slow + (quickV - slow) * (rush - 1) / (RUSH - 1)) * dt;   // つれる間はゆっくり、もうつれないときだけ速い
       }
