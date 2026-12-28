@@ -24,7 +24,7 @@ h1{margin:0;font-size:16px;line-height:1.3;font-weight:800;color:var(--soft)}
 h1,#no,#kind{white-space:nowrap}
 .side{display:flex;align-items:center;gap:8px;flex:none}
 #clock{text-align:right;font-size:13px;line-height:1.25;color:var(--soft);white-space:nowrap}
-#clock b{display:block;font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums}#clock.hurry b{color:#ffa08a}
+#clock b{display:block;font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums}
 .side button{min-width:46px;height:46px;padding:0 12px;border:0;border-radius:99px;background:rgba(255,255,255,.14);font-size:14px;font-weight:800;white-space:nowrap}#helpBtn{font-size:20px}
 #stage{position:relative;flex:1;min-height:200px}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -37,7 +37,6 @@ h1,#no,#kind{white-space:nowrap}
 .tools button[aria-pressed=true]{background:var(--accent);color:#2a2005}.tools button[aria-pressed=true] small{color:#2a2005}
 .card{position:absolute;inset:0;margin:auto;width:min(88%,320px);height:max-content;padding:22px;border-radius:22px;background:var(--deep);text-align:center;z-index:3}
 .card h2{margin:0;font-size:24px;line-height:1.3}.card p{margin:4px 0 14px;color:var(--soft)}
-#stars{font-size:38px;line-height:1.2;letter-spacing:.1em;color:var(--accent)}
 .main{min-height:50px;width:100%;padding:8px 24px;border:0;border-radius:99px;background:var(--accent);color:#2a2005;font-weight:800;font-size:18px}
 dialog{width:min(92vw,400px);max-height:90dvh;overflow:auto;touch-action:pan-y;border:0;border-radius:22px;padding:22px;background:var(--deep);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.6)}
@@ -62,13 +61,12 @@ dialog input[type=text],dialog input[type=number]{width:100%;min-height:48px;pad
   <a class="back" id="back" href="../" hidden>← メニュー</a>
   <div class="top">
     <div><h1>ほどいてロープ <span id="devTag" hidden></span></h1><div><span id="no"></span><span id="kind" hidden></span></div></div>
-    <div class="side"><div id="clock"><b id="time"></b><span id="moves"></span></div><button type="button" id="lookBtn">見た目</button><button type="button" id="helpBtn" aria-label="遊び方と設定">？</button></div>
+    <div class="side"><div id="clock"><span id="moves"></span></div><button type="button" id="lookBtn">見た目</button><button type="button" id="helpBtn" aria-label="遊び方と設定">？</button></div>
   </div>
 </header>
 <main id="stage">
   <canvas id="cv" role="img" aria-label="穴のあいた板と、からまったロープ"></canvas>
-  <div class="card" id="clear" hidden><h2>全部ほどけました</h2><div id="stars"></div><p id="clearText"></p><button type="button" class="main" id="nextBtn">次の面へ</button></div>
-  <div class="card" id="late" hidden><h2>時間切れです</h2><p>何度でも、のばして続けられます。のばすと、星は2つまでになります。</p><button type="button" class="main" id="moreBtn">60秒のばす</button><button type="button" class="wide" id="retryBtn">最初からやり直す</button></div>
+  <div class="card" id="clear" hidden><h2>全部ほどけました</h2><p id="clearText"></p><button type="button" class="main" id="nextBtn">次の面へ</button></div>
 </main>
 <div id="msg" role="status"></div>
 <div class="tools">
@@ -86,9 +84,9 @@ dialog input[type=text],dialog input[type=number]{width:100%;min-height:48px;pad
     <li>ほかのロープと重ならなくなったロープは、板から外れます。</li>
     <li>全部のロープが外れると、クリアです。</li>
   </ul>
-  <p>下を通っているロープは、上のロープを先にどかすと外しやすくなります。少ない手でほどくと、星がふえます。</p>
-  <p>はさみは、好きなロープを1本だけ切って外せます。使うと、星は2つまでになります。</p>
-  <label><input type="checkbox" id="limit">時間制限をつける</label>
+  <p>下を通っているロープは、上のロープを先にどかすと外しやすくなります。</p>
+  <p>はさみは、好きなロープを1本だけ切って外せます。</p>
+  <p>時間制限はありません。ゆっくり考えて大丈夫です。</p>
   <label><input type="checkbox" id="sound">音を出す</label>
   <button type="button" class="main" id="helpClose">とじる</button>
 </dialog>
@@ -109,7 +107,6 @@ dialog input[type=text],dialog input[type=number]{width:100%;min-height:48px;pad
     <input type="number" id="devNo" min="1" inputmode="numeric" placeholder="好きな面の番号" aria-label="面の番号"><button type="button" class="wide" id="devGo">この面へ行く</button>
     <label><input type="checkbox" id="devAuto">自動で遊ぶ</label>
     <label><input type="checkbox" id="devFree">ヒントとはさみを使い放題</label>
-    <label><input type="checkbox" id="devStop">時間を止める</label>
     <button type="button" class="wide" id="devBack">使う前の記録にもどす</button>
     <button type="button" class="main" id="devClose">とじる</button>
   </div>
@@ -236,37 +233,36 @@ dialog input[type=text],dialog input[type=number]{width:100%;min-height:48px;pad
 
   // ---- 遊びの状態 ----
   const HINTS = 3, CUTS = 1, KEY = 'rope-save', stage = $('stage'), cv = $('cv'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const dev = { get open() { return $('dev').open; }, used: TRIAL, auto: false, free: false, stop: false };
-  const set = { sound: true, limit: true, board: 0, style: 0 };
-  let no = 1, lv = null, ropes = [], moves = 0, hints = 0, cuts = 0, left = 0, late = false, more = 0, over = false, hist = [], step = 0, seen = new Set(), stars = '';   // step＝作ったときのほどき方を何手目まで進んだか（外れたら -1）
+  const dev = { get open() { return $('dev').open; }, used: TRIAL, auto: false, free: false };
+  const set = { sound: true, board: 0, style: 0 };
+  let no = 1, lv = null, ropes = [], moves = 0, hints = 0, cuts = 0, over = false, hist = [], step = 0, seen = new Set(), stars = '';   // step＝作ったときのほどき方を何手目まで進んだか（外れたら -1）
   let sel = null, drag = null, mark = null, cutOn = false, geo = null, morph = null, gone = [], raf = 0, wait = 0;
-  const now = () => performance.now(), say = t => { $('msg').textContent = t; }, limitOf = l => 40 + l.way.length * 12 + l.ropes.length * 4;
+  const now = () => performance.now(), say = t => { $('msg').textContent = t; };
   const COLORS = ['#ff5a52', '#ffd42e', '#38b6ff', '#5fd35a', '#ff8fd0', '#ff9630', '#a77bff', '#f7f7f2', '#19c9b4', '#b5e61d', '#c2703a', '#4a6cff', '#d9a5ff', '#8c97a8'];
 
   // ---- 記録 ----
   function store() {
     if (dev.used) return;
-    try { localStorage.setItem(KEY, JSON.stringify({ no, ropes, moves, hints, cuts, left, more, over, stars, set })); localStorage.setItem('rope-done', String(stars.length)); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ no, ropes, moves, hints, cuts, over, stars, set })); localStorage.setItem('rope-done', String(stars.length)); } catch (e) {}
   }
   function restore() {
     let s = null; try { if (!TRIAL) s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
     if (!s || !(s.no >= 1)) { open(1); return; }
-    Object.assign(set, s.set); stars = String(s.stars || ''); if (s.over || !s.moves || !Array.isArray(s.ropes) || !s.ropes.length) { open(s.over ? s.no + 1 : s.no); return; }
-    open(s.no, true); ropes = s.ropes; ({ moves, hints, cuts, left, more } = s); step = -1; show(); late = set.limit && left <= 0; $('late').hidden = !late;
+    Object.assign(set, s.set); delete set.limit; stars = String(s.stars || ''); if (s.over || !s.moves || !Array.isArray(s.ropes) || !s.ropes.length) { open(s.over ? s.no + 1 : s.no); return; }
+    open(s.no, true); ropes = s.ropes; ({ moves, hints, cuts } = s); step = -1; show();
   }
 
   // ---- 進める ----
   function open(n, quiet) {
-    no = n; lv = build(n); ropes = copy(lv.ropes); moves = hints = cuts = more = step = 0; left = limitOf(lv); late = over = cutOn = false; hist = []; seen = new Set(); sel = drag = mark = morph = null; gone = [];
-    $('clear').hidden = $('late').hidden = true; layout(); show(); if (!quiet) store();
+    no = n; lv = build(n); ropes = copy(lv.ropes); moves = hints = cuts = step = 0; over = cutOn = false; hist = []; seen = new Set(); sel = drag = mark = morph = null; gone = [];
+    $('clear').hidden = true; layout(); show(); if (!quiet) store();
     say(n === 1 ? '赤い玉をつかんで、空いている穴へ動かしてください' : n === 2 ? '重ならなくなったロープは外れます' : '');
   }
-  const starsOf = () => { const s = moves <= lv.way.length + 1 ? 3 : moves <= lv.way.length * 1.7 + 1 ? 2 : 1; return more || cuts ? Math.min(2, s) : s; };
   const empty = i => i >= 0 && i < lv.w * lv.d && !ropes.some(r => r.ends.includes(i));
   function skip() { while (step >= 0 && step < lv.way.length && !ropes.some(r => r.id === lv.way[step][0])) step++; }
   const snap = () => { hist.push({ ropes: copy(ropes), step }); if (hist.length > 300) hist.shift(); };
   function move(id, e, to, from) {                                       // from＝指で引っぱっていたときの線（そこから縮む動きを見せる）
-    if (over || late || !empty(to)) return false; const was = new Map(ropes.map(r => [r.id, r.p.map(x => x.slice())])); if (from) was.set(id, from); snap(); skip();
+    if (over || !empty(to)) return false; const was = new Map(ropes.map(r => [r.id, r.p.map(x => x.slice())])); if (from) was.set(id, from); snap(); skip();
     const w = step >= 0 && lv.way[step]; step = w && w[0] === id && w[1] === e && w[2] === to ? step + 1 : -1; shift(lv, ropes, id, e, to); moves++; sel = mark = null; settle(was); return true;
   }
   function settle(was) {                                                 // 外れたロープを片づけて、終わったかを調べる
@@ -275,16 +271,16 @@ dialog input[type=text],dialog input[type=number]{width:100%;min-height:48px;pad
     if (!ropes.length) finish(); show(); store();
   }
   function finish() {
-    over = true; const k = starsOf(); if (!dev.used && no === stars.length + 1) stars += k; $('stars').textContent = '★'.repeat(k) + '☆'.repeat(3 - k); $('clearText').textContent = `${no.toLocaleString('ja-JP')}面を${moves}手でクリア`; say('');
+    over = true; if (!dev.used && no === stars.length + 1) stars += 1; $('clearText').textContent = `${no.toLocaleString('ja-JP')}面をクリアしました`; say('');
     [523, 659, 784, 1047].forEach((f, i) => beep(f, .16, .55 + i * .11)); const n = no; setTimeout(() => { if (over && n === no) { $('clear').hidden = false; if (!document.querySelector('dialog[open]')) $('nextBtn').focus({ preventScroll: true }); } }, calm ? 0 : 900);
   }
-  function undo() { if (over || late || !hist.length) return; const h = hist.pop(); ropes = h.ropes; step = h.step; moves = Math.max(0, moves - 1); sel = mark = morph = null; gone = []; cutOn = false; say(''); show(); store(); }
+  function undo() { if (over || !hist.length) return; const h = hist.pop(); ropes = h.ropes; step = h.step; moves = Math.max(0, moves - 1); sel = mark = morph = null; gone = []; cutOn = false; say(''); show(); store(); }
   function advice() { skip(); const w = step >= 0 && lv.way[step]; if (w) return { id: w[0], e: w[1], to: w[2] }; return advise(lv, ropes, seen); }
   function hint() {
-    if (over || late || mark || (!dev.free && hints >= HINTS)) return; const m = advice(); if (!m) return; hints++; cutOn = false; mark = m; sel = { id: m.id, e: m.e }; beep(660, .1); say('光る玉を、光る穴へ動かしてください'); show(); store();
+    if (over || mark || (!dev.free && hints >= HINTS)) return; const m = advice(); if (!m) return; hints++; cutOn = false; mark = m; sel = { id: m.id, e: m.e }; beep(660, .1); say('光る玉を、光る穴へ動かしてください'); show(); store();
   }
   function snip(id) {
-    if (over || late || (!dev.free && cuts >= CUTS)) return; const k = ropes.findIndex(r => r.id === id); if (k < 0) return; snap(); const was = new Map(ropes.map(r => [r.id, r.p.map(x => x.slice())])), r = ropes.splice(k, 1)[0]; cuts++; cutOn = false; step = -1; sel = mark = null; gone.push({ r, t: now(), was: null, cut: true }); moves++;
+    if (over || (!dev.free && cuts >= CUTS)) return; const k = ropes.findIndex(r => r.id === id); if (k < 0) return; snap(); const was = new Map(ropes.map(r => [r.id, r.p.map(x => x.slice())])), r = ropes.splice(k, 1)[0]; cuts++; cutOn = false; step = -1; sel = mark = null; gone.push({ r, t: now(), was: null, cut: true }); moves++;
     beep(1200, .05); beep(900, .05, .07); say(''); tighten(ropes); settle(was);
   }
 
@@ -343,11 +339,9 @@ dialog input[type=text],dialog input[type=number]{width:100%;min-height:48px;pad
     if (busy) wake();
   }
   function wake() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
-  const clockText = v => { v = Math.max(0, Math.ceil(v)); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); };
-  function tickText() { const b = BOARDS[set.board]; $('time').hidden = !set.limit; $('time').textContent = clockText(left); $('clock').classList.toggle('hurry', set.limit && left <= 15 && !over); return b; }
   function show() {
-    const b = tickText() || BOARDS[0], st = document.documentElement.style; st.setProperty('--bg', b.bg); st.setProperty('--deep', b.deep); st.setProperty('--soft', b.soft);
-    $('no').textContent = no.toLocaleString('ja-JP') + '面'; $('kind').hidden = !lv.kind; $('kind').textContent = lv.kind; $('moves').textContent = `${moves}手・残り${ropes.length}本`; $('undoBtn').disabled = over || !hist.length; $('againBtn').disabled = over || !moves;
+    const b = BOARDS[set.board] || BOARDS[0], st = document.documentElement.style; st.setProperty('--bg', b.bg); st.setProperty('--deep', b.deep); st.setProperty('--soft', b.soft);
+    $('no').textContent = no.toLocaleString('ja-JP') + '面'; $('kind').hidden = !lv.kind; $('kind').textContent = lv.kind; $('moves').textContent = `残り${ropes.length}本`; $('undoBtn').disabled = over || !hist.length; $('againBtn').disabled = over || !moves;
     $('hintBtn').disabled = over || (!dev.free && hints >= HINTS); $('hintLeft').textContent = dev.free ? '使い放題' : `あと${HINTS - hints}回`; $('cutBtn').disabled = over || (!dev.free && cuts >= CUTS); $('cutLeft').textContent = dev.free ? '使い放題' : `あと${CUTS - cuts}回`; $('cutBtn').setAttribute('aria-pressed', cutOn);
     $('devTag').hidden = !dev.used; $('devTag').textContent = TRIAL ? 'お試し版' : '記録なし'; wake();
   }
@@ -359,7 +353,7 @@ dialog input[type=text],dialog input[type=number]{width:100%;min-height:48px;pad
   function nearRope(q) { let best = null; for (const r of ropes) for (let j = 0; j < r.h.length; j++) { const a = r.p[j], b = r.p[j + 1], L = far(a, b) ** 2 || 1, k = Math.max(0, Math.min(1, ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / L)), D = far(q, [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]) - r.h[j] * 1e-5; if (D < .35 && (!best || D < best.D)) best = { D, id: r.id }; } return best; }
   let press = null;
   cv.addEventListener('pointerdown', e => {
-    if (over || late || dev.open || !geo || press) return; e.preventDefault(); const q = spot(e);
+    if (over || dev.open || !geo || press) return; e.preventDefault(); const q = spot(e);
     if (cutOn) { const r = nearRope(q); if (r) snip(r.id); else { cutOn = false; say(''); show(); } return; }
     const end = nearEnd(q), hole = nearHole(q, .5); if (sel && hole >= 0 && (!end || far(q, holeAt(lv, hole)) < end.D)) { if (!move(sel.id, sel.e, hole)) show(); else say(''); return; }
     if (!end) { sel = mark = null; say(''); show(); return; }
@@ -376,14 +370,6 @@ dialog input[type=text],dialog input[type=number]{width:100%;min-height:48px;pad
   }
   cv.addEventListener('pointerup', e => release(e, true)); cv.addEventListener('pointercancel', e => release(e, false));
 
-  // ---- 時間（最初の1手から進む。小窓を開いている間と、画面を見ていない間は止まる） ----
-  let last = now();
-  setInterval(() => {
-    const t = now(), dt = Math.min(1, (t - last) / 1000); last = t; if (!set.limit || over || late || dev.stop || dev.auto || !moves || document.hidden || document.querySelector('dialog[open]')) return; const was = left; left -= dt;
-    if (Math.ceil(left) !== Math.ceil(was)) { tickText(); if (left <= 5 && left > 0) beep(500, .05); if (Math.ceil(left) % 5 === 0) store(); }
-    if (left <= 0) { left = 0; late = true; drag = press = sel = mark = null; $('late').hidden = false; $('moreBtn').focus({ preventScroll: true }); beep(240, .3); show(); store(); }
-  }, 200);
-
   // ---- 音 ----
   let ac = null;
   function beep(f, len, wait = 0) {
@@ -397,18 +383,16 @@ dialog input[type=text],dialog input[type=number]{width:100%;min-height:48px;pad
 
   // ---- ボタン ----
   $('undoBtn').onclick = undo; $('hintBtn').onclick = hint; $('nextBtn').onclick = () => open(no + 1);
-  $('cutBtn').onclick = () => { if (over || late || (!dev.free && cuts >= CUTS)) return; cutOn = !cutOn; sel = mark = null; say(cutOn ? '切りたいロープを押してください' : ''); show(); };
-  $('againBtn').onclick = $('retryBtn').onclick = () => { if (!over) open(no); };
-  $('moreBtn').onclick = () => { late = false; more++; left = 60; $('late').hidden = true; show(); store(); };
+  $('cutBtn').onclick = () => { if (over || (!dev.free && cuts >= CUTS)) return; cutOn = !cutOn; sel = mark = null; say(cutOn ? '切りたいロープを押してください' : ''); show(); };
+  $('againBtn').onclick = () => { if (!over) open(no); };
   function closeOutside(d) {                                             // 小窓の外がわを押しても閉じる
     let out = false; const off = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
     d.addEventListener('pointerdown', e => { out = off(e); }); d.addEventListener('click', e => { if (out && off(e)) d.close(); out = false; });
   }
   for (const d of ['help', 'look', 'dev']) closeOutside($(d));
-  $('helpBtn').onclick = () => { $('sound').checked = set.sound; $('limit').checked = set.limit; $('help').showModal(); $('helpClose').focus(); };
+  $('helpBtn').onclick = () => { $('sound').checked = set.sound; $('help').showModal(); $('helpClose').focus(); };
   $('helpClose').onclick = () => $('help').close(); $('lookClose').onclick = () => $('look').close();
   $('sound').onchange = e => { set.sound = e.target.checked; store(); };
-  $('limit').onchange = e => { set.limit = e.target.checked; if (!set.limit) { late = false; $('late').hidden = true; } else if (left <= 0) left = 60; show(); store(); };
   function looks() {
     for (const [box, key, list] of [['boards', 'board', BOARDS.map(b => b.name)], ['styles', 'style', STYLES]]) {
       $(box).textContent = ''; list.forEach((name, i) => {
@@ -446,20 +430,20 @@ dialog input[type=text],dialog input[type=number]{width:100%;min-height:48px;pad
   const warp = n => { if (!(n >= 1 && n <= 1e12)) return; dev.used = true; open(Math.floor(n)); $('dev').close(); };
   for (const n of [5, 15, 30, 50, 100, 10000]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = n.toLocaleString('ja-JP') + '面'; b.onclick = () => warp(n); $('devWarp').append(b); }
   $('devGo').onclick = () => warp(Number($('devNo').value));
-  for (const [id, k] of [['devAuto', 'auto'], ['devFree', 'free'], ['devStop', 'stop']]) $(id).onchange = e => { dev[k] = e.target.checked; dev.used = true; show(); };
+  for (const [id, k] of [['devAuto', 'auto'], ['devFree', 'free']]) $(id).onchange = e => { dev[k] = e.target.checked; dev.used = true; show(); };
   setInterval(() => {                                                    // 自動で遊ぶ
     if (!dev.auto || dev.open) return; if (over) { if (++wait > 3) { wait = 0; open(no + 1); } return; } const a = advice(); if (a) move(a.id, a.e, a.to);
   }, 750);
 
   if (TRIAL) {                                                           // お試し版だけのボタン
     $('try').hidden = false; $('tDev').onclick = devShow; $('tPrev').onclick = () => { if (no > 1) open(no - 1); }; $('tNext').onclick = () => open(no + 1);
-    $('tEnd').onclick = () => { if (over || late) return; open(no); for (;;) { skip(); const w = lv.way[step], t = copy(ropes); shift(lv, t, ...w); loosen(t); if (!t.length) break; ropes = t; step++; moves++; } say('あと1手でクリアです'); show(); };
+    $('tEnd').onclick = () => { if (over) return; open(no); for (;;) { skip(); const w = lv.way[step], t = copy(ropes); shift(lv, t, ...w); loosen(t); if (!t.length) break; ropes = t; step++; moves++; } say('あと1手でクリアです'); show(); };
   }
 
   restore();
 
   // テストのときだけ、中の状態を外から見られるようにする（URL に ?test を付けたとき）
-  if (location.search.includes('test')) window.__r = { build, open, move, undo, hint, snip, advice, holeAt, crossings, set, dev, at, looks, get geo() { return geo; }, get lv() { return lv; }, get ropes() { return ropes; }, get no() { return no; }, get over() { return over; }, get late() { return late; }, set left(v) { left = v; }, get left() { return left; }, get moves() { return moves; }, get stars() { return stars; }, get sel() { return sel; }, get mark() { return mark; }, get hints() { return hints; }, get cuts() { return cuts; } };
+  if (location.search.includes('test')) window.__r = { build, open, move, undo, hint, snip, advice, holeAt, crossings, set, dev, at, looks, get geo() { return geo; }, get lv() { return lv; }, get ropes() { return ropes; }, get no() { return no; }, get over() { return over; }, get moves() { return moves; }, get stars() { return stars; }, get sel() { return sel; }, get mark() { return mark; }, get hints() { return hints; }, get cuts() { return cuts; } };
 }
 </script>
 <!-- ランキングの共通の部品 -->
