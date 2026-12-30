@@ -1138,7 +1138,7 @@ header,header *,#stage,#stage *,.pad,.pad *{touch-action:none}
   function drawSky(time) {
     const n = camY, i = zoneNo(n), w = wrap(n), end = i < ZONES.length - 1 ? ZONES[i + 1].from : LOOP_TO;
     paintZone(i, time, n, ramp(w, ZONES[i].from, end));
-    const open = i >= ZONES.length - 10 ? ramp(w, end - GATE, end) : 0;   // 銀河から先は、光る門が広がって次の世界が見える
+    const open = i >= LAP_ZONE ? ramp(w, end - GATE, end) : 0;   // 銀河から先は、光る門が広がって次の世界が見える
     if (open > 0) {
       const m = Math.min(W, H), x = W / 2, y = H * 0.34, r = Math.hypot(W / 2, H * 0.66) * open * open * 1.06 + m * 0.02, t = reduce ? 0 : time;
       haze(x, y, r + m * 0.22, '255,240,200', 0.7);
